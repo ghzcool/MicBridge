@@ -1,0 +1,106 @@
+﻿[
+    {
+        "lang":  "en",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  55575,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "ru",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  58013,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "es",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  56158,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "pt",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  56484,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "de",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  56528,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "fr",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  55734,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "it",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  55277,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "tr",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  55890,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "zh",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  55086,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "ja",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  56741,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "ko",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  52976,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "hi",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  56277,
+        "closedGracefully":  true,
+        "portFree":  true
+    },
+    {
+        "lang":  "id",
+        "ready":  true,
+        "screenshot":  true,
+        "bytes":  55504,
+        "closedGracefully":  true,
+        "portFree":  true
+    }
+]

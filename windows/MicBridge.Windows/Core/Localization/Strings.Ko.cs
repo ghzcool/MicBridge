@@ -1,0 +1,105 @@
+using System.Collections.Frozen;
+
+namespace MicBridge.Core.Localization;
+
+internal static partial class Strings
+{
+    public static readonly FrozenDictionary<string, string> Ko = Create(new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [L.TooltipDisconnected] = "MicBridge — 서버 꺼짐",
+        [L.TooltipWaiting] = "MicBridge — 클라이언트 대기 중",
+        [L.TooltipConnected] = "MicBridge — 연결됨: {0}",
+        [L.TooltipError] = "MicBridge — 오류",
+        [L.PhoneFallback] = "휴대폰",
+
+        [L.HeaderWaiting] = "휴대폰 연결 대기 중",
+        [L.HeaderConnected] = "연결됨: {0}",
+        [L.HeaderError] = "서버 시작 오류",
+        [L.HeaderServerOff] = "서버 꺼짐",
+        [L.HeaderServerStopped] = "서버 중지됨",
+
+        [L.CardServer] = "서버",
+        [L.ServerRunningOn] = "0.0.0.0:{0}에서 실행 중",
+        [L.ServerOff] = "꺼짐",
+        [L.ServerStopped] = "중지됨",
+        [L.ServerStartErrorFallback] = "서버를 시작할 수 없습니다",
+        [L.CardPhone] = "휴대폰",
+        [L.PhoneNotConnected] = "연결 안 됨",
+        [L.MicWaiting] = "휴대폰 대기 중",
+        [L.MicOn] = "마이크 켜짐",
+        [L.MicOff] = "마이크 꺼짐",
+        [L.CardVirtualMic] = "가상 마이크",
+
+        [L.CardConnection] = "연결",
+        [L.LabelIp] = "IP 주소",
+        [L.LabelPort] = "포트",
+        [L.PortInvalid] = "포트는 1024~65535 사이의 숫자여야 합니다",
+        [L.ButtonCopy] = "복사",
+        [L.ButtonCopied] = "복사됨",
+        [L.ButtonExit] = "종료",
+
+        [L.QrCaption] = "MicBridge 앱으로 QR 코드를 스캔하세요",
+        [L.QrNoAddress] = "활성 네트워크 주소 없음",
+        [L.QrServerOff] = "서버 꺼짐",
+        [L.QrServerStopped] = "서버 중지됨",
+        [L.QrServerNotRunning] = "서버가 실행되지 않음",
+
+        [L.IpNoAddresses] = "사용 가능한 주소 없음",
+        [L.IpSelectAddress] = "주소 선택",
+
+        [L.A11yServerToggle] = "서버 켜기/끄기",
+        [L.A11yIpSelector] = "IP 주소 선택",
+        [L.A11yPort] = "포트",
+        [L.A11yCopy] = "IP 주소와 포트 복사",
+
+        [L.PhaseVirtualMicUnavailable] = "가상 마이크를 사용할 수 없습니다",
+        [L.PhaseBackendUnavailable] = "오디오 백엔드를 사용할 수 없습니다",
+        [L.PhaseBackendStartError] = "오디오 백엔드를 시작할 수 없습니다",
+        [L.PhaseInternalError] = "서버 내부 오류",
+        [L.BackendChecking] = "가상 마이크 확인 중…",
+        [L.BackendReinitializing] = "가상 마이크 다시 초기화 중…",
+        [L.MicNotFound] = "가상 마이크를 찾을 수 없습니다. Steam(Steam Streaming Microphone 구성 요소) 또는 VB-Audio Virtual Cable을 설치한 후 MicBridge를 다시 시작하세요.",
+        [L.MicOpenFailed] = "가상 마이크를 열 수 없습니다. Steam Streaming Microphone(또는 VB-Audio Virtual Cable) 장치가 활성 상태이고 단독 사용 중이 아닌지 확인한 후 서버를 다시 시작하세요.",
+
+        [L.ProtoIncompleteHeader] = "프레임 헤더가 불완전합니다",
+        [L.ProtoBadMagic] = "잘못된 프레임 magic입니다",
+        [L.ProtoUnsupportedVersion] = "지원하지 않는 프로토콜 버전입니다",
+        [L.ProtoUnknownType] = "알 수 없는 프레임 유형입니다",
+        [L.ProtoPayloadTooLarge] = "페이로드가 너무 큽니다",
+        [L.HelloBadJson] = "HELLO의 JSON이 잘못되었습니다",
+        [L.HelloNotObject] = "HELLO는 JSON 객체여야 합니다",
+        [L.HelloBadStringFields] = "HELLO의 app, version, device 필드는 문자열이어야 합니다",
+        [L.HelloMissingAudioFields] = "HELLO의 오디오 필드 sampleRate, channels, bits, frameSamples는 필수이며 정수여야 합니다",
+        [L.HelloUnsupportedAudio] = "PCM16, 48kHz, 모노, 960샘플 프레임만 지원합니다",
+        [L.ServerExpectedHello] = "HELLO 프레임이 필요합니다",
+        [L.ServerBusy] = "이미 다른 휴대폰이 서버에 연결되어 있습니다",
+        [L.ServerVirtualMicUnavailable] = "가상 마이크를 사용할 수 없습니다",
+        [L.ServerBadAudioLength] = "AUDIO 프레임은 정확히 1920바이트여야 합니다",
+        [L.ServerBadState] = "STATE 프레임은 1바이트(0x00 또는 0x01)여야 합니다",
+        [L.ServerBadPong] = "PONG 프레임에는 페이로드가 없어야 합니다",
+        [L.ServerUnexpectedFrame] = "클라이언트에서 예기치 않은 프레임 유형 {0}을(를) 받았습니다",
+        [L.ServerClientTimeout] = "클라이언트가 응답하지 않습니다",
+        [L.ServerBindInUse] = "포트 {0}에서 서버를 시작할 수 없습니다: 포트 {0}이(가) 다른 프로그램에서 사용 중입니다",
+        [L.ServerBindFailed] = "포트 {0}에서 서버를 시작할 수 없습니다: {1}",
+
+        [L.QrErrEmpty] = "빈 문자열입니다",
+        [L.QrErrFormat] = "micbridge://connect?... 또는 IP:PORT 형식이 필요합니다",
+        [L.QrErrNoHost] = "주소가 지정되지 않았습니다",
+        [L.QrErrPortRange] = "포트는 1~65535 사이의 숫자여야 합니다",
+        [L.QrErrScheme] = "지원하지 않는 링크 스킴입니다",
+        [L.QrErrAction] = "링크에 알 수 없는 작업이 있습니다",
+        [L.QrErrVersion] = "지원하지 않는 QR 코드 버전입니다",
+        [L.QrErrNoIp] = "QR 코드에 IP 주소가 없습니다",
+
+        [L.HelpText] =
+            "MicBridge — Windows용 무선 마이크(Android 휴대폰의 소리를 수신).\n" +
+            "\n" +
+            "사용법: MicBridge.exe [옵션]\n" +
+            "  --show, --show-panel  트레이 패널을 즉시 열기\n" +
+            "  --version             버전을 표시하고 종료\n" +
+            "  --help                이 도움말 표시\n" +
+            "\n" +
+            "옵션 없이 실행하면 기본 창 없이 시스템 트레이에서 시작합니다.\n" +
+            "--show와 함께 다시 실행하면 실행 중인 인스턴스의 패널이 열립니다.\n",
+    });
+}

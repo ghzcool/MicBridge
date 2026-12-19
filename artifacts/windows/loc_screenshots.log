@@ -1,0 +1,15 @@
+﻿
+07:25:45.443 en: listening_ready=True, screenshot=True (55575 bytes), graceful_close=True, port_free=True
+07:25:53.329 ru: listening_ready=True, screenshot=True (58013 bytes), graceful_close=True, port_free=True
+07:26:00.301 es: listening_ready=True, screenshot=True (56158 bytes), graceful_close=True, port_free=True
+07:26:07.290 pt: listening_ready=True, screenshot=True (56484 bytes), graceful_close=True, port_free=True
+07:26:14.272 de: listening_ready=True, screenshot=True (56528 bytes), graceful_close=True, port_free=True
+07:26:21.318 fr: listening_ready=True, screenshot=True (55734 bytes), graceful_close=True, port_free=True
+07:26:28.306 it: listening_ready=True, screenshot=True (55277 bytes), graceful_close=True, port_free=True
+07:26:35.337 tr: listening_ready=True, screenshot=True (55890 bytes), graceful_close=True, port_free=True
+07:26:42.367 zh: listening_ready=True, screenshot=True (55086 bytes), graceful_close=True, port_free=True
+07:26:49.368 ja: listening_ready=True, screenshot=True (56741 bytes), graceful_close=True, port_free=True
+07:26:56.354 ko: listening_ready=True, screenshot=True (52976 bytes), graceful_close=True, port_free=True
+07:27:03.347 hi: listening_ready=True, screenshot=True (56277 bytes), graceful_close=True, port_free=True
+07:27:10.401 id: listening_ready=True, screenshot=True (55504 bytes), graceful_close=True, port_free=True
+07:27:10.447 === ИТОГ: языков 13, проблемных 0 ===

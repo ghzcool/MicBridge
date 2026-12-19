@@ -1,0 +1,512 @@
+using MicBridge.Core;
+using MicBridge.Core.Audio;
+using MicBridge.Core.Localization;
+using MicBridge.Core.Server;
+
+namespace MicBridge.UI;
+
+/// <summary>Контекст приложения: иконка в трее, панель, управление сервером и аудиобэкендом.</summary>
+public sealed class TrayApplicationContext : ApplicationContext
+{
+    private readonly SettingsStore _settingsStore;
+    private readonly AppSettings _settings;
+    private readonly IReadOnlyList<IpCandidate> _candidates;
+    private readonly PopupPanel _panel;
+    private readonly NotifyIcon _notifyIcon;
+    private readonly MicServer _server;
+    private readonly SemaphoreSlim _ops = new(1, 1);
+    private readonly System.Windows.Forms.Timer _watchdog;
+    private readonly RegisteredWaitHandle? _showRegistration;
+
+    private Icon? _trayIcon;
+    private IVirtualMicBackend? _backend;
+    private string _selectedIp;
+    private int _port;
+    private bool _serverEnabled = true;
+    private bool _exiting;
+    private bool _recovering;
+    private long _lastPanelHiddenTick;
+
+    // Состояние для UI (изменяется только в UI-потоке)
+    private ServerPhase _phase = ServerPhase.Stopped;
+    private string? _phaseError;
+    private ClientInfo? _client;
+    private bool _micActive;
+    private bool _backendOk;
+    private string? _backendName;
+    private string? _backendCaptureName;
+    private string? _backendError = Loc.T(L.BackendChecking);
+    private TrayStatus _status = (TrayStatus)(-1);
+
+    public TrayApplicationContext(bool showPanelInitially, EventWaitHandle? showEvent)
+    {
+        _settingsStore = new SettingsStore();
+        _settings = _settingsStore.Load();
+        _port = AppSettings.IsValidPort(_settings.Port) ? _settings.Port : AppInfo.DefaultPort;
+        _candidates = NetworkAddresses.GetCandidates();
+        _selectedIp = NetworkAddresses.PickBest(_candidates, _settings.PreferredIp) ?? string.Empty;
+
+        _server = new MicServer(() => Volatile.Read(ref _backend));
+        _server.PhaseChanged += OnServerPhaseChanged;
+        _server.ClientChanged += OnClientChanged;
+        _server.MicActiveChanged += OnMicActiveChanged;
+        _server.LevelChanged += OnLevelChanged;
+
+        _panel = new PopupPanel();
+        _ = _panel.Handle; // создаём handle заранее, чтобы BeginInvoke работал с самого начала
+        _panel.SetAddresses(_candidates, _selectedIp);
+        _panel.SetConnection(_selectedIp, _port);
+        _panel.ServerToggleChanged += OnServerToggleChanged;
+        _panel.ConnectionApplyRequested += OnConnectionApplyRequested;
+        _panel.CopyRequested += OnCopyRequested;
+        _panel.ExitRequested += OnExitRequested;
+        _panel.PanelHidden += () => _lastPanelHiddenTick = Environment.TickCount64;
+
+        _notifyIcon = new NotifyIcon
+        {
+            Visible = true,
+            Text = "MicBridge",
+        };
+        _notifyIcon.MouseClick += OnTrayMouseClick;
+
+        AppLog.Info($"Найдено адресов для подключения: {_candidates.Count}" +
+                    (_candidates.Count > 0 ? " (" + string.Join(", ", _candidates.Select(c => c.Address)) + ")" : string.Empty));
+        AppLog.Info($"IP для QR: {(_selectedIp.Length > 0 ? _selectedIp : "нет")}, порт: {_port}");
+
+        UpdateVisualState();
+
+        // Первичный запуск сервера и аудиобэкенда (синхронно, до начала цикла сообщений)
+        _ = RunOperationAsync(RestartServerCoreAsync);
+
+        _watchdog = new System.Windows.Forms.Timer { Interval = 2000 };
+        _watchdog.Tick += OnWatchdogTick;
+        _watchdog.Start();
+
+        if (showEvent != null)
+        {
+            _showRegistration = ThreadPool.RegisterWaitForSingleObject(
+                showEvent,
+                (_, _) => PostToUi(ShowPanelFromTray),
+                null,
+                Timeout.Infinite,
+                executeOnlyOnce: false);
+        }
+
+        if (showPanelInitially)
+        {
+            // Показываем панель после старта цикла сообщений, чтобы активация окна сработала корректно
+            _panel.BeginInvoke(new Action(ShowPanelFromTray));
+        }
+    }
+
+    // ------------------------------------------------------------------ Потоки/события
+
+    private void PostToUi(Action action)
+    {
+        if (_exiting || _panel.IsDisposed)
+            return;
+        try
+        {
+            if (_panel.IsHandleCreated && _panel.InvokeRequired)
+                _panel.BeginInvoke(action);
+            else
+                action();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"Не удалось передать действие в UI-поток: {ex.Message}");
+        }
+    }
+
+    private TrayStatus CurrentStatus()
+    {
+        if (_client != null) return TrayStatus.Connected;
+        if (_phase == ServerPhase.Error) return TrayStatus.Error;
+        if (_phase == ServerPhase.Listening) return TrayStatus.Listening;
+        return TrayStatus.Stopped;
+    }
+
+    private string BuildTooltip(TrayStatus status)
+    {
+        string text = status switch
+        {
+            TrayStatus.Connected => Loc.T(L.TooltipConnected, _client?.DisplayName ?? Loc.T(L.PhoneFallback)),
+            TrayStatus.Listening => Loc.T(L.TooltipWaiting),
+            TrayStatus.Error => Loc.T(L.TooltipError),
+            _ => Loc.T(L.TooltipDisconnected),
+        };
+        if (text.Length > 63)
+            text = text.Substring(0, 60) + "...";
+        return text;
+    }
+
+    private void UpdateVisualState()
+    {
+        if (_exiting)
+            return;
+
+        var status = CurrentStatus();
+        _panel.SetServerState(_serverEnabled, _phase, _phaseError);
+        _panel.SetBackend(_backendOk, _backendName, _backendCaptureName, _backendError);
+        _panel.SetClient(_client);
+
+        if (_status != status || _trayIcon == null)
+        {
+            _status = status;
+            var old = _trayIcon;
+            _trayIcon = TrayIconFactory.Create(status);
+            _notifyIcon.Icon = _trayIcon;
+            old?.Dispose();
+        }
+        _notifyIcon.Text = BuildTooltip(status);
+    }
+
+    private void ApplyPhase(ServerPhase phase, string? error)
+    {
+        _phase = phase;
+        _phaseError = phase == ServerPhase.Stopped ? null : error;
+        UpdateVisualState();
+    }
+
+    private void OnServerPhaseChanged(ServerPhase phase, string? error)
+    {
+        PostToUi(() =>
+        {
+            if (_exiting)
+                return;
+            ApplyPhase(phase, error);
+        });
+    }
+
+    private void OnClientChanged(ClientInfo? info)
+    {
+        PostToUi(() =>
+        {
+            if (_exiting)
+                return;
+            _client = info;
+            if (info == null)
+            {
+                _micActive = false;
+                _panel.SetMicActive(false);
+                _panel.SetLevel(0f);
+            }
+            UpdateVisualState();
+        });
+    }
+
+    private void OnMicActiveChanged(bool active)
+    {
+        PostToUi(() =>
+        {
+            if (_exiting)
+                return;
+            _micActive = active && _client != null;
+            _panel.SetMicActive(_micActive);
+            if (!_micActive)
+                _panel.SetLevel(0f);
+        });
+    }
+
+    private void OnLevelChanged(float level)
+    {
+        PostToUi(() =>
+        {
+            if (_exiting)
+                return;
+            _panel.SetLevel(_client != null && _micActive ? level : 0f);
+        });
+    }
+
+    // ------------------------------------------------------------------ Управление сервером
+
+    private async Task RunOperationAsync(Func<Task> operation)
+    {
+        try
+        {
+            await _ops.WaitAsync();
+            try
+            {
+                await operation();
+            }
+            finally
+            {
+                _ops.Release();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Ошибка операции управления сервером: {ex.GetType().Name}: {ex.Message}");
+            PostToUi(() =>
+            {
+                if (!_exiting)
+                    ApplyPhase(ServerPhase.Error, Loc.T(L.PhaseInternalError));
+            });
+        }
+    }
+
+    private void OpenBackendUi()
+    {
+        DisposeBackend();
+        try
+        {
+            var backend = VirtualMicBackend.Open();
+            Volatile.Write(ref _backend, backend);
+            _backendOk = true;
+            _backendName = backend.DisplayName;
+            _backendCaptureName = backend.CaptureDeviceName;
+            _backendError = null;
+        }
+        catch (VirtualMicUnavailableException ex)
+        {
+            _backendOk = false;
+            _backendName = null;
+            _backendCaptureName = null;
+            _backendError = ex.Message;
+            AppLog.Error($"Виртуальный микрофон недоступен: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            _backendOk = false;
+            _backendName = null;
+            _backendCaptureName = null;
+            _backendError = Loc.T(L.MicNotFound);
+            AppLog.Error($"Ошибка инициализации аудиобэкенда: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private void DisposeBackend()
+    {
+        var backend = Interlocked.Exchange(ref _backend, null);
+        if (backend == null)
+            return;
+        try { backend.Dispose(); }
+        catch (Exception ex) { AppLog.Warn($"Ошибка освобождения аудиобэкенда: {ex.Message}"); }
+    }
+
+    /// <summary>Полный цикл: остановить сервер, освободить бэкенд, при необходимости открыть заново и запустить.</summary>
+    private async Task RestartServerCoreAsync()
+    {
+        await _server.StopAsync();
+        DisposeBackend();
+        ApplyPhase(ServerPhase.Stopped, null);
+
+        if (!_serverEnabled || _exiting)
+        {
+            UpdateVisualState();
+            return;
+        }
+
+        OpenBackendUi();
+        UpdateVisualState();
+
+        if (!_backendOk)
+        {
+            ApplyPhase(ServerPhase.Error, Loc.T(L.PhaseVirtualMicUnavailable));
+            return;
+        }
+
+        try
+        {
+            _server.Start(_port);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Не удалось запустить сервер: {ex.Message}");
+            ApplyPhase(ServerPhase.Error, Loc.T(L.PhaseInternalError));
+        }
+    }
+
+    private void OnServerToggleChanged(bool enabled)
+    {
+        if (_exiting)
+            return;
+        _serverEnabled = enabled;
+        AppLog.Info(enabled ? "Пользователь включил сервер" : "Пользователь выключил сервер");
+        UpdateVisualState();
+        _ = RunOperationAsync(RestartServerCoreAsync);
+    }
+
+    private void OnWatchdogTick(object? sender, EventArgs e)
+    {
+        if (_exiting || _recovering || !_serverEnabled)
+            return;
+        var backend = Volatile.Read(ref _backend);
+        if (backend == null || !_backendOk || !_server.IsListening)
+            return;
+        if (backend.IsHealthy)
+            return;
+
+        AppLog.Warn("Аудиовыход WASAPI остановился — переинициализация бэкенда");
+        _recovering = true;
+        _ = RunOperationAsync(async () =>
+        {
+            try
+            {
+                await RecoverBackendCoreAsync();
+            }
+            finally
+            {
+                _recovering = false;
+            }
+        });
+    }
+
+    private async Task RecoverBackendCoreAsync()
+    {
+        DisposeBackend();
+        _backendOk = false;
+        _backendError = Loc.T(L.BackendReinitializing);
+        UpdateVisualState();
+
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            await Task.Delay(2000);
+            if (!_serverEnabled || _exiting)
+                return;
+            OpenBackendUi();
+            if (_backendOk)
+            {
+                AppLog.Info($"Аудиобэкенд восстановлен с попытки {attempt}");
+                UpdateVisualState();
+                return;
+            }
+            AppLog.Warn($"Попытка восстановления аудиобэкенда {attempt} из 3 не удалась");
+        }
+
+        if (_exiting)
+            return;
+        await _server.StopAsync();
+        ApplyPhase(ServerPhase.Error, Loc.T(L.PhaseBackendUnavailable));
+    }
+
+    // ------------------------------------------------------------------ Обработчики UI
+
+    private void OnConnectionApplyRequested(string ip, int port)
+    {
+        if (_exiting)
+            return;
+        if (!AppSettings.IsValidPort(port))
+            return;
+
+        string newIp = _candidates.Any(c => c.Address == ip) ? ip : (ip.Length == 0 ? string.Empty : _selectedIp);
+        if (newIp == _selectedIp && port == _port)
+        {
+            _panel.SetConnection(_selectedIp, _port); // нормализуем поле ввода
+            return;
+        }
+
+        _selectedIp = newIp;
+        _port = port;
+        _settings.Port = port;
+        _settings.PreferredIp = newIp.Length == 0 ? null : newIp;
+        if (!_settingsStore.Save(_settings))
+            AppLog.Warn("Не удалось сохранить настройки в settings.json");
+        AppLog.Info($"Параметры подключения изменены: {(_selectedIp.Length > 0 ? _selectedIp : "нет IP")}:{_port}");
+        _panel.SetConnection(_selectedIp, _port);
+        UpdateVisualState();
+        _ = RunOperationAsync(RestartServerCoreAsync);
+    }
+
+    private void OnCopyRequested(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            _panel.ShowCopiedFeedback();
+            AppLog.Info($"Скопировано в буфер обмена: {text}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"Не удалось скопировать в буфер обмена: {ex.Message}");
+        }
+    }
+
+    private void OnTrayMouseClick(object? sender, MouseEventArgs e)
+    {
+        if (_exiting)
+            return;
+        if (_panel.Visible)
+        {
+            _panel.HidePanel();
+            return;
+        }
+        long sinceHidden = Environment.TickCount64 - _lastPanelHiddenTick;
+        if (_lastPanelHiddenTick != 0 && sinceHidden >= 0 && sinceHidden < 250)
+            return; // этот же клик по иконке уже скрыл панель через деактивацию
+        ShowPanelFromTray();
+    }
+
+    private void ShowPanelFromTray()
+    {
+        if (_exiting || _panel.IsDisposed)
+            return;
+        _panel.ShowPanel();
+    }
+
+    private void OnExitRequested()
+    {
+        _ = ExitAsync();
+    }
+
+    private async Task ExitAsync()
+    {
+        if (_exiting)
+            return;
+        _exiting = true;
+        AppLog.Info("Выход по кнопке «Выход»");
+
+        try { _watchdog.Stop(); } catch { }
+        _showRegistration?.Unregister(null);
+        try { _panel.HidePanel(); } catch { }
+
+        try
+        {
+            await _ops.WaitAsync();
+            try
+            {
+                await _server.StopAsync();
+                DisposeBackend();
+            }
+            finally
+            {
+                _ops.Release();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Ошибка при остановке сервера: {ex.Message}");
+        }
+
+        try
+        {
+            _notifyIcon.Visible = false;
+            _notifyIcon.Dispose();
+        }
+        catch { }
+        _trayIcon?.Dispose();
+        _trayIcon = null;
+
+        try
+        {
+            _panel.CloseForExit();
+            _panel.Dispose();
+        }
+        catch { }
+
+        AppLog.Info("MicBridge завершён");
+        ExitThread();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            try { _watchdog.Dispose(); } catch { }
+            try { _notifyIcon.Dispose(); } catch { }
+            _trayIcon?.Dispose();
+            _ops.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+}

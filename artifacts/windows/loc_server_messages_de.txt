@@ -1,0 +1,5 @@
+unsupported_audio: type=2 {"ok": false, "error": "unsupported_audio", "message": "Nur PCM16, 48 kHz, Mono, 960-Sample-Frames werden unterstützt"}
+bad_hello_invalid_json: type=7 {"error": "bad_hello", "message": "Ungültiges JSON in HELLO"}
+bad_hello_missing_audio_fields: type=7 {"error": "bad_hello", "message": "Die HELLO-Audiofelder sampleRate, channels, bits und frameSamples sind erforderlich und müssen ganze Zahlen sein"}
+protocol_error_bad_magic: type=7 {"error": "protocol_error", "message": "Ungültige Frame-Magic"}
+busy_second_client: type=2 {"ok": false, "error": "busy", "message": "Es ist bereits ein anderes Telefon mit dem Server verbunden"}

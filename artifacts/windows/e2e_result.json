@@ -1,0 +1,150 @@
+{
+  "timestamp": "2026-12-19 07:29:12",
+  "server": "127.0.0.1:47800",
+  "captureDevice": "Microphone (Steam Streaming Microphone)",
+  "captureFormat": "32 bit IEEFloat: 48000Hz 2 channels",
+  "allPassed": true,
+  "checks": [
+    {
+      "Name": "unsupported_audio",
+      "Passed": true,
+      "Details": "error=unsupported_audio, closed=True"
+    },
+    {
+      "Name": "bad_hello",
+      "Passed": true,
+      "Details": "error=bad_hello, closed=True"
+    },
+    {
+      "Name": "protocol_error_bad_magic",
+      "Passed": true,
+      "Details": "error=protocol_error, closed=True"
+    },
+    {
+      "Name": "hello_timeout_3s",
+      "Passed": true,
+      "Details": "closed=True, elapsed=3,01 c"
+    },
+    {
+      "Name": "heartbeat_ping_2s",
+      "Passed": true,
+      "Details": "ack=True, pings=[2.00, 4.00, 6.00] c"
+    },
+    {
+      "Name": "inactivity_timeout_6s",
+      "Passed": true,
+      "Details": "closed=True, elapsed=6,01 c, error=timeout"
+    },
+    {
+      "Name": "hello_ack_ok",
+      "Passed": true,
+      "Details": "ok=True, virtualMic=Steam Streaming Microphone, name=DESKTOP-IAE9NQK"
+    },
+    {
+      "Name": "w6_busy_second_client",
+      "Passed": true,
+      "Details": "ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True"
+    },
+    {
+      "Name": "heartbeat_with_pong_alive",
+      "Passed": true,
+      "Details": "PING получено 2, интервалы=[2.00] c, сессия жива до обрыва=True"
+    },
+    {
+      "Name": "w8_reconnect_after_abort",
+      "Passed": true,
+      "Details": "ack=True, closedAfterBye=True"
+    },
+    {
+      "Name": "w5_tone_440_audio_in_virtual_mic",
+      "Passed": true,
+      "Details": "RMS=0,3534 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=440,7 Гц, амплитуда 440 Гц=0,4700, 660 Гц=0,0002, 1000 Гц=0,0002"
+    },
+    {
+      "Name": "w5_silence_after_state0_and_muted_audio_dropped",
+      "Passed": true,
+      "Details": "RMS=0,000000, пик=0,000000, длительность окна=0,67 с"
+    },
+    {
+      "Name": "w9_silence_after_abrupt_disconnect",
+      "Passed": true,
+      "Details": "RMS=0,000000, пик=0,000000"
+    },
+    {
+      "Name": "w8_tone_660_after_reconnect",
+      "Passed": true,
+      "Details": "RMS=0,3535, пик=0,5000, частота=660,0 Гц, амплитуда 660 Гц=0,5000, 440 Гц=0,0000, 1000 Гц=0,0000"
+    },
+    {
+      "Name": "w8_silence_after_state0",
+      "Passed": true,
+      "Details": "RMS=0,000000, пик=0,000000"
+    }
+  ],
+  "measurements": {
+    "tone440": {
+      "Rms": 0.35342789468667873,
+      "Peak": 0.5,
+      "Freq": 440.6896551724138,
+      "Amp440": 0.4699720802985461,
+      "Amp660": 0.0001833668245929892,
+      "Amp1000": 0.00023581203848554162,
+      "Count": 69600,
+      "Seconds": 1.45
+    },
+    "tone660": {
+      "Rms": 0.3535429598648978,
+      "Peak": 0.5,
+      "Freq": 660,
+      "Amp440": 4.819475584112821E-17,
+      "Amp660": 0.49998524857515575,
+      "Amp1000": 1.6525589078175107E-16,
+      "Count": 26400,
+      "Seconds": 0.55
+    },
+    "silenceBeforeTone": {
+      "Rms": 0,
+      "Peak": 0,
+      "Freq": 0,
+      "Amp440": 0,
+      "Amp660": 0,
+      "Amp1000": 0,
+      "Count": 442560,
+      "Seconds": 9.22
+    },
+    "silenceAfterState0": {
+      "Rms": 0,
+      "Peak": 0,
+      "Freq": 0,
+      "Amp440": 0,
+      "Amp660": 0,
+      "Amp1000": 0,
+      "Count": 32160,
+      "Seconds": 0.67
+    },
+    "silenceAfterAbort": {
+      "Rms": 0,
+      "Peak": 0,
+      "Freq": 0,
+      "Amp440": 0,
+      "Amp660": 0,
+      "Amp1000": 0,
+      "Count": 32160,
+      "Seconds": 0.67
+    },
+    "silenceAfterReconnectState0": {
+      "Rms": 0,
+      "Peak": 0,
+      "Freq": 0,
+      "Amp440": 0,
+      "Amp660": 0,
+      "Amp1000": 0,
+      "Count": 12960,
+      "Seconds": 0.27
+    },
+    "pingIntervalsMainSession": [
+      2.0002929999999997
+    ],
+    "captureSeconds": 18.42
+  }
+}

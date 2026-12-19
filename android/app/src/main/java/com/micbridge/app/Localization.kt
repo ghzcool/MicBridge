@@ -1,0 +1,153 @@
+package com.micbridge.app
+
+import android.content.Context
+import com.micbridge.app.protocol.ProtocolErrorKind
+import com.micbridge.app.protocol.QrErrorReason
+import com.micbridge.app.protocol.QrParseResult
+import com.micbridge.app.protocol.ResolvedServerError
+import com.micbridge.app.protocol.ServerErrorCode
+import com.micbridge.app.protocol.ServerErrorFallback
+import com.micbridge.app.protocol.ValidationReason
+import com.micbridge.app.session.SessionFailure
+
+/**
+ * User-visible message stored in UI state. Resource messages are resolved at render time
+ * with the current system locale; [Raw] is used only for an unknown server error message.
+ */
+sealed interface UiMessage {
+    data class Res(val resId: Int, val args: List<Any> = emptyList()) : UiMessage
+    data class Raw(val text: String) : UiMessage
+}
+
+/** Maps structured errors/failures to Android string resources and format arguments. */
+object Localization {
+
+    fun validationReasonRes(reason: ValidationReason): Int = when (reason) {
+        ValidationReason.EMPTY_IP -> R.string.validation_ip_empty
+        ValidationReason.INVALID_IP -> R.string.validation_ip_invalid
+        ValidationReason.EMPTY_PORT -> R.string.validation_port_empty
+        ValidationReason.INVALID_PORT -> R.string.validation_port_invalid
+    }
+
+    fun qrErrorReasonRes(reason: QrErrorReason): Int = when (reason) {
+        QrErrorReason.EMPTY -> R.string.qr_error_empty
+        QrErrorReason.UNSUPPORTED_FORMAT -> R.string.qr_error_unsupported_format
+        QrErrorReason.INVALID_FORMAT -> R.string.qr_error_invalid_format
+        QrErrorReason.BAD_URI -> R.string.qr_error_bad_uri
+        QrErrorReason.UNSUPPORTED_VERSION -> R.string.qr_error_unsupported_version
+        QrErrorReason.MISSING_HOST -> R.string.qr_error_missing_ip
+        QrErrorReason.INVALID_HOST -> R.string.qr_error_invalid_ip
+        QrErrorReason.MISSING_PORT -> R.string.qr_error_missing_port
+        QrErrorReason.INVALID_PORT -> R.string.qr_error_invalid_port
+        QrErrorReason.INVALID_HOST_PORT_FORMAT -> R.string.qr_error_invalid_hostport_format
+    }
+
+    fun serverErrorCodeRes(code: ServerErrorCode): Int = when (code) {
+        ServerErrorCode.BUSY -> R.string.error_server_busy
+        ServerErrorCode.UNSUPPORTED_AUDIO -> R.string.error_server_unsupported_audio
+        ServerErrorCode.VIRTUAL_MIC_UNAVAILABLE -> R.string.error_server_virtual_mic_unavailable
+        ServerErrorCode.BAD_HELLO -> R.string.error_server_bad_hello
+        ServerErrorCode.PROTOCOL_ERROR -> R.string.error_server_protocol_error
+        ServerErrorCode.TIMEOUT -> R.string.error_server_timeout
+        ServerErrorCode.INTERNAL_ERROR -> R.string.error_server_internal_error
+    }
+
+    fun protocolErrorRes(kind: ProtocolErrorKind): Int = when (kind) {
+        ProtocolErrorKind.SHORT_HEADER -> R.string.error_protocol_short_header
+        ProtocolErrorKind.BAD_MAGIC -> R.string.error_protocol_bad_magic
+        ProtocolErrorKind.UNSUPPORTED_VERSION -> R.string.error_protocol_unsupported_version
+        ProtocolErrorKind.UNKNOWN_TYPE -> R.string.error_protocol_unknown_type
+        ProtocolErrorKind.PAYLOAD_TOO_LARGE -> R.string.error_protocol_payload_too_large
+        ProtocolErrorKind.TOO_LARGE_LENGTH -> R.string.error_protocol_too_large_length
+        ProtocolErrorKind.LENGTH_MISMATCH -> R.string.error_protocol_length_mismatch
+        ProtocolErrorKind.BAD_AUDIO_SIZE -> R.string.error_protocol_bad_audio_size
+    }
+
+    fun validationMessage(reason: ValidationReason): UiMessage =
+        UiMessage.Res(validationReasonRes(reason))
+
+    fun qrErrorMessage(error: QrParseResult.Error): UiMessage {
+        val res = qrErrorReasonRes(error.reason)
+        return when (error.reason) {
+            QrErrorReason.UNSUPPORTED_VERSION -> UiMessage.Res(res, listOf(error.detail.orEmpty()))
+            else -> UiMessage.Res(res)
+        }
+    }
+
+    /**
+     * Known server error codes always use the app's localized string (the PC's message is ignored);
+     * the server message is shown only for unknown codes.
+     */
+    fun serverRejectedMessage(error: ResolvedServerError, fallback: ServerErrorFallback): UiMessage {
+        val code = error.code
+        if (code != null) return UiMessage.Res(serverErrorCodeRes(code))
+        val serverMessage = error.serverMessage
+        if (serverMessage != null) return UiMessage.Raw(serverMessage)
+        val res = when (fallback) {
+            ServerErrorFallback.REJECTED -> R.string.error_server_rejected
+            ServerErrorFallback.SERVER_ERROR -> R.string.error_server_generic
+        }
+        return UiMessage.Res(res)
+    }
+
+    fun sessionFailureMessage(failure: SessionFailure, context: Context): UiMessage = when (failure) {
+        is SessionFailure.ServerRejected -> serverRejectedMessage(failure.error, failure.fallback)
+        SessionFailure.ServerClosed -> UiMessage.Res(R.string.error_server_closed)
+        SessionFailure.ServerClosedDuringHandshake -> UiMessage.Res(R.string.error_server_closed_during_connect)
+        SessionFailure.InvalidServerResponse -> UiMessage.Res(R.string.error_invalid_server_response)
+        SessionFailure.UnexpectedServerResponse -> UiMessage.Res(R.string.error_unexpected_server_response)
+        SessionFailure.AudioInitFailed -> UiMessage.Res(R.string.error_audio_init_failed)
+        is SessionFailure.Protocol -> {
+            val res = protocolErrorRes(failure.kind)
+            when (failure.kind) {
+                ProtocolErrorKind.SHORT_HEADER,
+                ProtocolErrorKind.BAD_MAGIC,
+                ProtocolErrorKind.LENGTH_MISMATCH -> UiMessage.Res(res)
+
+                ProtocolErrorKind.UNSUPPORTED_VERSION,
+                ProtocolErrorKind.UNKNOWN_TYPE,
+                ProtocolErrorKind.PAYLOAD_TOO_LARGE,
+                ProtocolErrorKind.TOO_LARGE_LENGTH -> UiMessage.Res(res, listOf(failure.value ?: 0L))
+
+                ProtocolErrorKind.BAD_AUDIO_SIZE -> UiMessage.Res(
+                    res,
+                    listOf(failure.value ?: 0L, failure.secondValue ?: 0L)
+                )
+            }
+        }
+        SessionFailure.ConnectTimeout -> UiMessage.Res(R.string.error_connect_timeout)
+        SessionFailure.HandshakeTimeout -> UiMessage.Res(R.string.error_handshake_timeout)
+        SessionFailure.ConnectionRefused -> UiMessage.Res(R.string.error_connection_refused)
+        SessionFailure.NoRoute -> UiMessage.Res(R.string.error_no_route)
+        is SessionFailure.UnknownHost -> UiMessage.Res(R.string.error_host_not_found, listOf(failure.host))
+        is SessionFailure.SocketError -> UiMessage.Res(
+            R.string.error_socket,
+            listOf(failure.detail?.takeIf { it.isNotBlank() } ?: context.getString(R.string.error_socket_generic))
+        )
+        is SessionFailure.ConnectFailed -> UiMessage.Res(
+            R.string.error_connect_failed,
+            listOf(failure.detail?.takeIf { it.isNotBlank() } ?: context.getString(R.string.error_network_interrupted))
+        )
+        is SessionFailure.NetworkError -> UiMessage.Res(
+            R.string.error_network,
+            listOf(failure.detail?.takeIf { it.isNotBlank() } ?: context.getString(R.string.error_network_interrupted))
+        )
+        is SessionFailure.GenericError -> UiMessage.Res(
+            R.string.error_generic,
+            listOf(failure.detail?.takeIf { it.isNotBlank() } ?: context.getString(R.string.error_unknown_generic))
+        )
+        SessionFailure.ConnectionLost -> UiMessage.Res(R.string.error_connection_lost)
+        is SessionFailure.ConnectionError -> UiMessage.Res(
+            R.string.error_connection_lost_detail,
+            listOf(failure.detail?.takeIf { it.isNotBlank() } ?: context.getString(R.string.error_unknown_generic))
+        )
+        SessionFailure.ReadTimeout -> UiMessage.Res(R.string.error_read_timeout)
+        SessionFailure.SendStateFailed -> UiMessage.Res(R.string.error_send_state)
+        SessionFailure.SendAudioFailed -> UiMessage.Res(R.string.error_send_audio)
+        is SessionFailure.MicReadFailed -> {
+            val code = failure.code
+            if (code != null) UiMessage.Res(R.string.error_mic_read_code, listOf(code))
+            else UiMessage.Res(R.string.error_mic_read)
+        }
+    }
+}

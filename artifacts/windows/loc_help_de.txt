@@ -1,0 +1,10 @@
+MicBridge — Funkmikrofon für Windows (empfängt Ton von einem Android-Telefon).
+
+Verwendung: MicBridge.exe [Optionen]
+  --show, --show-panel  Tray-Panel sofort öffnen
+  --version             Version ausgeben und beenden
+  --help                diese Hilfe anzeigen
+
+Ohne Optionen startet die App im System-Tray ohne Hauptfenster.
+Ein erneuter Start mit --show öffnet das Panel der laufenden Instanz.
+

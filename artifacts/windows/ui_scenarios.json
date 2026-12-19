@@ -1,0 +1,77 @@
+﻿[
+    {
+        "name":  "w2_panel_visible_after_show",
+        "passed":  true,
+        "details":  "окно 700x1308 в (3122,750), масштаб 1,75"
+    },
+    {
+        "name":  "port_listening_initial",
+        "passed":  true,
+        "details":  "порт 47800 слушается=True"
+    },
+    {
+        "name":  "w3_server_toggle_off",
+        "passed":  true,
+        "details":  "после клика по переключателю порт 47800 слушается=False; снимок panel_server_off.png"
+    },
+    {
+        "name":  "w3_server_toggle_on",
+        "passed":  true,
+        "details":  "после повторного клика порт 47800 слушается=True; снимок panel_server_on.png"
+    },
+    {
+        "name":  "w5_ui_connected_and_disconnected",
+        "passed":  true,
+        "details":  "подключён=True, отключён по BYE=True; снимок panel_connected.png"
+    },
+    {
+        "name":  "copy_ip_port",
+        "passed":  true,
+        "details":  "буфер обмена: \u0027192.168.1.35:47800\u0027 (ожидалось 192.168.1.35:47800)"
+    },
+    {
+        "name":  "ip_dropdown_opens_and_selects",
+        "passed":  true,
+        "details":  "после выбора IP панель видима=True; снимок panel_ip_dropdown.png"
+    },
+    {
+        "name":  "invalid_port_rejected",
+        "passed":  true,
+        "details":  "порт 80 отклонён: сервер слушает 47800=True, высота панели 1336px (с ошибкой выше обычной); снимок panel_port_error.png"
+    },
+    {
+        "name":  "port_change_restarts_server",
+        "passed":  true,
+        "details":  "47802 слушается=True, 47800 слушается=False, settings.json содержит 47802=True"
+    },
+    {
+        "name":  "qr_updates_on_port_change",
+        "passed":  true,
+        "details":  "QR со снимка: micbridge://connect?ip=192.168.1.35\u0026port=47802\u0026v=1"
+    },
+    {
+        "name":  "port_change_back_to_default",
+        "passed":  true,
+        "details":  "47800 слушается=True, 47802 слушается=False, settings.json={   \"port\": 47800,   \"preferredIp\": \"192.168.1.35\" }"
+    },
+    {
+        "name":  "escape_hides_panel",
+        "passed":  true,
+        "details":  "до Esc видима=True, после Esc видима=False"
+    },
+    {
+        "name":  "click_outside_hides_panel",
+        "passed":  true,
+        "details":  "до клика вне панели видима=True, после=False"
+    },
+    {
+        "name":  "single_instance",
+        "passed":  true,
+        "details":  "второй процесс завершился=True (код 0), число процессов MicBridge=1"
+    },
+    {
+        "name":  "w10_exit_button",
+        "passed":  true,
+        "details":  "процесс завершён=True, порт 47800 свободен=True, запись в журнале=True"
+    }
+]

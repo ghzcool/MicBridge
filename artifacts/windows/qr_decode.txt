@@ -1,0 +1,1 @@
+﻿micbridge://connect?ip=192.168.1.35&port=47800&v=1

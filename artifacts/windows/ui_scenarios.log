@@ -1,0 +1,21 @@
+﻿
+07:29:18.120 Процесс MicBridge PID=2584, путь C:\fun\btmic\dist\windows\MicBridge.exe
+07:29:18.129 Журнал приложения: C:\Users\Family\AppData\Local\MicBridge\logs\micbridge.log
+07:29:18.168 PASS  w2_panel_visible_after_show: окно 700x1308 в (3122,750), масштаб 1,75
+07:29:18.238 PASS  port_listening_initial: порт 47800 слушается=True
+07:29:19.959 PASS  w3_server_toggle_off: после клика по переключателю порт 47800 слушается=False; снимок panel_server_off.png
+07:29:22.003 PASS  w3_server_toggle_on: после повторного клика порт 47800 слушается=True; снимок panel_server_on.png
+07:29:25.071 Лог сервера: клиент Pixel 8 Test подключён=True; снимок panel_connected.png
+07:29:33.890 PASS  w5_ui_connected_and_disconnected: подключён=True, отключён по BYE=True; снимок panel_connected.png
+07:29:37.067 PASS  copy_ip_port: буфер обмена: '192.168.1.35:47800' (ожидалось 192.168.1.35:47800)
+07:29:38.357 PASS  ip_dropdown_opens_and_selects: после выбора IP панель видима=True; снимок panel_ip_dropdown.png
+07:29:39.733 PASS  invalid_port_rejected: порт 80 отклонён: сервер слушает 47800=True, высота панели 1336px (с ошибкой выше обычной); снимок panel_port_error.png
+07:29:43.345 PASS  port_change_restarts_server: 47802 слушается=True, 47800 слушается=False, settings.json содержит 47802=True
+07:29:43.348 PASS  qr_updates_on_port_change: QR со снимка: micbridge://connect?ip=192.168.1.35&port=47802&v=1
+07:29:45.830 PASS  port_change_back_to_default: 47800 слушается=True, 47802 слушается=False, settings.json={   "port": 47800,   "preferredIp": "192.168.1.35" }
+07:29:46.865 PASS  escape_hides_panel: до Esc видима=True, после Esc видима=False
+07:29:50.745 PASS  click_outside_hides_panel: до клика вне панели видима=True, после=False
+07:29:50.929 PASS  single_instance: второй процесс завершился=True (код 0), число процессов MicBridge=1
+07:29:56.424 Клик по кнопке «Выход»: логические координаты (200, 710,4), высота окна 1308px
+07:29:58.502 PASS  w10_exit_button: процесс завершён=True, порт 47800 свободен=True, запись в журнале=True
+07:29:58.515 === ИТОГ: 15 проверок, не пройдено 0 ===

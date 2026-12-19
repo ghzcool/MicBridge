@@ -1,0 +1,165 @@
+package com.micbridge.app
+
+import com.micbridge.app.protocol.ProtocolErrorKind
+import com.micbridge.app.protocol.QrErrorReason
+import com.micbridge.app.protocol.ResolvedServerError
+import com.micbridge.app.protocol.ServerErrorCode
+import com.micbridge.app.protocol.ServerErrorFallback
+import com.micbridge.app.protocol.ServerErrorResolver
+import com.micbridge.app.protocol.ValidationReason
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LocalizationTest {
+
+    private val knownCodes = mapOf(
+        "busy" to ServerErrorCode.BUSY,
+        "unsupported_audio" to ServerErrorCode.UNSUPPORTED_AUDIO,
+        "virtual_mic_unavailable" to ServerErrorCode.VIRTUAL_MIC_UNAVAILABLE,
+        "bad_hello" to ServerErrorCode.BAD_HELLO,
+        "protocol_error" to ServerErrorCode.PROTOCOL_ERROR,
+        "timeout" to ServerErrorCode.TIMEOUT,
+        "internal_error" to ServerErrorCode.INTERNAL_ERROR
+    )
+
+    @Test
+    fun wireCodesMapToKnownServerErrors() {
+        assertEquals(knownCodes.size, ServerErrorCode.entries.size)
+        for ((wire, expected) in knownCodes) {
+            assertEquals(expected, ServerErrorCode.fromWire(wire))
+            assertEquals(expected, ServerErrorCode.fromWire("  ${wire.uppercase()} "))
+        }
+    }
+
+    @Test
+    fun knownServerCodeIgnoresServerMessage() {
+        for ((wire, code) in knownCodes) {
+            val resolved = ServerErrorResolver.resolve(wire, "Localized PC text")
+            assertEquals(code, resolved.code)
+            assertNull("Server message must be ignored for known code $wire", resolved.serverMessage)
+        }
+    }
+
+    @Test
+    fun knownServerCodeWinsEvenWithoutMessage() {
+        val resolved = ServerErrorResolver.resolve("busy", null)
+        assertEquals(ServerErrorCode.BUSY, resolved.code)
+        assertNull(resolved.serverMessage)
+        val blank = ServerErrorResolver.resolve("busy", "   ")
+        assertEquals(ServerErrorCode.BUSY, blank.code)
+        assertNull(blank.serverMessage)
+    }
+
+    @Test
+    fun unknownServerCodeUsesServerMessage() {
+        val resolved = ServerErrorResolver.resolve("some_new_error", "  Server says hello  ")
+        assertNull(resolved.code)
+        assertEquals("Server says hello", resolved.serverMessage)
+    }
+
+    @Test
+    fun unknownServerCodeWithoutMessageFallsBack() {
+        assertNull(ServerErrorResolver.resolve("weird", "").serverMessage)
+        assertNull(ServerErrorResolver.resolve("weird", "   ").serverMessage)
+        assertNull(ServerErrorResolver.resolve(null, null).serverMessage)
+        assertNull(ServerErrorResolver.resolve("", "  ").serverMessage)
+    }
+
+    @Test
+    fun knownServerCodesMapToDistinctStringResources() {
+        val ids = ServerErrorCode.entries.map { Localization.serverErrorCodeRes(it) }
+        assertEquals(knownCodes.size, ids.toSet().size)
+        assertTrue(ids.all { it != 0 })
+        assertEquals(R.string.error_server_busy, Localization.serverErrorCodeRes(ServerErrorCode.BUSY))
+        assertEquals(
+            R.string.error_server_virtual_mic_unavailable,
+            Localization.serverErrorCodeRes(ServerErrorCode.VIRTUAL_MIC_UNAVAILABLE)
+        )
+    }
+
+    @Test
+    fun serverRejectedMessagePrefersKnownCodeOverMessage() {
+        for ((wire, code) in knownCodes) {
+            val message = Localization.serverRejectedMessage(
+                ResolvedServerError(code, "ignored"),
+                ServerErrorFallback.REJECTED
+            )
+            val res = message as UiMessage.Res
+            assertEquals(Localization.serverErrorCodeRes(code), res.resId)
+            assertTrue(res.args.isEmpty())
+            // Sanity: the resolver never carries the server message for known codes.
+            val resolved = ServerErrorResolver.resolve(wire, "ignored")
+            val fromResolved = Localization.serverRejectedMessage(resolved, ServerErrorFallback.REJECTED) as UiMessage.Res
+            assertEquals(res, fromResolved)
+        }
+    }
+
+    @Test
+    fun serverRejectedUnknownCodeUsesRawServerMessage() {
+        val msg = Localization.serverRejectedMessage(
+            ResolvedServerError(null, "Custom error"),
+            ServerErrorFallback.SERVER_ERROR
+        )
+        assertEquals(UiMessage.Raw("Custom error"), msg)
+    }
+
+    @Test
+    fun serverRejectedUnknownCodeWithoutMessageUsesFallback() {
+        val rejected = Localization.serverRejectedMessage(
+            ResolvedServerError(null, null),
+            ServerErrorFallback.REJECTED
+        )
+        assertEquals(UiMessage.Res(R.string.error_server_rejected), rejected)
+
+        val generic = Localization.serverRejectedMessage(
+            ResolvedServerError(null, null),
+            ServerErrorFallback.SERVER_ERROR
+        )
+        assertEquals(UiMessage.Res(R.string.error_server_generic), generic)
+        assertNotEquals(rejected, generic)
+    }
+
+    @Test
+    fun validationReasonsMapToDistinctStringResources() {
+        val ids = ValidationReason.entries.map { Localization.validationReasonRes(it) }
+        assertEquals(ValidationReason.entries.size, ids.toSet().size)
+        assertTrue(ids.all { it != 0 })
+        assertEquals(
+            UiMessage.Res(R.string.validation_port_invalid),
+            Localization.validationMessage(ValidationReason.INVALID_PORT)
+        )
+    }
+
+    @Test
+    fun qrReasonsMapToDistinctStringResourcesAndArgs() {
+        val ids = QrErrorReason.entries.map { Localization.qrErrorReasonRes(it) }
+        assertEquals(QrErrorReason.entries.size, ids.toSet().size)
+        assertTrue(ids.all { it != 0 })
+
+        val version = Localization.qrErrorMessage(
+            com.micbridge.app.protocol.QrParseResult.Error(QrErrorReason.UNSUPPORTED_VERSION, "2")
+        )
+        assertEquals(UiMessage.Res(R.string.qr_error_unsupported_version, listOf("2")), version)
+
+        val plain = Localization.qrErrorMessage(
+            com.micbridge.app.protocol.QrParseResult.Error(QrErrorReason.EMPTY)
+        )
+        assertEquals(UiMessage.Res(R.string.qr_error_empty), plain)
+    }
+
+    @Test
+    fun protocolErrorKindsMapToDistinctStringResources() {
+        val ids = ProtocolErrorKind.entries.map { Localization.protocolErrorRes(it) }
+        assertEquals(ProtocolErrorKind.entries.size, ids.toSet().size)
+        assertTrue(ids.all { it != 0 })
+        for (kind in ProtocolErrorKind.entries) {
+            assertTrue(kind.wire.isNotBlank())
+            assertTrue(kind.wire.all { it in 'a'..'z' || it == '_' })
+            assertNotNull(Localization.protocolErrorRes(kind))
+        }
+    }
+}
