@@ -13,6 +13,7 @@
 | Сборки в `dist/` | `dist/windows/MicBridge.exe` (66 264 466 байт) и `dist/android/MicBridge.apk` (19 681 246 байт) готовы |
 | Сквозной тест Android ↔ Windows | не выполнялся на эмуляторе (остановлен по просьбе пользователя); проверяется на реальном телефоне |
 | Автоматические и ручные проверки | см. `docs/testing.md` |
+| Публикация | репозиторий https://github.com/ghzcool/MicBridge, релиз https://github.com/ghzcool/MicBridge/releases/tag/v1.0.0 (README и release notes на английском) |
 
 ## Первая версия (v1) — scope
 

@@ -13,6 +13,13 @@
 
 **Статус:** первая версия готова к тестированию на реальном телефоне в локальной сети. Известные ограничения и порядок проверки — в `docs/testing.md` и `docs/user-guide.md`.
 
+## Публикация
+
+- Публичный репозиторий: https://github.com/ghzcool/MicBridge (ветка `main`, `README.md` на английском).
+- Релиз `v1.0.0`: https://github.com/ghzcool/MicBridge/releases/tag/v1.0.0 (release notes на английском).
+- Ассеты релиза: `MicBridge-1.0.0-windows-x64.zip` (60 682 783 байта, SHA-256 `4beac59cd1cbed063b5009821146824fca6503f8daac048614e472fe802fa26a`), `MicBridge-1.0.0-android.apk` (19 681 246 байт, SHA-256 `6e653af84478bcff264c30e6da1741b9ea9a7fb4082130d464c88d9da9a86c48`), `SHA256SUMS.txt`.
+- В git не входят `dist/`, `bin/`, `obj/`, Gradle-кэши и `android/local.properties`; исходники, документация и `artifacts/` (без `bin/`/`obj/`) опубликованы.
+
 > Для работы MicBridge нужны только `MicBridge.exe` на ПК и `MicBridge.apk` на телефоне. Android-эмулятор, использовавшийся при разработке, в продукт не входит, остановлен и никаких виртуальных дисплеев в системе не создаёт. Виртуальный дисплей в планы также не входит; в v2 запланирована только виртуальная веб-камера (см. `docs/roadmap.md`).
 
 ## Что входит в первую версию (v1)
