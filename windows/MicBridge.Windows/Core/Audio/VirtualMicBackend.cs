@@ -13,7 +13,7 @@ public sealed class VirtualMicUnavailableException : Exception
 
 public interface IVirtualMicBackend : IDisposable
 {
-    /// <summary>Отображаемое имя виртуального микрофона: «Steam Streaming Microphone» или «VB-Audio Virtual Cable».</summary>
+    /// <summary>Отображаемое имя виртуального микрофона: «MicBridge Virtual Microphone», «Steam Streaming Microphone» или «VB-Audio Virtual Cable».</summary>
     string DisplayName { get; }
 
     /// <summary>Полное имя capture-устройства, которое выбирают программы Windows.</summary>
@@ -32,19 +32,12 @@ public interface IVirtualMicBackend : IDisposable
     void ClearBuffer();
 }
 
-public sealed record VirtualMicPair(
-    string DisplayName,
-    string RenderDeviceName,
-    string RenderDeviceId,
-    string CaptureDeviceName,
-    string CaptureDeviceId,
-    bool IsSteam);
-
-/// <summary>Поиск пары виртуального аудиодрайвера и вывод через shared-mode WASAPI.</summary>
+/// <summary>Поиск пары виртуального аудиодрайвера (MicBridge Virtual Microphone → Steam → VB-Cable) и вывод через shared-mode WASAPI.</summary>
 public sealed class VirtualMicBackend : IVirtualMicBackend
 {
-    public const string SteamDisplayName = "Steam Streaming Microphone";
-    public const string VbCableDisplayName = "VB-Audio Virtual Cable";
+    public const string MicBridgeDisplayName = VirtualMicPairSelector.MicBridgeDisplayName;
+    public const string SteamDisplayName = VirtualMicPairSelector.SteamDisplayName;
+    public const string VbCableDisplayName = VirtualMicPairSelector.VbCableDisplayName;
 
     /// <summary>Локализованное сообщение об отсутствии пары виртуального микрофона.</summary>
     public static string NotFoundMessage => Loc.T(L.MicNotFound);
@@ -102,57 +95,45 @@ public sealed class VirtualMicBackend : IVirtualMicBackend
         CaptureDeviceName = captureDevice.FriendlyName;
     }
 
-    /// <summary>Находит активную пару устройств и возвращает описание; null — если пары нет.</summary>
+    /// <summary>
+    /// Находит активную пару устройств по приоритету MicBridge Virtual Microphone (UnitraMic) → Steam Streaming Microphone → VB-Audio Virtual Cable;
+    /// null — если ни одной полной пары нет.
+    /// </summary>
     public static VirtualMicPair? FindPair(MMDeviceEnumerator enumerator)
     {
-        var renders = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
-        var captures = enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active);
-
-        // 1. Steam Streaming Microphone
-        var steamRender = PickDevice(renders, name => name.Contains(SteamDisplayName, StringComparison.OrdinalIgnoreCase), "Speakers (");
-        var steamCapture = PickDevice(captures, name => name.Contains(SteamDisplayName, StringComparison.OrdinalIgnoreCase), "Microphone (");
-        if (steamRender != null && steamCapture != null)
-        {
-            return new VirtualMicPair(
-                SteamDisplayName,
-                steamRender.FriendlyName, steamRender.ID,
-                steamCapture.FriendlyName, steamCapture.ID,
-                IsSteam: true);
-        }
-
-        // 2. VB-Audio Virtual Cable (резерв)
-        var vbRender = PickDevice(renders, name => name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase), "CABLE Input");
-        var vbCapture = PickDevice(captures, name => name.Contains("CABLE Output", StringComparison.OrdinalIgnoreCase), "CABLE Output");
-        if (vbRender != null && vbCapture != null)
-        {
-            return new VirtualMicPair(
-                VbCableDisplayName,
-                vbRender.FriendlyName, vbRender.ID,
-                vbCapture.FriendlyName, vbCapture.ID,
-                IsSteam: false);
-        }
-
-        return null;
+        var renders = EnumerateActive(enumerator, DataFlow.Render);
+        var captures = EnumerateActive(enumerator, DataFlow.Capture);
+        return VirtualMicPairSelector.Select(renders, captures);
     }
 
-    private static MMDevice? PickDevice(IEnumerable<MMDevice> devices, Func<string, bool> predicate, string preferredPrefix)
+    private static List<AudioEndpointInfo> EnumerateActive(MMDeviceEnumerator enumerator, DataFlow flow)
     {
-        MMDevice? fallback = null;
-        foreach (var d in devices)
+        var result = new List<AudioEndpointInfo>();
+        var devices = enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active);
+        try
         {
-            string name;
-            try { name = d.FriendlyName ?? string.Empty; }
-            catch { name = string.Empty; }
-
-            if (!predicate(name))
-                continue;
-
-            if (name.StartsWith(preferredPrefix, StringComparison.OrdinalIgnoreCase))
-                return d;
-
-            fallback ??= d;
+            foreach (var d in devices)
+            {
+                try
+                {
+                    string name = string.Empty;
+                    string id = string.Empty;
+                    try { name = d.FriendlyName ?? string.Empty; } catch { }
+                    try { id = d.ID ?? string.Empty; } catch { }
+                    if (id.Length > 0)
+                        result.Add(new AudioEndpointInfo(id, name));
+                }
+                finally
+                {
+                    try { d.Dispose(); } catch { }
+                }
+            }
         }
-        return fallback;
+        finally
+        {
+            (devices as IDisposable)?.Dispose();
+        }
+        return result;
     }
 
     /// <summary>Открывает бэкенд: находит пару, снимает Mute, выставляет 0 дБ, запускает WASAPI-вывод.</summary>
@@ -195,6 +176,12 @@ public sealed class VirtualMicBackend : IVirtualMicBackend
             output.Play();
 
             var backend = new VirtualMicBackend(enumerator, pair, render, capture, buffered, output);
+            if (pair.Kind == VirtualMicKind.MicBridgeVirtualMicrophone)
+                AppLog.Info("Выбран встроенный виртуальный микрофон MicBridge (драйвер UnitraMic: Unitra Virtual Audio Cable)");
+            else if (pair.Kind == VirtualMicKind.SteamStreamingMicrophone)
+                AppLog.Info("Встроенный виртуальный микрофон MicBridge (UnitraMic) не найден — используется резерв Steam Streaming Microphone");
+            else
+                AppLog.Info("Встроенный микрофон MicBridge и Steam Streaming Microphone не найдены — используется резерв VB-Audio Virtual Cable");
             AppLog.Info($"Аудиобэкенд запущен: {pair.DisplayName} | вывод: «{pair.RenderDeviceName}» | захват: «{pair.CaptureDeviceName}»");
             return backend;
         }

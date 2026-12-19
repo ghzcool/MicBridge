@@ -22,7 +22,7 @@
     {
         "name":  "phone_speaker_starts_and_stops_pc_audio",
         "passed":  true,
-        "details":  "phone SPEAKER 0 -\u003e STATUS enabled=False; PC_AUDIO за время phone-on=343 (ожидается \u003e=150); после последнего STATUS false=0"
+        "details":  "phone SPEAKER 0 -\u003e STATUS enabled=False; PC_AUDIO за время phone-on=342 (ожидается \u003e=150); после последнего STATUS false=0"
     },
     {
         "name":  "panel_client_alive_and_bye",
@@ -32,6 +32,6 @@
     {
         "name":  "panel_app_exit_and_port_free",
         "passed":  true,
-        "details":  "процесс завершён=True, порт 47800 свободен=True"
+        "details":  "процесс завершён=True, порт 47803 свободен=True"
     }
 ]

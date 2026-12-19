@@ -1,0 +1,54 @@
+00:55:06.848 Harness запущен: сервер 127.0.0.1:47804, capture «Microphone Array (Unitra Virtual Audio Cable)»
+00:55:06.858 Время: 2026-12-20 00:55:06
+00:55:06.937 Capture-устройство: «Microphone Array (Unitra Virtual Audio Cable)», формат 32 bit IEEFloat: 48000Hz 2 channels
+00:55:06.937 Состояние capture до старта: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=1,000
+00:55:07.263 --- T1: HELLO с неподдерживаемым аудио (sampleRate=44100) ---
+00:55:07.303 PASS  unsupported_audio: error=unsupported_audio, closed=True
+00:55:07.304 --- T2: HELLO с некорректным JSON ---
+00:55:07.309 PASS  bad_hello: error=bad_hello, closed=True
+00:55:07.309 --- T3: кадр с неверным magic ---
+00:55:07.311 PASS  protocol_error_bad_magic: error=protocol_error, closed=True
+00:55:07.311 --- T4: соединение без HELLO закрывается через ~3 с ---
+00:55:10.324 PASS  hello_timeout_3s: closed=True, elapsed=3,01 c
+00:55:10.325 --- T5: W7 heartbeat — PING каждые ~2 с, без PONG сессия закрывается через ~6 с (ERROR timeout) ---
+00:55:16.346 PASS  heartbeat_ping_2s: ack=True, pings=[2.01, 4.02] c
+00:55:16.346 PASS  inactivity_timeout_6s: closed=True, elapsed=6,01 c, error=timeout
+00:55:16.346 --- W5/W6/W9/W8: основная сессия с тоном 440 Гц ---
+00:55:16.348 HELLO_ACK: ok=True, virtualMic=MicBridge Virtual Microphone, name=DESKTOP-IAE9NQK, payload={"ok":true,"server":"MicBridge","version":"1.2.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960}
+00:55:16.348 PASS  hello_ack_ok: ok=True, virtualMic=MicBridge Virtual Microphone, name=DESKTOP-IAE9NQK
+00:55:16.349 PASS  w6_busy_second_client: ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True
+00:55:18.725 Тон 440 Гц отправлен: 125 кадров за 2375 мс; захват: начало 449760, конец 563040, STATE 0 на 563040
+00:55:21.081 Сокет резко закрыт на отсчёте захвата 676800
+00:55:22.682 PASS  heartbeat_with_pong_alive: PING получено 2, интервалы=[2.01] c, сессия жива до обрыва=True
+00:55:25.190 PASS  w8_reconnect_after_abort: ack=True, closedAfterBye=True
+00:55:25.542 Запись capture завершена: 882240 отсчётов (18,38 с)
+00:55:25.556 --- Анализ записи ---
+00:55:25.583 Тон 440 Гц (W5): RMS=0,3535, пик=0,5000, частота(по переходам)=439,7 Гц, Гёрцель 440=0,5000, 660=0,0003, 1000=0,0002, отсчётов=67680
+00:55:25.584 Тишина до тона: RMS=0,000010, пик=0,000031
+00:55:25.584 Тишина после STATE 0 (включая AUDIO в mute): RMS=0,000010, пик=0,000031, отсчётов=31680
+00:55:25.584 Тишина после обрыва сокета (W9): RMS=0,000010, пик=0,000031, отсчётов=34080
+00:55:25.584 Тон 660 Гц после повторного подключения (W8): RMS=0,3535, пик=0,5000, частота=660,8 Гц, Гёрцель 660=0,4999, 440=0,0008, 1000=0,0008, отсчётов=24480
+00:55:25.584 Тишина после STATE 0 (W8): RMS=0,000010, пик=0,000031, отсчётов=14880
+00:55:25.585 PASS  w5_tone_440_audio_in_virtual_mic: RMS=0,3535 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=439,7 Гц, амплитуда 440 Гц=0,5000, 660 Гц=0,0003, 1000 Гц=0,0002
+00:55:25.585 PASS  w5_silence_after_state0_and_muted_audio_dropped: RMS=0,000010, пик=0,000031, длительность окна=0,66 с
+00:55:25.585 PASS  w9_silence_after_abrupt_disconnect: RMS=0,000010, пик=0,000031
+00:55:25.585 PASS  w8_tone_660_after_reconnect: RMS=0,3535, пик=0,5000, частота=660,8 Гц, амплитуда 660 Гц=0,4999, 440 Гц=0,0008, 1000 Гц=0,0008
+00:55:25.585 PASS  w8_silence_after_state0: RMS=0,000010, пик=0,000031
+00:55:25.585 Capture после теста: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=1,000
+00:55:25.614 === ИТОГ ===
+00:55:25.614 PASS  unsupported_audio: error=unsupported_audio, closed=True
+00:55:25.615 PASS  bad_hello: error=bad_hello, closed=True
+00:55:25.615 PASS  protocol_error_bad_magic: error=protocol_error, closed=True
+00:55:25.615 PASS  hello_timeout_3s: closed=True, elapsed=3,01 c
+00:55:25.615 PASS  heartbeat_ping_2s: ack=True, pings=[2.01, 4.02] c
+00:55:25.615 PASS  inactivity_timeout_6s: closed=True, elapsed=6,01 c, error=timeout
+00:55:25.616 PASS  hello_ack_ok: ok=True, virtualMic=MicBridge Virtual Microphone, name=DESKTOP-IAE9NQK
+00:55:25.616 PASS  w6_busy_second_client: ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True
+00:55:25.616 PASS  heartbeat_with_pong_alive: PING получено 2, интервалы=[2.01] c, сессия жива до обрыва=True
+00:55:25.616 PASS  w8_reconnect_after_abort: ack=True, closedAfterBye=True
+00:55:25.616 PASS  w5_tone_440_audio_in_virtual_mic: RMS=0,3535 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=439,7 Гц, амплитуда 440 Гц=0,5000, 660 Гц=0,0003, 1000 Гц=0,0002
+00:55:25.616 PASS  w5_silence_after_state0_and_muted_audio_dropped: RMS=0,000010, пик=0,000031, длительность окна=0,66 с
+00:55:25.616 PASS  w9_silence_after_abrupt_disconnect: RMS=0,000010, пик=0,000031
+00:55:25.617 PASS  w8_tone_660_after_reconnect: RMS=0,3535, пик=0,5000, частота=660,8 Гц, амплитуда 660 Гц=0,4999, 440 Гц=0,0008, 1000 Гц=0,0008
+00:55:25.617 PASS  w8_silence_after_state0: RMS=0,000010, пик=0,000031
+00:55:25.617 ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ

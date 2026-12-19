@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "Kesalahan internal server",
         [L.BackendChecking] = "Memeriksa mikrofon virtual…",
         [L.BackendReinitializing] = "Menginisialisasi ulang mikrofon virtual…",
-        [L.MicNotFound] = "Mikrofon virtual tidak ditemukan. Pasang Steam (komponen Steam Streaming Microphone) atau VB-Audio Virtual Cable, lalu mulai ulang MicBridge.",
-        [L.MicOpenFailed] = "Mikrofon virtual tidak dapat dibuka. Pastikan perangkat Steam Streaming Microphone (atau VB-Audio Virtual Cable) aktif dan tidak dipakai secara eksklusif, lalu mulai ulang server.",
+        [L.MicNotFound] = "Mikrofon virtual tidak ditemukan. Pasang MicBridge Virtual Microphone terlebih dahulu (MicBridge.Setup.exe dari arsip MicBridge); Steam Streaming Microphone atau VB-Audio Virtual Cable dapat digunakan sebagai cadangan. Lalu mulai ulang MicBridge.",
+        [L.MicOpenFailed] = "Mikrofon virtual tidak dapat dibuka. Pastikan perangkat MicBridge Virtual Microphone (atau cadangan Steam Streaming Microphone / VB-Audio Virtual Cable) aktif dan tidak dipakai secara eksklusif, lalu mulai ulang server.",
 
         [L.ProtoIncompleteHeader] = "Header frame tidak lengkap",
         [L.ProtoBadMagic] = "Magic frame tidak valid",

@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "Внутренняя ошибка сервера",
         [L.BackendChecking] = "Проверка виртуального микрофона…",
         [L.BackendReinitializing] = "Переинициализация виртуального микрофона…",
-        [L.MicNotFound] = "Виртуальный микрофон не найден. Установите Steam (компонент Steam Streaming Microphone) или VB-Audio Virtual Cable и перезапустите MicBridge.",
-        [L.MicOpenFailed] = "Не удалось открыть виртуальный микрофон. Проверьте, что устройства Steam Streaming Microphone (или VB-Audio Virtual Cable) включены и не используются монопольно, и перезапустите сервер.",
+        [L.MicNotFound] = "Виртуальный микрофон не найден. Сначала установите MicBridge Virtual Microphone (MicBridge.Setup.exe из архива MicBridge); Steam Streaming Microphone или VB-Audio Virtual Cable можно использовать как резерв. Затем перезапустите MicBridge.",
+        [L.MicOpenFailed] = "Не удалось открыть виртуальный микрофон. Проверьте, что устройства MicBridge Virtual Microphone (или резервные Steam Streaming Microphone / VB-Audio Virtual Cable) включены и не используются монопольно, и перезапустите сервер.",
 
         [L.ProtoIncompleteHeader] = "Неполный заголовок кадра",
         [L.ProtoBadMagic] = "Неверный magic кадра",

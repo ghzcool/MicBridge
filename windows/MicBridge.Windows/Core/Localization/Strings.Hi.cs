@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "सर्वर की आंतरिक त्रुटि",
         [L.BackendChecking] = "वर्चुअल माइक्रोफ़ोन जाँचा जा रहा है…",
         [L.BackendReinitializing] = "वर्चुअल माइक्रोफ़ोन फिर से शुरू हो रहा है…",
-        [L.MicNotFound] = "वर्चुअल माइक्रोफ़ोन नहीं मिला। Steam (Steam Streaming Microphone घटक) या VB-Audio Virtual Cable इंस्टॉल करें और MicBridge को फिर से शुरू करें।",
-        [L.MicOpenFailed] = "वर्चुअल माइक्रोफ़ोन नहीं खुल सका। जाँचें कि Steam Streaming Microphone (या VB-Audio Virtual Cable) डिवाइस सक्रिय हैं और किसी अन्य द्वारा विशेष रूप से उपयोग नहीं हो रहे हैं, फिर सर्वर को फिर से शुरू करें।",
+        [L.MicNotFound] = "वर्चुअल माइक्रोफ़ोन नहीं मिला। पहले MicBridge Virtual Microphone (MicBridge आर्काइव से MicBridge.Setup.exe) इंस्टॉल करें; Steam Streaming Microphone या VB-Audio Virtual Cable को विकल्प के रूप में उपयोग किया जा सकता है। फिर MicBridge को फिर से शुरू करें।",
+        [L.MicOpenFailed] = "वर्चुअल माइक्रोफ़ोन नहीं खुल सका। जाँचें कि MicBridge Virtual Microphone (या वैकल्पिक Steam Streaming Microphone / VB-Audio Virtual Cable) डिवाइस सक्रिय हैं और किसी अन्य द्वारा विशेष रूप से उपयोग नहीं हो रहे हैं, फिर सर्वर को फिर से शुरू करें।",
 
         [L.ProtoIncompleteHeader] = "फ़्रेम हेडर अधूरा है",
         [L.ProtoBadMagic] = "अमान्य फ़्रेम magic",

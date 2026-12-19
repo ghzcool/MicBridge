@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "서버 내부 오류",
         [L.BackendChecking] = "가상 마이크 확인 중…",
         [L.BackendReinitializing] = "가상 마이크 다시 초기화 중…",
-        [L.MicNotFound] = "가상 마이크를 찾을 수 없습니다. Steam(Steam Streaming Microphone 구성 요소) 또는 VB-Audio Virtual Cable을 설치한 후 MicBridge를 다시 시작하세요.",
-        [L.MicOpenFailed] = "가상 마이크를 열 수 없습니다. Steam Streaming Microphone(또는 VB-Audio Virtual Cable) 장치가 활성 상태이고 단독 사용 중이 아닌지 확인한 후 서버를 다시 시작하세요.",
+        [L.MicNotFound] = "가상 마이크를 찾을 수 없습니다. 먼저 MicBridge Virtual Microphone(MicBridge 아카이브의 MicBridge.Setup.exe)을 설치하세요. Steam Streaming Microphone 또는 VB-Audio Virtual Cable을 대체 수단으로 사용할 수 있습니다. 그런 다음 MicBridge를 다시 시작하세요.",
+        [L.MicOpenFailed] = "가상 마이크를 열 수 없습니다. MicBridge Virtual Microphone(또는 대체 Steam Streaming Microphone / VB-Audio Virtual Cable) 장치가 활성 상태이고 단독 사용 중이 아닌지 확인한 후 서버를 다시 시작하세요.",
 
         [L.ProtoIncompleteHeader] = "프레임 헤더가 불완전합니다",
         [L.ProtoBadMagic] = "잘못된 프레임 magic입니다",

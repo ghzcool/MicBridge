@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "服务器内部错误",
         [L.BackendChecking] = "正在检查虚拟麦克风…",
         [L.BackendReinitializing] = "正在重新初始化虚拟麦克风…",
-        [L.MicNotFound] = "未找到虚拟麦克风。请安装 Steam（Steam Streaming Microphone 组件）或 VB-Audio Virtual Cable，然后重新启动 MicBridge。",
-        [L.MicOpenFailed] = "无法打开虚拟麦克风。请检查 Steam Streaming Microphone（或 VB-Audio Virtual Cable）设备是否已启用且未被独占使用，然后重新启动服务器。",
+        [L.MicNotFound] = "未找到虚拟麦克风。请先安装 MicBridge Virtual Microphone（MicBridge 压缩包中的 MicBridge.Setup.exe）；也可使用 Steam Streaming Microphone 或 VB-Audio Virtual Cable 作为备用。然后重新启动 MicBridge。",
+        [L.MicOpenFailed] = "无法打开虚拟麦克风。请检查 MicBridge Virtual Microphone（或备用 Steam Streaming Microphone / VB-Audio Virtual Cable）设备是否已启用且未被独占使用，然后重新启动服务器。",
 
         [L.ProtoIncompleteHeader] = "帧头不完整",
         [L.ProtoBadMagic] = "帧 magic 无效",

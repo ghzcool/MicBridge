@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "Sunucu iç hatası",
         [L.BackendChecking] = "Sanal mikrofon denetleniyor…",
         [L.BackendReinitializing] = "Sanal mikrofon yeniden başlatılıyor…",
-        [L.MicNotFound] = "Sanal mikrofon bulunamadı. Steam (Steam Streaming Microphone bileşeni) veya VB-Audio Virtual Cable kurun ve MicBridge'i yeniden başlatın.",
-        [L.MicOpenFailed] = "Sanal mikrofon açılamadı. Steam Streaming Microphone (veya VB-Audio Virtual Cable) aygıtlarının etkin ve özel kullanımda olmadığından emin olun, ardından sunucuyu yeniden başlatın.",
+        [L.MicNotFound] = "Sanal mikrofon bulunamadı. Önce MicBridge Virtual Microphone'u (MicBridge arşivindeki MicBridge.Setup.exe) kurun; Steam Streaming Microphone veya VB-Audio Virtual Cable yedek olarak kullanılabilir. Ardından MicBridge'i yeniden başlatın.",
+        [L.MicOpenFailed] = "Sanal mikrofon açılamadı. MicBridge Virtual Microphone (veya yedek Steam Streaming Microphone / VB-Audio Virtual Cable) aygıtlarının etkin ve özel kullanımda olmadığından emin olun, ardından sunucuyu yeniden başlatın.",
 
         [L.ProtoIncompleteHeader] = "Çerçeve başlığı eksik",
         [L.ProtoBadMagic] = "Geçersiz çerçeve magic değeri",

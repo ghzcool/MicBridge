@@ -1,152 +1,159 @@
 # Сборка и проверка MicBridge
 
-Документ содержит актуальные команды сборки, матрицу проверок и фактические результаты последней проверки (версия **1.1.0**). Устаревшие результаты удаляются.
+Документ содержит актуальные команды сборки, матрицу проверок и фактические результаты последней проверки (Windows **1.2.0**, Android **1.1.0**). Устаревшие результаты удаляются.
 
 ## 1. Окружение
 
-- ОС: Windows, PowerShell.
-- .NET SDK 8: в `PATH` стоит только SDK 6.0.428; полный .NET 8 SDK 8.0.426 находится в `%USERPROFILE%\Solasta2RU\tools\dotnet8\dotnet.exe` (скрипт `scripts\build-windows.ps1` ищет его автоматически; можно задать `DOTNET8_DOTNET`). Кэш NuGet и сеть NuGet/Maven доступны.
-- JDK 21: `C:\Android\jdk21`.
-- Android SDK: `C:\Android\Sdk` (платформа `android-35`, build-tools `35.0.0`), Gradle 8.9: `C:\Android\gradle-8.9\bin\gradle.bat`, ADB: `C:\adb\adb.exe`.
-- Android-эмулятор `wp_test` (x86_64, Android 14) в проверках v1.1 **не запускался** по просьбе пользователя; он не входит в продукт и не нужен для работы.
-- Виртуальные аудиоустройства: `Steam Streaming Microphone` (`Speakers (Steam Streaming Microphone)` → `Microphone (Steam Streaming Microphone)`), `Steam Streaming Speakers`. Устройство воспроизведения по умолчанию на ПК — `Mi TV (NVIDIA High Definition Audio)`; для стендового захвата звука ПК использовались виртуальные устройства через `MICBRIDGE_PC_AUDIO_DEVICE`, чтобы не выводить тестовый тон на физический выход.
-- VB-Audio Virtual Cable в окружении не установлен.
+- ОС: Windows 11 Enterprise 22000, x64, PowerShell; пользователь — не администратор, установка драйвера выполнялась через UAC-повышение.
+- .NET SDK 8: в `PATH` только SDK 6.0.428; полный .NET 8 SDK 8.0.426 — `%USERPROFILE%\Solasta2RU\tools\dotnet8\dotnet.exe` (скрипты ищут его автоматически; можно задать `DOTNET8_DOTNET`). Кэш NuGet и сеть NuGet/Maven доступны.
+- JDK 21: `C:\Android\jdk21`; Android SDK: `C:\Android\Sdk` (платформа `android-35`, build-tools `35.0.0`), Gradle 8.9, ADB `C:\adb\adb.exe`. Android-эмулятор в проверках v1.1/v1.2 **не запускался** по просьбе пользователя.
+- Виртуальные аудиоустройства на момент проверки v1.2.0:
+  - установлен встроенный драйвер **MicBridge Virtual Microphone** (UnitraMic v0.1.0): устройство `ROOT\VIRTUALAUDIODRIVER\0000`, служба `VirtualAudioDriver`, OEM-пакет `C:\Windows\INF\oem199.inf`; фактические endpoints — `Speakers (Unitra Virtual Audio Cable)` (render) и `Microphone Array (Unitra Virtual Audio Cable)` (capture);
+  - также присутствуют `Steam Streaming Microphone`/`Steam Streaming Speakers` (используются только как fallback, если драйвер MicBridge не установлен);
+  - VB-Audio Virtual Cable не установлен; устройство воспроизведения по умолчанию — `Mi TV (NVIDIA High Definition Audio)`.
 
 ## 2. Сборка
 
-### Windows
+### Windows-приложение
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
 ```
 
-Результат: `dist\windows\MicBridge.exe` — self-contained single-file win-x64, **66 280 773 байта**, SHA-256 `07B62282FD1A3F6B4138737EFFC908CBE8A4F5823A721ACE0741383971204DF6`. Скрипт запускает unit-тесты, затем публикацию; параметры `-SkipTests`, `-SkipPublish`, `-Configuration Release`. Перед пересборкой запущенный `MicBridge.exe` нужно закрыть (кнопка «Выход»): если экземпляр уже запущен из `dist\windows`, файл занят.
+Результат: `dist\windows\MicBridge.exe` — self-contained single-file win-x64, **66 283 092 байта**, SHA-256 `9DB49304280BE8BB42634A795B04A099F4C1A9346B7B7A985B25C311F68C22E8`, `--version` → `MicBridge 1.2.0`. Скрипт запускает unit-тесты, затем публикацию; параметры `-SkipTests`, `-SkipPublish`, `-Configuration Release`. Перед пересборкой запущенный `MicBridge.exe` нужно закрыть.
 
-Ручная сборка (пример с найденным .NET 8 SDK):
+### Установщик виртуального микрофона
 
 ```powershell
-$dotnet = "$env:USERPROFILE\Solasta2RU\tools\dotnet8\dotnet.exe"
-& $dotnet test windows\MicBridge.Tests\MicBridge.Tests.csproj -c Release
-& $dotnet publish windows\MicBridge.Windows\MicBridge.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o dist\windows
+powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 ```
 
-### Android
+Результат: `dist\windows\MicBridge.Setup.exe` — self-contained single-file win-x64, **66 214 588 байт**, SHA-256 `E6A30708F7C582B98FACA0D8753064677D109B01FD2C30FDEAA7FA127C139EEE`, FileVersion `1.2.0.0`, манифест `requireAdministrator`/`PerMonitorV2`/`supportedOS`. Скрипт запускает 80 unit-тестов, публикует в `artifacts\installer\publish\` и копирует только `MicBridge.Setup.exe`, не трогая `MicBridge.exe`. Параметры: `-SkipTests`, `-SkipPublish`, `-Configuration Release`.
+
+### Android-приложение
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-android.ps1 -WithTests
+powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1
 ```
 
-Результат: `dist\android\MicBridge.apk` — debug-сборка, **19 132 984 байта**, SHA-256 `70932CF2530C24E2AB28BD0074C7E582D78C84A6A1ED9F77FE085D6749CEF342`, `versionName 1.1.0`, `versionCode 2`, `minSdk 26`, `targetSdk 35`.
-
-Ручная сборка:
-
-```powershell
-$env:JAVA_HOME='C:\Android\jdk21'; $env:ANDROID_HOME='C:\Android\Sdk'; $env:ANDROID_SDK_ROOT='C:\Android\Sdk'
-& 'C:\Android\gradle-8.9\bin\gradle.bat' -p android testDebugUnitTest --no-daemon
-& 'C:\Android\gradle-8.9\bin\gradle.bat' -p android assembleDebug --no-daemon
-```
+Результат: `dist\android\MicBridge.apk` — debug-сборка 1.1.0 (`versionCode 2`), **19 132 984 байта**, SHA-256 `70932CF2530C24E2AB28BD0074C7E582D78C84A6A1ED9F77FE085D6749CEF342` (в v1.2.0 не пересобиралась). Ручная сборка: `gradle -p android testDebugUnitTest` / `assembleDebug` с `JAVA_HOME=C:\Android\jdk21`, `ANDROID_HOME=C:\Android\Sdk`.
 
 ## 3. Автоматические тесты и стенды
 
 | Что проверяется | Команда | Ожидаемый результат | Фактический результат |
 |---|---|---|---|
-| Windows: unit-тесты протокола (включая `pcAudio`), QR, IP, настроек, PCM, локализации (87 ключей × 13), публикация exe | `powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1` | все тесты пройдены, exe опубликован | **пройдено**: 242/242 (196 прежних + 46 новых: `PcAudioProtocolTests` 34, `LocalizationTests` +12), 0 падений; повторено оркестратором; `MicBridge.exe` 66 280 773 байта |
-| Windows: E2E обратного звука | `artifacts\windows\pc_audio_harness\bin\Release\net8.0-windows\MicBridge.PcAudioHarness.exe --host 127.0.0.1 --port 47800 --out artifacts\windows` (сервер запущен с `MICBRIDGE_PC_AUDIO_DEVICE=Steam Streaming Microphone`, в это устройство играет тон 440 Гц) | `allPassed=true` | **пройдено**: 25/25 (`pc_audio_result.json`, `pc_audio_log.txt`, `pc_audio_received.wav`) |
-| Windows: ошибка захвата звука ПК | harness с `--mode error` (сервер с `MICBRIDGE_PC_AUDIO_DEVICE=__nonexistent__`) | `SPEAKER_STATUS` с `pc_audio_unavailable`, без `PC_AUDIO` | **пройдено**: 6/6 (`pc_audio_error_result.json`, `pc_audio_error_log.txt`) |
-| Windows: сценарий панели «Звук на телефон» | `powershell -ExecutionPolicy Bypass -File artifacts\windows\pc_audio_panel_scenario.ps1` | все проверки панели пройдены | **пройдено**: 7/7 (`pc_audio_panel_result.json`, `pc_audio_panel_scenario.log`, снимки `pc_audio_panel_*.png`) |
-| Windows: регрессия микрофона и UI | `artifacts\windows\harness\bin\Release\net8.0-windows\MicBridge.AudioHarness.exe --host 127.0.0.1 --port 47800 --out artifacts\windows`; `powershell -ExecutionPolicy Bypass -File artifacts\windows\ui_scenarios.ps1` | 15/15 и 15/15 | **пройдено**: `e2e_result.json` 15/15, `ui_scenarios.json` 15/15, QR в `qr_decode.txt` |
-| Windows: локализация 13 языков и сообщений сервера | `powershell -ExecutionPolicy Bypass -File artifacts\windows\loc_screenshots.ps1`; `python artifacts\windows\loc_server_messages.py` | 13/13 без обрезаний | **пройдено**: `loc_screenshots.json` 13/13, `loc_<код>.png`, `loc_server_messages_de.txt`, `loc_help_de.txt`, `loc_help_ja.txt` |
-| Windows: журнал переключений микрофона | `python artifacts\windows\mic_state_probe.py` | записи «включён/выключен» на `STATE 1/0` | **пройдено**: `mic_state_log.txt` |
-| Android: unit-тесты протокола, QR, локализации, машины состояний «Звука ПК» | `scripts\build-android.ps1 -WithTests` | все тесты пройдены | **пройдено**: 71/71 (`ProtocolTest` 25, `QrParserTest` 17, `LocalizationTest` 13, `PcSpeakerStateTest` 16), 0 падений/ошибок |
-| Android: полнота локализации | `powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1` | `RESULT: OK` | **пройдено**: 127 ключей × 14 файлов (en-база, 12 переводов, `zh-Hant`→en), 20 `.kt` без кириллицы, 0 неиспользуемых ключей; `artifacts/android/localization-verify.txt` |
+| Windows: unit-тесты (протокол+`pcAudio`, QR, IP, PCM, настройки, локализация 87×13, выбор пары виртуального микрофона), публикация exe | `powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1` | все тесты пройдены, exe опубликован | **пройдено**: 271/271 (242 прежних + 29 `VirtualMicPairSelectorTests`), 0 падений; повторено агентом и оркестратором (сборка); `MicBridge.exe` 66 283 092 байта |
+| Установщик: unit-тесты (ресурсы/SHA-256, `WinVerifyTrust`, CLI, локализация, классификатор статуса/конфликта/легаси-имён, smoke `GetStatus`), публикация exe | `powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1` | все тесты пройдены, exe опубликован | **пройдено**: 80/80, 0 падений; повторено оркестратором; `MicBridge.Setup.exe` 66 214 588 байт |
+| Windows: реальный E2E микрофона через встроенный UnitraMic | `MicBridge.exe` + `artifacts\windows\harness` (TCP-клиент шлёт `AUDIO`; запись с `Microphone Array (Unitra Virtual Audio Cable)`) | тон 440/660 Гц проходит, после `STATE 0` тишина, выбран UnitraMic | **пройдено**: 15/15 (`e2e_unitra_result.json`, `e2e_unitra_log.txt`, `e2e_unitra_capture.wav`, `e2e_unitra_server_log.txt`) |
+| Windows: E2E `pcAudio` (тон 440 Гц в `Speakers (Steam Streaming Microphone)` → `PC_AUDIO`), ошибка захвата | `artifacts\windows\pc_audio_harness\bin\Release\net8.0-windows\MicBridge.PcAudioHarness.exe --host 127.0.0.1 --port <port> --out artifacts\windows` (и `--mode error` для сервера с `MICBRIDGE_PC_AUDIO_DEVICE=__nonexistent__`) | 25/25 и 6/6 | **пройдено**: 25/25 (`pc_audio_result.json`, ACK `version=1.2.0`, `virtualMic=MicBridge Virtual Microphone`, 297 кадров, тон RMS 0,3536/пик 0,5000/частота 440,2 Гц), 6/6 (`pc_audio_error_result.json`) |
+| Windows: сценарий панели «Звук на телефон» | `powershell -ExecutionPolicy Bypass -File artifacts\windows\pc_audio_panel_scenario.ps1` | 7/7 | **пройдено**: 7/7 (`pc_audio_panel_result.json`) |
+| Windows: регрессия микрофонного E2E (Steam fallback) и UI-сценариев | harness + `artifacts\windows\ui_scenarios.ps1` | 15/15 и 15/15 | **пройдено** (`e2e_result.json` 15/15, `ui_scenarios.json` 15/15) |
+| Windows: локализация 13 языков (панель, ошибки, подсказки) | `powershell -ExecutionPolicy Bypass -File artifacts\windows\loc_screenshots.ps1`; `python artifacts\windows\loc_server_messages.py` | 13/13 | **пройдено**: `loc_screenshots.json` 13/13, `loc_<код>.png`, `loc_en.png` с «MicBridge Virtual Microphone» и `Microphone Array (Unitra Virtual Audio Cable)` |
+| Windows: журнал STATE | `python artifacts\windows\mic_state_probe.py` | записи переходов | **пройдено** (`mic_state_log.txt`) |
+| Android: unit-тесты протокола, QR, локализации, машины состояний «Звука ПК» | `scripts\build-android.ps1 -WithTests` | 71/71 | **пройдено**: 71/71 (0 падений; сборка в v1.2.0 не менялась) |
+| Android: полнота локализации | `powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1` | `RESULT: OK` | **пройдено**: 127 ключей × 14 файлов, `artifacts/android/localization-verify.txt` |
+
+### Живая проверка установщика (выполнена оркестратором с UAC)
+
+```powershell
+# --status --json → 0; --install --silent (уже установлен) → 0; --uninstall --silent → 0;
+# --status --json (после удаления) → 1; --install --silent → 0; --status --json → 0
+```
+
+| Шаг | Код | Фактический результат |
+|---|---:|---|
+| `--status --json` (установлен) | 0 | `installed:true`, `devicePresent:true`, `deviceIsUnitra:true`, `deviceStarted:true`, `endpoints{unitraSpeaker:true, unitraMicrophone:true}`, `unitraOemInfs:["C:\\Windows\\INF\\oem199.inf"]`, `resourcesValid:true`, `signatureValid:true`, `conflict:false` |
+| `--install --silent` (уже установлен) | 0 | «Виртуальный микрофон MicBridge уже установлен. Перезапустите MicBridge, если он уже запущен.» |
+| `--uninstall --silent` | 0 | устройство `ROOT\VIRTUALAUDIODRIVER\0000` и `oem199.inf` удалены, endpoints исчезли; запись службы `VirtualAudioDriver` может остаться до перезагрузки (не ошибка) |
+| `--status --json` (после удаления) | 1 | `installed:false`, `devicePresent:false`, `endpoints` оба `false`, `unitraOemInfs:[]` (код 1 по таблице — «не установлен») |
+| `--install --silent` (после удаления) | 0 | пакет `oem199.inf` и устройство созданы заново, endpoints появились за ~1 с |
+| `--status --json` (после переустановки) | 0 | `installed:true`, endpoints `true`, устройство запущено, `signatureValid:true` |
+
+Журнал: `%LOCALAPPDATA%\MicBridge\logs\micbridge-setup.log`. Подробности CLI/кодов — в `docs/virtual-microphone.md` и `installer/README.md`.
 
 ## 4. Матрица ручной/интеграционной проверки
 
 ### 4.1. Windows
 
-Подготовка: запустить `dist\windows\MicBridge.exe --show`; при запросе брандмауэра разрешить частные сети. Убедиться, что в меню выбран IP `192.168.1.35` (или актуальный LAN-IP), порт `47800`, QR отображается.
+Подготовка: один раз установить виртуальный микрофон (`MicBridge.Setup.exe` → UAC), затем запустить `dist\windows\MicBridge.exe --show`; при запросе брандмауэра разрешить частные сети. В панели должен быть выбран IP `192.168.1.35` (или актуальный LAN-IP), порт `47800`, строка «Виртуальный микрофон» — `MicBridge Virtual Microphone` / `Microphone Array (Unitra Virtual Audio Cable)`.
 
 | № | Проверка | Как проверить | Критерий |
 |---:|---|---|---|
 | W1 | Запуск в трее | Запустить `MicBridge.exe` без аргументов | Нет главного окна; в трее иконка; порт слушается |
-| W2 | Всплывающее меню | Клик по иконке в трее или `--show` | Панель со статусом, переключателем сервера, строкой «Звук на телефон», IP/портом, копированием, QR, «Выход» |
-| W3 | Сервер вкл/выкл | Переключатель «Сервер» дважды | Порт перестаёт/начинает слушаться, статус меняется |
-| W4 | QR-код | Декодировать QR со скриншота панели | `micbridge://connect?ip=<IP>&port=<порт>&v=1` |
-| W5 | Микрофон: звук | Тестовый клиент: `HELLO` → `HELLO_ACK ok:true` → `STATE 1` → `AUDIO` тона 440 Гц → `STATE 0` → `BYE`; запись с `Microphone (Steam Streaming Microphone)` | Тон с амплитудой 0,5; после `STATE 0`/обрыва тишина |
+| W2 | Всплывающее меню | Клик по иконке или `--show` | Панель со статусом, переключателем сервера, «Звук на телефон», данными подключения, QR, «Выход» |
+| W3 | Сервер вкл/выкл | Переключатель «Сервер» дважды | Порт перестаёт/начинает слушаться |
+| W4 | QR-код | Декодировать QR со скриншота | `micbridge://connect?ip=<IP>&port=<порт>&v=1` |
+| W5 | Микрофон через свой драйвер | TCP-клиент: `HELLO` → `HELLO_ACK ok:true` → `STATE 1` → `AUDIO` тона 440 Гц → `STATE 0` → `BYE`; запись с `Microphone Array (Unitra Virtual Audio Cable)` | В журнале выбран `MicBridge Virtual Microphone` (UnitraMic), не Steam; тон с амплитудой ~0,5; после `STATE 0`/обрыва тишина |
 | W6 | Занятый слот | Второй клиент шлёт `HELLO` | `HELLO_ACK ok:false, error:"busy"`, первая сессия жива |
-| W7 | Heartbeat | Простой > 6 с; `PING` каждые 2 с | С `PONG` сессия жива; без `PONG` закрытие через ~6 с |
-| W8 | Повторное подключение | После `BYE` подключиться снова | Новое рукопожатие и звук работают |
-| W9 | Потеря связи | Резко закрыть сокет | Слот свободен, буфер очищен (тишина) |
+| W7 | Heartbeat | Простой > 6 с | `PING` каждые 2 с; без `PONG` закрытие через ~6 с |
+| W8 | Повторное подключение | После `BYE` подключиться снова | Тон 660 Гц проходит, после выключения тишина |
+| W9 | Потеря связи | Резко закрыть сокет | Слот свободен, в виртуальном микрофоне тишина |
 | W10 | Выход | «Выход» в панели | Процесс завершён, порт свободен |
-| W11 | Ошибка аудиобэкенда | `MICBRIDGE_SIMULATE_NO_MIC=1` (или нет пары устройств) | Сервер не стартует, в панели ошибка с подсказкой, процесс жив |
-| W12 | «Звук на телефон» из панели | Подключить клиент с `features:["pcAudio"]`, включить тумблер в панели | Приходит `SPEAKER_STATUS enabled:true`, затем `PC_AUDIO` каждые 20 мс; повторное нажатие → `enabled:false`, кадры прекращаются |
-| W13 | «Звук на телефон» с телефона | Клиент шлёт `SPEAKER 1` / `SPEAKER 0` | Тумблер и статус в панели синхронизируются; `PC_AUDIO` идёт только при `enabled:true` |
-| W14 | Захват системного звука (реальный) | Запустить без `MICBRIDGE_PC_AUDIO_DEVICE`, включить звук на ПК и «Звук на телефон» | На телефоне слышен системный звук ПК; при тишине — нулевые кадры |
-| W15 | Ошибка захвата | Нет устройства воспроизведения или сбой loopback | `SPEAKER_STATUS enabled:false, error:"pc_audio_unavailable"` + сообщение; нет `PC_AUDIO`; режим выключен, приложение живо |
-| W16 | Старый клиент | `HELLO` без `features` | `HELLO_ACK` без `features`, кадры 9–11 не приходят; `SPEAKER` → `ERROR unsupported_feature` |
+| W11 | Ошибка аудиобэкенда | `MICBRIDGE_SIMULATE_NO_MIC=1` | Сервер не стартует, ошибка с подсказкой установить `MicBridge.Setup.exe` / Steam / VB-Cable |
+| W12 | Fallback без своего драйвера | ПК без установленного UnitraMic, но со Steam | Выбирается `Steam Streaming Microphone`; при наличии VB-Cable без Steam/Unitra — `VB-Audio Virtual Cable` (unit-тесты) |
+| W13 | «Звук на телефон» из панели/с телефона | Тумблер в панели, `SPEAKER 1/0` от клиента | `SPEAKER_STATUS`, `PC_AUDIO` только при `enabled:true`; тумблер и телефон синхронизированы |
+| W14 | Ошибка захвата звука ПК | Нет устройства воспроизведения/сбой loopback | `pc_audio_unavailable`, режим выключен, приложение живо |
+| W15 | Установка виртуального микрофона | `MicBridge.Setup.exe` → UAC → «Установить» | Устройства `Speakers (Unitra Virtual Audio Cable)` и `Microphone Array (Unitra Virtual Audio Cable)` появились; статус «Установлен» |
+| W16 | Удаление/повторная установка | `--uninstall --silent` (или кнопка «Удалить»), затем `--install --silent` | Удаление → 0, устройства и пакет исчезли; повторная установка → 0, звук снова проходит |
+| W17 | Конфликт HWID | На ПК уже стоит чужой драйвер с `ROOT\VirtualAudioDriver` | Установщик возвращает 20 и ничего не меняет (unit-тесты классификатора; вживую не воспроизводилось) |
 
 ### 4.2. Android (реальный телефон; эмулятор не используется)
 
 | № | Проверка | Как проверить | Критерий |
 |---:|---|---|---|
-| A1 | Установка и запуск | `adb install -r dist\android\MicBridge.apk` или вручную | Экран подключения, версия 1.1.0, нет краша |
+| A1 | Установка и запуск | `adb install -r` или вручную | Экран подключения, версия 1.1.0, нет краша |
 | A2 | Валидация полей | Пустой IP, порт `0`/`99999` | Понятная ошибка, подключение не стартует |
 | A3 | Разрешения | Отказ в `RECORD_AUDIO` / `CAMERA` / `POST_NOTIFICATIONS` | Микрофон/камера — сообщение; отказ в уведомлениях не блокирует подключение |
 | A4 | Ошибка подключения | Неверный порт/недоступный IP | Сообщение через ~5 с, без краша |
-| A5 | Сканер QR | Нажать «Сканировать QR-код», навести на QR из панели Windows | IP/порт подставляются в поля; при отказе в камере — сообщение |
-| A6 | Парсинг QR | Unit-тесты `QrParserTest` | Корректные строки дают IP/порт, невалидные отклоняются |
-| A7 | Подключение к Windows 1.1.0 | LAN-IP/порт вручную или QR | Экран «Подключено», в шапке имя ПК, в Windows статус «Подключён» |
-| A8 | Три страницы и свайп | Свайп влево/вправо или вкладки | Переключаются «Push-to-talk», «Микрофон», «Звук ПК»; индикатор из трёх точек; всё помещается без вертикального скролла |
-| A9 | Push-to-talk | Удерживать кнопку, слегка двигая пальцем | Пока палец на кнопке, микрофон не выключается и страница не перелистывается; в Windows идут `STATE 1` и `AUDIO`; после отпускания `STATE 0`, в виртуальном микрофоне тишина |
+| A5 | Сканер QR | Навести камеру на QR из панели Windows | IP/порт подставляются в поля |
+| A6 | Парсинг QR | Unit-тесты `QrParserTest` | Корректные строки дают IP/порт |
+| A7 | Подключение к Windows 1.2.0 | LAN-IP/порт вручную или QR | Экран «Подключено», имя ПК в шапке, в Windows статус «Подключён» |
+| A8 | Три страницы и свайп | Свайп влево/вправо или вкладки | «Push-to-talk», «Микрофон», «Звук ПК»; 3 точки; без вертикального скролла |
+| A9 | Push-to-talk | Удерживать кнопку, слегка двигая пальцем | Микрофон не выключается, страница не перелистывается; в Windows `STATE 1`/`AUDIO`, после отпускания `STATE 0` и тишина |
 | A10 | Микрофон-переключатель | Нажать кнопку на странице «Микрофон» дважды | `STATE 1` без удержания, затем `STATE 0` |
-| A11 | Сброс микрофона при смене страницы | Включить микрофон и свайпнуть на другую страницу | Микрофон выключается (`STATE 0`) |
-| A12 | Отключение | «Отключиться», «Назад» или действие в уведомлении | `STATE 0`/`SPEAKER 0` при необходимости, `BYE`; возврат на экран подключения, IP/порт сохранены; сервер освобождает слот |
-| A13 | Обрыв со стороны сервера | Остановить сервер/закрыть Windows-приложение | Возврат на экран подключения с сообщением, без краша; аудио останавливается |
-| A14 | Фон/экран | Свернуть приложение, открыть другое, выключить экран при активной сессии | Сессия и микрофон продолжают работать; в уведомлении статус «Подключено: <ПК>»; при возврате — экран «Подключено» с тем же состоянием |
-| A15 | Уведомление notice | Потянуть шторку, нажать «Отключиться» | Сессия завершена, сервис остановлен, уведомление исчезло, экран подключения |
-| A16 | «Звук ПК» с телефона | Страница «Звук ПК» → большая кнопка | `SPEAKER 1` → `SPEAKER_STATUS enabled:true` → звук ПК воспроизводится; кнопка и чип «Звук ПК вкл» активны; повторное нажатие выключает |
-| A17 | «Звук ПК» из панели Windows | Включить тумблер «Звук на телефон» в панели при открытой странице «Звук ПК» | Телефон начинает воспроизводить звук, кнопка/чип обновляются |
-| A18 | Независимость режимов | Включить «Звук ПК», перелистнуть на «Микрофон»/«Push-to-talk» | Звук ПК продолжает играть, чип в шапке виден; микрофон выключен при смене страницы; при уходе в фон оба режима продолжаются |
-| A19 | Ошибка звука ПК | Сервер с недоступным устройством захвата | Кнопка возвращается в «выкл», показывается локализованная ошибка, приложение живо |
-| A20 | Старый Windows-сервер | Подключиться к серверу без `pcAudio` | Страница «Звук ПК» показывает «не поддерживается», кнопка неактивна, краша нет |
-| A21 | Свайп задачи из недавних | Убрать приложение из списка недавних | Сервис и сессия продолжают работать (уведомление остаётся) до отключения/ошибки; при повторном открытии — экран «Подключено» |
-| A22 | Локализованные экраны | Сменить язык системы на поддерживаемый и на неподдерживаемый | Интерфейс на языке системы, иначе английский; тексты не обрезаны; `zh-Hant` → английский |
+| A11 | Сброс микрофона при смене страницы | Включить микрофон и свайпнуть | Микрофон выключается (`STATE 0`) |
+| A12 | Отключение | «Отключиться», «Назад» или действие в уведомлении | `STATE 0`/`SPEAKER 0` при необходимости, `BYE`; возврат на экран подключения |
+| A13 | Обрыв со стороны сервера | Остановить сервер/закрыть Windows-приложение | Возврат на экран подключения с сообщением, звук остановлен |
+| A14 | Фон/экран | Свернуть приложение, открыть другое, выключить экран при активной сессии | Сессия и микрофон продолжают работать; уведомление «Подключено: <ПК>»; при возврате — экран «Подключено» |
+| A15 | Уведомление | Нажать «Отключиться» в уведомлении | Сессия завершена, сервис остановлен, уведомление исчезло |
+| A16 | «Звук ПК» с телефона | Страница «Звук ПК» → большая кнопка | `SPEAKER 1` → статус → звук ПК играет; повторное нажатие выключает |
+| A17 | «Звук ПК» из панели Windows | Включить тумблер «Звук на телефон» | Телефон начинает воспроизводить звук, кнопка/чип обновляются |
+| A18 | Независимость режимов | Включить «Звук ПК», перелистнуть на «Микрофон»/«Push-to-talk» | Звук ПК продолжает играть, чип в шапке виден; микрофон выключен при смене страницы |
+| A19 | Ошибка звука ПК | Сервер с недоступным устройством захвата | Кнопка возвращается в «выкл», локализованная ошибка, приложение живо |
+| A20 | Старый Windows-сервер | Сервер без `pcAudio` | Страница «Звук ПК» показывает «не поддерживается» |
+| A21 | Свайп задачи из недавних | Убрать приложение из недавних | Сервис и сессия продолжают работать до отключения/ошибки |
+| A22 | Локализованные экраны | Язык системы поддерживаемый/неподдерживаемый | Язык системы либо английский; тексты не обрезаны; `zh-Hant` → английский |
+| A23 | Связка с Windows 1.2.0 | Позвонить/записать голос в Discord/OBS через Windows 1.2.0 с установленным MicBridge Virtual Microphone | Голос с телефона слышен в `Microphone Array (Unitra Virtual Audio Cable)`; Steam не нужен (проверить на ПК без Steam, если доступен) |
 
 ## 5. Известные ограничения проверок
 
-- **Android-устройство**: эмулятор в v1.1 не запускался. Не проверялись вживую: воспроизведение `AudioTrack` и маршрутизация/задержка звука ПК, работа foreground service в фоне и при выключенном экране на Android 13/14, уведомление и его действие, отказ `POST_NOTIFICATIONS`, `onTaskRemoved`, три страницы/вкладки в 13 языках, защита PTT от свайпа, реальный обмен `pcAudio` с Windows-сервером.
-- **Реальный телефон**: пользователь проверял Android 1.0.0 с Windows 1.1.0 — совместимость подтверждена журналом (подключение, `BYE`, записи «Микрофон телефона включён/выключен»). После установки Android 1.1.0 нужна повторная проверка по матрице 4.2.
-- **Захват звука ПК**: стендовая E2E-проверка выполнена на виртуальном устройстве `Steam Streaming Microphone` (через `MICBRIDGE_PC_AUDIO_DEVICE`), чтобы не выводить тон на физический выход; ветка выбора устройства по умолчанию и форматы, отличные от 48 кГц / 2 канала / float32, в E2E не проверялись (преобразование покрыто кодом и unit-тестами).
-- **Видео/веб-камера**: не входит в 1.1.0 (план v2).
-- **Окружение**: VB-Audio Virtual Cable и физическое отключение аудиоустройств не проверялись; ручной клик по иконке трея автоматизированно не эмулировался (использовались `--show`, второй экземпляр, Esc/клик вне панели, кнопка «Выход»); изменение громкости/Mute виртуального микрофона затрагивает системные настройки `Steam Streaming Microphone`.
-- **Ограничения продукта**: нет шифрования/аутентификации; один клиент; «Звук ПК» захватывает устройство по умолчанию; при одновременном микрофоне и звуке ПК возможна акустическая обратная связь (используйте наушники).
+- **Android-устройство**: эмулятор не запускался; на реальном телефоне в v1.1/v1.2 не проверялись `AudioTrack`, foreground service/уведомление, три страницы, PTT-защита, обмен `pcAudio` с Windows 1.2.0. Ранее Android 1.0.0 подключался к Windows 1.1.0 — совместимость подтверждена журналом.
+- **Установщик**: реальная установка, удаление и повторная установка выполнены с UAC; сценарий перезагрузки (код 10), реальный конфликт HWID и визуальные клики в окне не проверялись вживую (логика покрыта unit-тестами, CLI проверен).
+- **Драйвер**: используется подписанный сторонний драйвер UnitraMic v0.1.0 (MIT); endpoints в Windows называются `Unitra Virtual Audio Cable`, а не MicBridge. Собственный драйвер MicBridge с аттестационной подписью Microsoft — план (`docs/roadmap.md`).
+- **ПК без Steam**: приложение выбирает UnitraMic и не обращается к Steam (подтверждено журналом), но на тестовом ПК Steam-драйвер физически присутствует; чистота на ПК без Steam не проверялась.
+- **Звук ПК**: E2E выполнен на виртуальном устройстве `Steam Streaming Microphone` (через `MICBRIDGE_PC_AUDIO_DEVICE`), ветка устройства по умолчанию и не-48 кГц/многоканальные форматы в E2E не проверялись.
+- VB-Audio Virtual Cable, физическое отключение аудиоустройств, ручной клик по иконке трея — не проверялись; изменение Mute/громкости затрагивает пару виртуального микрофона (для Unitra после теста `Mute=False`, 0,00 дБ).
 
-## 6. Фактические результаты последней проверки (v1.1.0)
+## 6. Фактические результаты последней проверки (Windows 1.2.0 / Android 1.1.0)
 
-### Windows
+### Windows 1.2.0
 
-- Сборка: `scripts\build-windows.ps1` — **успешно**; **242/242** unit-теста (0 падений/пропусков; 196 прежних + 46 новых: `PcAudioProtocolTests` 34, локализация +12). `dist\windows\MicBridge.exe` — 66 280 773 байта, SHA-256 `07B62282FD1A3F6B4138737EFFC908CBE8A4F5823A721ACE0741383971204DF6`, `--version` → `MicBridge 1.1.0`. Повторено оркестратором. Выводы — `artifacts/windows/build_output.txt`, `unit_tests_output.txt`.
-- Локализация Windows: 87 ключей в 13 встроенных словарях (`Strings.{En,Ru,Es,Pt,De,Fr,It,Tr,Zh,Ja,Ko,Hi,Id}.cs`), новые ключи для строки «Звук на телефон», статусов и ошибок захвата. `loc_screenshots.ps1` — **13/13** актуальных снимков панели 700×1420 без обрезаний (`loc_<код>.png`, `loc_screenshots.json`), проверены en/ru/de/fr/hi/id/ja и др.; `loc_server_messages_de.txt` перегенерирован для 1.1.0; `--help` de/ja — UTF-8.
-- **E2E `pcAudio` (25/25, `pc_audio_result.json`, `pc_audio_log.txt`, `pc_audio_received.wav`)**:
-  - `HELLO_ACK ok=true, version=1.1.0, features=["pcAudio"]`; `SPEAKER 1` → `SPEAKER_STATUS {"enabled":true}` → `PC_AUDIO` (первый `PC_AUDIO` только после статуса); повторный `SPEAKER 1` идемпотентен;
-  - захват `Steam Streaming Microphone`, тон 440 Гц (амплитуда 0,5) в устройстве: 298 кадров `PC_AUDIO` ровно по 1920 байт; интервал **20,00 мс**, максимальный 21,2 мс, 0 пауз > 50 мс;
-  - тон: **RMS 0,3536, пик 0,5000, частота 439,5 Гц, амплитуда Гёрцеля 440 Гц = 0,5000** (660 Гц = 0,0004, 1000 Гц = 0,0001), 0 выпадений; тишина до/после тона — 40/63 нулевых кадра, пик 0,000000;
-  - `SPEAKER 0` → `SPEAKER_STATUS {"enabled":false}`, после статуса `PC_AUDIO` = 0; повторное включение — 36 кадров, затем снова выключение; `PING` 4 шт. (2,00/2,00/2,01 с) при активном потоке; единый `Seq` сервера 0…306;
-  - совместимость: старый клиент без `features` → ACK без `features`, кадры только `PING` (5), `SPEAKER` → `ERROR unsupported_feature`; неизвестные `features` → ACK `features:[]`, `SPEAKER` → `unsupported_feature`; кривой тип `features` → `ERROR bad_hello`; кривой `SPEAKER` → `ERROR protocol_error`.
-- **Ошибка захвата (6/6, `pc_audio_error_result.json`, `pc_audio_error_log.txt`)**: при `MICBRIDGE_PC_AUDIO_DEVICE=__nonexistent__` — `SPEAKER_STATUS {"enabled":false,"error":"pc_audio_unavailable","message":...}` (262 байта, локализованный текст), `PC_AUDIO` = 0, повтор и `SPEAKER 0` корректны.
-- **Панель (7/7, `pc_audio_panel_result.json`, `pc_audio_panel_scenario.log`)**: клик по тумблеру → `enabled:true` и 91 кадр `PC_AUDIO`; повторный клик → `enabled:false`, 0 кадров; `SPEAKER 1/0` от клиента синхронизируют тумблер/статус (343 кадра до выключения, после `enabled:false` — 0); состояние «Недоступно для этого телефона» (`pc_audio_panel_unsupported.png`) и ошибка захвата (`pc_audio_panel_error.png`); выход и освобождение порта. Снимки состояний: `pc_audio_panel_off.png`, `pc_audio_panel_on.png`, `pc_audio_panel_phone_on.png`.
-- **Регрессия**: E2E микрофона **15/15** (440 Гц RMS 0,3535/пик 0,5000; 660 Гц RMS 0,3536/пик 0,5000; тишина 0,000000), UI-сценарии **15/15** (новая базовая панель 700×1420, ошибка порта 700×1448, QR `micbridge://connect?ip=192.168.1.35&port=47800&v=1`), W11 обновлён.
-- **Журнал микрофона**: `mic_state_probe.py` подтвердил записи «Микрофон телефона включён/выключен (клиент …)» на переходах `STATE 1/0`, без спама на повторных `STATE`, и «сессия завершена» при обрыве/остановке (`mic_state_log.txt`). В реальном журнале при работе с телефоном видны только переходы, инициированные телефонами (старый Android 1.0.0 присылал `STATE 1/0` при нажатиях).
+- Сборка: `scripts\build-windows.ps1` — **успешно**, **271/271** unit-тест (0 падений/пропусков; 242 прежних + 29 `VirtualMicPairSelectorTests`), exe `dist\windows\MicBridge.exe` — 66 283 092 байта, SHA-256 `9DB49304280BE8BB42634A795B04A099F4C1A9346B7B7A985B25C311F68C22E8`; повторная сборка дала тот же хэш.
+- Реальный E2E через UnitraMic (`e2e_unitra_result.json` — **15/15**): в журнале выбран встроенный `MicBridge Virtual Microphone` (`Speakers (Unitra Virtual Audio Cable)` → `Microphone Array (Unitra Virtual Audio Cable)`), fallback Steam не выбирался; тон 440 Гц — 125 кадров за 2375 мс, устойчивое окно 67 680 отсчётов: **RMS 0,3535, пик 0,5000 (0,5000305), частота 439,7 Гц, Гёрцель 440 Гц = 0,5000**; после `STATE 0`/обрыва — тишина (RMS 0,000010, пик 0,000031); после переподключения тон 660 Гц RMS 0,3535/пик 0,5000; Mute/громкость пары до и после: `Mute=False`, 0,00 дБ, Scalar 1,000; скриншоты панели `panel_own_mic.png`, `panel_own_mic_connected.png`, `loc_en.png`.
+- Регрессия: `pcAudio` E2E **25/25** (`pc_audio_result.json`: ACK `version=1.2.0`, `virtualMic=MicBridge Virtual Microphone`, 297 кадров, тон RMS 0,3536/пик 0,5000/440,2 Гц), ошибка захвата **6/6**, панель **7/7**, микрофонный Steam-fallback **15/15**, UI **15/15**, локализация **13/13** (`loc_<код>.png`, 87 ключей × 13 языков).
+- Установщик 1.2.0: `scripts\build-installer.ps1` — **успешно**, **80/80** тестов, exe 66 214 588 байт, SHA-256 `E6A30708F7C582B98FACA0D8753064677D109B01FD2C30FDEAA7FA127C139EEE`; живая проверка с UAC: `--status --json` → 0 (`installed:true`, endpoints `true`), повторный `--install --silent` → 0, `--uninstall --silent` → 0 (устройство, endpoints и `oem199.inf` удалены; запись службы может остаться до перезагрузки), `--status --json` после удаления → 1 (`installed:false`), `--install --silent` → 0 (endpoints появились за ~1 с), итоговый `--status --json` → 0 (`installed:true`).
+- Найденные и исправленные в процессе ошибки: `SetupDiCreateDeviceInfo` с `DICD_GENERATE_ID` требует `DeviceName = "VirtualAudioDriver"` без `ROOT\` (иначе `0xE0000205`); фактические имена endpoints — `Unitra Virtual Audio Cable`, а не `Unitra Speaker`/`Unitra Microphone`; удаление не должно считать ошибкой остаточную запись службы до перезагрузки.
+- Релиз v1.2.0: `MicBridge-1.2.0-windows-x64.zip` — 121 337 479 байт, SHA-256 `40e15a9931c03fa432faad49c17e38e706616892efc86f1012557ae977cbbd3c`; `MicBridge-1.1.0-android.apk` — 19 132 984 байта, SHA-256 `70932cf2530c24e2ab28bd0074c7e582d78c84a6a1ed9f77fe085d6749cef342`; внутри ZIP: `MicBridge.exe` (66 283 092 байта, SHA-256 `9DB49304280BE8BB42634A795B04A099F4C1A9346B7B7A985B25C311F68C22E8`) и `MicBridge.Setup.exe` (66 214 588 байт, SHA-256 `E6A30708F7C582B98FACA0D8753064677D109B01FD2C30FDEAA7FA127C139EEE`).
 
-### Android
+### Android 1.1.0
 
-- Сборка: `scripts\build-android.ps1 -WithTests` — **успешно**; **71/71** unit-тест (`ProtocolTest` 25, `QrParserTest` 17, `LocalizationTest` 13, `PcSpeakerStateTest` 16), 0 падений/ошибок; APK `dist\android\MicBridge.apk` — 19 132 984 байта, SHA-256 `70932CF2530C24E2AB28BD0074C7E582D78C84A6A1ED9F77FE085D6749CEF342`. Повторено оркестратором.
-- Локализация Android: **127 ключей × 14 файлов** (en-база, 12 переводов, `zh-Hant`→en); `scripts\verify-android-localization.ps1` — `RESULT: OK`; 20 `.kt` без кириллицы, 127 ссылок `R.string`, 0 неиспользуемых; `aapt2 dump resources` подтверждает локали и сервис; `artifacts/android/localization-verify.txt`.
-- Реализовано и покрыто unit-тестами: протокол `pcAudio` (типы 9–11, `features`, размеры payload, ошибки), машина состояний `PcSpeakerMachine` (pending, ответы, таймаут 3 с, включение из панели Windows, ошибка плеера), локализация, протокол/QR прежних версий.
-- Не проверялось на устройстве/эмуляторе: всё, перечисленное в разделе 5 (AudioTrack, сервис, уведомление, 3 страницы, PTT-жест, реальный обмен с Windows 1.1.0).
+- Сборка: без изменений в v1.2.0; **71/71** unit-тест (`ProtocolTest` 25, `QrParserTest` 17, `LocalizationTest` 13, `PcSpeakerStateTest` 16), APK 19 132 984 байта, SHA-256 `70932CF2530C24E2AB28BD0074C7E582D78C84A6A1ED9F77FE085D6749CEF342`.
+- Локализация: **127 ключей × 14 файлов**, `verify-android-localization.ps1` — `RESULT: OK`.
+- На реальном устройстве/эмуляторе функции v1.1 (звук ПК, фоновая служба, три страницы, PTT-защита) не проверялись — см. раздел 5.
 
 ### Итог
 
-- Готовы к установке и проверке: `dist\windows\MicBridge.exe` (1.1.0) и `dist\android\MicBridge.apk` (1.1.0).
-- Автоматически/стендово подтверждено: Windows — 242 unit-теста, E2E микрофона 15/15, E2E `pcAudio` 25/25, ошибки 6/6, панель 7/7, UI 15/15, локализация 13/13; Android — 71 unit-тест, локализация 127×14, сборка APK.
-- Требует проверки на реальном телефоне: установка Android 1.1.0, сквозная работа с Windows 1.1.0 (A7–A22), особенно фоновая работа/уведомление, удержание PTT, «Звук ПК» и вёрстка трёх страниц.
+- Готово к использованию: `MicBridge.Setup.exe` (установить один раз) + `MicBridge.exe` 1.2.0; для телефона — `MicBridge.apk` 1.1.0 (обновлять телефон не требуется).
+- Подтверждено на живой системе: установка/удаление/повторная установка драйвера, выбор приложением встроенного `MicBridge Virtual Microphone`, прохождение звука с телефона (эмуляция TCP-клиентом) в `Microphone Array (Unitra Virtual Audio Cable)`, обратный звук ПК, регрессия и локализация.
+- Требует проверки пользователем: реальный телефон с Android 1.1.0 ↔ Windows 1.2.0 (A1–A23), особенно «Звук ПК», фоновый режим/уведомление, удержание PTT; желательно — на ПК без Steam.

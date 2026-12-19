@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>false</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12.0</LangVersion>
+    <AssemblyName>MicBridge.Setup</AssemblyName>
+    <RootNamespace>MicBridge.Setup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <Product>MicBridge</Product>
+    <AssemblyTitle>MicBridge.Setup</AssemblyTitle>
+    <Description>MicBridge Virtual Microphone Setup</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\VirtualAudioDriver.inf" LogicalName="MicBridge.Setup.Resources.VirtualAudioDriver.inf" />
+    <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\VirtualAudioDriver.sys" LogicalName="MicBridge.Setup.Resources.VirtualAudioDriver.sys" />
+    <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\virtualaudiodriver.cat" LogicalName="MicBridge.Setup.Resources.virtualaudiodriver.cat" />
+    <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\LICENSE" LogicalName="MicBridge.Setup.Resources.LICENSE" />
+    <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\THIRD_PARTY_NOTICES.md" LogicalName="MicBridge.Setup.Resources.THIRD_PARTY_NOTICES.md" />
+  </ItemGroup>
+
+</Project>

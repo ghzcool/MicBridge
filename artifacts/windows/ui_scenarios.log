@@ -1,21 +1,21 @@
 ﻿
-09:59:49.713 Процесс MicBridge PID=15112, путь C:\fun\btmic\dist\windows\MicBridge.exe
-09:59:49.723 Журнал приложения: C:\Users\Family\AppData\Local\MicBridge\logs\micbridge.log
-09:59:52.436 PASS  w2_panel_visible_after_show: окно 700x1420 в (3122,638), масштаб 1,75
-09:59:52.516 PASS  port_listening_initial: порт 47800 слушается=True
-09:59:54.267 PASS  w3_server_toggle_off: после клика по переключателю порт 47800 слушается=False; снимок panel_server_off.png
-09:59:56.305 PASS  w3_server_toggle_on: после повторного клика порт 47800 слушается=True; снимок panel_server_on.png
-09:59:59.393 Лог сервера: клиент Pixel 8 Test подключён=True; снимок panel_connected.png
-10:00:08.172 PASS  w5_ui_connected_and_disconnected: подключён=True, отключён по BYE=True; снимок panel_connected.png
-10:00:08.760 PASS  copy_ip_port: буфер обмена: '192.168.1.35:47800' (ожидалось 192.168.1.35:47800)
-10:00:10.079 PASS  ip_dropdown_opens_and_selects: после выбора IP панель видима=True; снимок panel_ip_dropdown.png
-10:00:11.656 PASS  invalid_port_rejected: порт 80 отклонён: сервер слушает 47800=True, высота панели 1448px (с ошибкой выше обычной); снимок panel_port_error.png
-10:00:15.387 PASS  port_change_restarts_server: 47802 слушается=True, 47800 слушается=False, settings.json содержит 47802=True
-10:00:15.389 PASS  qr_updates_on_port_change: QR со снимка: micbridge://connect?ip=192.168.1.35&port=47802&v=1
-10:00:18.154 PASS  port_change_back_to_default: 47800 слушается=True, 47802 слушается=False, settings.json={   "port": 47800,   "preferredIp": "192.168.1.35" }
-10:00:19.212 PASS  escape_hides_panel: до Esc видима=True, после Esc видима=False
-10:00:23.151 PASS  click_outside_hides_panel: до клика вне панели видима=True, после=False
-10:00:23.372 PASS  single_instance: второй процесс завершился=True (код 0), число процессов MicBridge=1
-10:00:28.886 Клик по кнопке «Выход»: логические координаты (200, 774,4), высота окна 1420px
-10:00:31.014 PASS  w10_exit_button: процесс завершён=True, порт 47800 свободен=True, запись в журнале=True
-10:00:31.021 === ИТОГ: 15 проверок, не пройдено 0 ===
+00:56:45.813 Процесс MicBridge PID=8616, путь C:\fun\btmic\dist\windows\MicBridge.exe
+00:56:45.823 Журнал приложения: C:\Users\Family\AppData\Local\MicBridge\logs\micbridge.log
+00:56:48.514 PASS  w2_panel_visible_after_show: окно 700x1420 в (3122,638), масштаб 1,75
+00:56:48.594 PASS  port_listening_initial: порт 47800 слушается=True
+00:56:50.330 PASS  w3_server_toggle_off: после клика по переключателю порт 47800 слушается=False; снимок panel_server_off.png
+00:56:52.371 PASS  w3_server_toggle_on: после повторного клика порт 47800 слушается=True; снимок panel_server_on.png
+00:56:55.444 Лог сервера: клиент Pixel 8 Test подключён=True; снимок panel_connected.png
+00:57:04.263 PASS  w5_ui_connected_and_disconnected: подключён=True, отключён по BYE=True; снимок panel_connected.png
+00:57:04.837 PASS  copy_ip_port: буфер обмена: '192.168.1.35:47800' (ожидалось 192.168.1.35:47800)
+00:57:06.125 PASS  ip_dropdown_opens_and_selects: после выбора IP панель видима=True; снимок panel_ip_dropdown.png
+00:57:07.637 PASS  invalid_port_rejected: порт 80 отклонён: сервер слушает 47800=True, высота панели 1448px (с ошибкой выше обычной); снимок panel_port_error.png
+00:57:11.020 PASS  port_change_restarts_server: 47802 слушается=True, 47800 слушается=False, settings.json содержит 47802=True
+00:57:11.028 PASS  qr_updates_on_port_change: QR со снимка: micbridge://connect?ip=192.168.1.35&port=47802&v=1
+00:57:13.717 PASS  port_change_back_to_default: 47800 слушается=True, 47802 слушается=False, settings.json={   "port": 47800,   "preferredIp": "192.168.1.35" }
+00:57:14.767 PASS  escape_hides_panel: до Esc видима=True, после Esc видима=False
+00:57:18.696 PASS  click_outside_hides_panel: до клика вне панели видима=True, после=False
+00:57:18.871 PASS  single_instance: второй процесс завершился=True (код 0), число процессов MicBridge=1
+00:57:24.389 Клик по кнопке «Выход»: логические координаты (200, 774,4), высота окна 1420px
+00:57:26.508 PASS  w10_exit_button: процесс завершён=True, порт 47800 свободен=True, запись в журнале=True
+00:57:26.513 === ИТОГ: 15 проверок, не пройдено 0 ===

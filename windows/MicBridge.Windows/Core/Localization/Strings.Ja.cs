@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "サーバー内部エラー",
         [L.BackendChecking] = "仮想マイクを確認中…",
         [L.BackendReinitializing] = "仮想マイクを再初期化中…",
-        [L.MicNotFound] = "仮想マイクが見つかりません。Steam（Steam Streaming Microphone コンポーネント）または VB-Audio Virtual Cable をインストールして、MicBridge を再起動してください。",
-        [L.MicOpenFailed] = "仮想マイクを開けませんでした。Steam Streaming Microphone（または VB-Audio Virtual Cable）のデバイスが有効で、排他使用されていないことを確認してから、サーバーを再起動してください。",
+        [L.MicNotFound] = "仮想マイクが見つかりません。まず MicBridge Virtual Microphone（MicBridge アーカイブ内の MicBridge.Setup.exe）をインストールしてください。代替として Steam Streaming Microphone または VB-Audio Virtual Cable も使用できます。その後、MicBridge を再起動してください。",
+        [L.MicOpenFailed] = "仮想マイクを開けませんでした。MicBridge Virtual Microphone（または予備の Steam Streaming Microphone / VB-Audio Virtual Cable）のデバイスが有効で、排他使用されていないことを確認してから、サーバーを再起動してください。",
 
         [L.ProtoIncompleteHeader] = "フレームヘッダーが不完全です",
         [L.ProtoBadMagic] = "フレームの magic が不正です",

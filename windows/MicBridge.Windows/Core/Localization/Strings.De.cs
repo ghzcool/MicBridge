@@ -66,8 +66,8 @@ internal static partial class Strings
         [L.PhaseInternalError] = "Interner Serverfehler",
         [L.BackendChecking] = "Virtuelles Mikrofon wird geprüft…",
         [L.BackendReinitializing] = "Virtuelles Mikrofon wird neu initialisiert…",
-        [L.MicNotFound] = "Virtuelles Mikrofon nicht gefunden. Installieren Sie Steam (Komponente Steam Streaming Microphone) oder VB-Audio Virtual Cable und starten Sie MicBridge neu.",
-        [L.MicOpenFailed] = "Virtuelles Mikrofon konnte nicht geöffnet werden. Prüfen Sie, ob die Geräte Steam Streaming Microphone (oder VB-Audio Virtual Cable) aktiv und nicht exklusiv belegt sind, und starten Sie den Server neu.",
+        [L.MicNotFound] = "Virtuelles Mikrofon nicht gefunden. Installieren Sie zuerst MicBridge Virtual Microphone (MicBridge.Setup.exe aus dem MicBridge-Archiv); Steam Streaming Microphone oder VB-Audio Virtual Cable können als Ausweichlösung dienen. Starten Sie danach MicBridge neu.",
+        [L.MicOpenFailed] = "Virtuelles Mikrofon konnte nicht geöffnet werden. Prüfen Sie, ob die Geräte MicBridge Virtual Microphone (oder die Ausweichgeräte Steam Streaming Microphone / VB-Audio Virtual Cable) aktiv und nicht exklusiv belegt sind, und starten Sie den Server neu.",
 
         [L.ProtoIncompleteHeader] = "Unvollständiger Frame-Header",
         [L.ProtoBadMagic] = "Ungültige Frame-Magic",

@@ -41,8 +41,11 @@ internal static class Program
         int port = int.Parse(ArgValue(args, "--port", "47801"), CultureInfo.InvariantCulture);
         _outDir = ArgValue(args, "--out", Directory.GetCurrentDirectory());
         string captureName = ArgValue(args, "--capture", "Microphone (Steam Streaming Microphone)");
+        string tag = ArgValue(args, "--tag", "");
+        string resultName = tag.Length == 0 ? "e2e_result.json" : $"e2e_{tag}_result.json";
+        string wavName = tag.Length == 0 ? "audio_capture.wav" : $"e2e_{tag}_capture.wav";
         Directory.CreateDirectory(_outDir);
-        _logPath = Path.Combine(_outDir, "e2e_log.txt");
+        _logPath = Path.Combine(_outDir, tag.Length == 0 ? "e2e_log.txt" : $"e2e_{tag}_log.txt");
         File.WriteAllText(_logPath, string.Empty, new UTF8Encoding(false));
         timeBeginPeriod(1);
 
@@ -290,7 +293,7 @@ internal static class Program
             capture.Stop();
             var samples = capture.Snapshot();
             Log($"Запись capture завершена: {samples.Length} отсчётов ({samples.Length / (double)SampleRate:F2} с)");
-            SaveWav(Path.Combine(_outDir, "audio_capture.wav"), samples, SampleRate);
+            SaveWav(Path.Combine(_outDir, wavName), samples, SampleRate);
 
             // =====================================================================
             // 3. Анализ записи виртуального микрофона
@@ -355,7 +358,7 @@ internal static class Program
                 },
             };
             string resultJson = JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
-            File.WriteAllText(Path.Combine(_outDir, "e2e_result.json"), resultJson, new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(_outDir, resultName), resultJson, new UTF8Encoding(false));
 
             Log("=== ИТОГ ===");
             foreach (var c in Checks)
@@ -366,7 +369,7 @@ internal static class Program
         catch (Exception ex)
         {
             Log($"ИСКЛЮЧЕНИЕ: {ex}");
-            File.WriteAllText(Path.Combine(_outDir, "e2e_result.json"), JsonSerializer.Serialize(new { allPassed = false, exception = ex.ToString(), checks = Checks }, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(_outDir, resultName), JsonSerializer.Serialize(new { allPassed = false, exception = ex.ToString(), checks = Checks }, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
             return 2;
         }
         finally

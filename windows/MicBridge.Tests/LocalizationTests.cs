@@ -265,12 +265,14 @@ public class LocalizationTests
             Assert.Contains("MicBridge", Loc.TFor(lang, L.TooltipConnected));
 
             string notFound = Loc.TFor(lang, L.MicNotFound);
-            Assert.Contains("Steam", notFound);
+            Assert.Contains("MicBridge Virtual Microphone", notFound);
+            Assert.Contains("MicBridge.Setup.exe", notFound);
             Assert.Contains("Steam Streaming Microphone", notFound);
             Assert.Contains("VB-Audio Virtual Cable", notFound);
             Assert.Contains("MicBridge", notFound);
 
             string openFailed = Loc.TFor(lang, L.MicOpenFailed);
+            Assert.Contains("MicBridge Virtual Microphone", openFailed);
             Assert.Contains("Steam Streaming Microphone", openFailed);
             Assert.Contains("VB-Audio Virtual Cable", openFailed);
 

@@ -24,3 +24,6 @@ dist/
 # Python
 __pycache__/
 *.pyc
+
+# Installer publish staging (the release copy lives in dist/windows)
+artifacts/installer/publish/
