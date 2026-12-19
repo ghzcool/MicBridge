@@ -1,6 +1,7 @@
 ﻿param(
     [string]$OutFile = "C:\fun\btmic\artifacts\windows\panel.png",
     [string]$ProcessName = "MicBridge",
+    [int]$ProcessId = 0,
     [string]$WindowTitle = "MicBridge",
     [string]$ShowExe = "C:\fun\btmic\windows\MicBridge.Windows\bin\Release\net8.0-windows\MicBridge.exe",
     [switch]$PrintWindowOnly,
@@ -45,7 +46,7 @@ if ($ShowFirst) {
     Start-Process -FilePath $ShowExe -ArgumentList '--show' -WindowStyle Hidden
     Start-Sleep -Milliseconds 2500
 }
-$proc = Get-Process -Name $ProcessName -ErrorAction Stop | Select-Object -First 1
+if ($ProcessId -gt 0) { $proc = Get-Process -Id $ProcessId -ErrorAction Stop } else { $proc = Get-Process -Name $ProcessName -ErrorAction Stop | Select-Object -First 1 }
 $h = [PanelWin]::Find([uint32]$proc.Id, $WindowTitle)
 if ($h -eq [IntPtr]::Zero) { Write-Error "Видимое окно '$WindowTitle' процесса $ProcessName не найдено"; exit 2 }
 $r = New-Object PanelWin+RECT

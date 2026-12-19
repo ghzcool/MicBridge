@@ -35,6 +35,7 @@ public sealed class PopupPanel : Form
     private static readonly TextFormatFlags WrapFlags = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
 
     public event Action<bool>? ServerToggleChanged;
+    public event Action<bool>? PcAudioToggleChanged;
     public event Action<string, int>? ConnectionApplyRequested;
     public event Action<string>? CopyRequested;
     public event Action? ExitRequested;
@@ -51,6 +52,7 @@ public sealed class PopupPanel : Form
     private readonly Font _portFont;
 
     private readonly ToggleSwitch _serverToggle;
+    private readonly ToggleSwitch _speakerToggle;
     private readonly IpSelector _ipSelector;
     private readonly TextBox _portBox;
     private readonly PillButton _copyButton;
@@ -63,6 +65,9 @@ public sealed class PopupPanel : Form
     private string? _phaseError;
     private ClientInfo? _client;
     private bool _micActive;
+    private bool _pcAudioNegotiated;
+    private bool _pcAudioRunning;
+    private string? _pcAudioError;
     private float _level;
     private bool _backendOk;
     private string? _backendDisplay;
@@ -113,6 +118,9 @@ public sealed class PopupPanel : Form
         _serverToggle = new ToggleSwitch { AccessibleName = Loc.T(L.A11yServerToggle) };
         _serverToggle.CheckedChanged += (_, _) => ServerToggleChanged?.Invoke(_serverToggle.Checked);
 
+        _speakerToggle = new ToggleSwitch { AccessibleName = Loc.T(L.A11yPcAudioToggle), AllowToggle = false };
+        _speakerToggle.CheckedChanged += (_, _) => PcAudioToggleChanged?.Invoke(_speakerToggle.Checked);
+
         _ipSelector = new IpSelector { Font = new Font("Segoe UI", 10f, FontStyle.Regular, GraphicsUnit.Point), AccessibleName = Loc.T(L.A11yIpSelector) };
         _ipSelector.SelectedItemChanged += _ => TryApplyFromInputs();
 
@@ -161,6 +169,7 @@ public sealed class PopupPanel : Form
         };
 
         Controls.Add(_serverToggle);
+        Controls.Add(_speakerToggle);
         Controls.Add(_ipSelector);
         Controls.Add(_portBox);
         Controls.Add(_copyButton);
@@ -207,17 +216,37 @@ public sealed class PopupPanel : Form
     {
         bool structural = (_client == null) != (client == null) || _client?.DisplayName != client?.DisplayName || _client?.RemoteAddress != client?.RemoteAddress;
         _client = client;
+        if (client == null)
+        {
+            _level = 0f;
+            _pcAudioNegotiated = false;
+            _pcAudioRunning = false;
+            _pcAudioError = null;
+        }
+        _speakerToggle.AllowToggle = _client != null && _pcAudioNegotiated;
         if (structural)
-        {
-            if (client == null)
-                _level = 0f;
             Relayout();
-        }
         else
-        {
             Invalidate();
-        }
     }
+
+    /// <summary>Состояние «Звук на телефон»: согласован ли pcAudio, идёт ли передача, текст ошибки.</summary>
+    public void SetPcAudio(bool negotiated, bool running, string? error)
+    {
+        bool structural = _pcAudioNegotiated != negotiated || _pcAudioRunning != running || _pcAudioError != error;
+        _pcAudioNegotiated = negotiated;
+        _pcAudioRunning = running;
+        _pcAudioError = error;
+        _speakerToggle.AllowToggle = _client != null && negotiated;
+        _speakerToggle.Checked = running;
+        if (structural)
+            Relayout();
+        else
+            InvalidateCard1();
+    }
+
+    public bool PcAudioToggleChecked => _speakerToggle.Checked;
+    public bool PcAudioToggleEnabled => _speakerToggle.AllowToggle;
 
     public void SetMicActive(bool active)
     {
@@ -527,6 +556,32 @@ public sealed class PopupPanel : Form
         return Theme.TextMuted;
     }
 
+    private string PcAudioStatusText(out Color color)
+    {
+        if (_client == null)
+        {
+            color = Theme.TextMuted;
+            return Loc.T(L.PcAudioConnectPhone);
+        }
+        if (!_pcAudioNegotiated)
+        {
+            color = Theme.TextMuted;
+            return Loc.T(L.PcAudioUnsupported);
+        }
+        if (!_pcAudioRunning && !string.IsNullOrEmpty(_pcAudioError))
+        {
+            color = Theme.Danger;
+            return _pcAudioError!;
+        }
+        if (_pcAudioRunning)
+        {
+            color = Theme.Success;
+            return Loc.T(L.PcAudioOn);
+        }
+        color = Theme.TextSecondary;
+        return Loc.T(L.PcAudioOff);
+    }
+
     private void InvalidateCard1()
     {
         if (_layout != null)
@@ -571,6 +626,7 @@ public sealed class PopupPanel : Form
             Region = new Region(path);
 
         _serverToggle.Bounds = l.ToggleRect;
+        _speakerToggle.Bounds = l.SpeakerToggleRect;
         _ipSelector.Bounds = Rectangle.Round(l.IpHolder);
         _portBox.Bounds = l.PortBox;
         _copyButton.Bounds = Rectangle.Round(l.CopyButton);
@@ -637,8 +693,21 @@ public sealed class PopupPanel : Form
         int div2 = phoneTop + phoneRowH;
         l.Div2Y = div2 + 0.5f;
 
+        // Звук на телефон (pcAudio)
+        int speakerTop = div2 + 1;
+        l.SpeakerTitleRect = new RectangleF(innerX, speakerTop + Rx(14), Rx(240), Rx(22));
+        l.SpeakerToggleRect = new Rectangle(innerRight - Sx(46), speakerTop + Sx(12), Sx(46), Sx(26));
+        string pcText = PcAudioStatusText(out Color _);
+        int pcTextH = MeasureWrappedHeight(pcText, _smallFont, innerW - 14);
+        l.PcAudioStatusRect = new RectangleF(innerX + Rx(14), speakerTop + Rx(37), innerW - Rx(14), pcTextH);
+        float pcLineH = MeasureWrappedHeight("Ag", _smallFont, 200);
+        l.PcAudioDotCenter = new PointF(innerX + Rx(4), speakerTop + Sx(37) + pcLineH / 2f);
+        int speakerRowH = Sx(37) + pcTextH + Sx(10);
+        int div3 = speakerTop + speakerRowH;
+        l.Div3Y = div3 + 0.5f;
+
         // Виртуальный микрофон
-        int virtTop = div2 + 1;
+        int virtTop = div3 + 1;
         l.VirtLabelRect = new RectangleF(innerX, virtTop + Rx(9), Rx(280), Rx(14));
         int virtContentH;
         if (_backendOk)
@@ -658,7 +727,7 @@ public sealed class PopupPanel : Form
             virtContentH = Sx(27) + errH;
         }
         int virtRowH = virtContentH + Sx(10);
-        int card1H = serverRowH + 1 + phoneRowH + 1 + virtRowH;
+        int card1H = serverRowH + 1 + phoneRowH + 1 + speakerRowH + 1 + virtRowH;
         l.Card1 = new RectangleF(margin, top, contentW, card1H);
 
         // ---- Карточка 2: подключение ----
@@ -747,6 +816,7 @@ public sealed class PopupPanel : Form
         {
             g.DrawLine(dividerPen, card1Left, l.Div1Y, card1Right, l.Div1Y);
             g.DrawLine(dividerPen, card1Left, l.Div2Y, card1Right, l.Div2Y);
+            g.DrawLine(dividerPen, card1Left, l.Div3Y, card1Right, l.Div3Y);
         }
 
         // Телефон
@@ -796,6 +866,13 @@ public sealed class PopupPanel : Form
             using var fillBrush = new SolidBrush(levelColor);
             g.FillPath(fillBrush, fillPath);
         }
+
+        // Звук на телефон (pcAudio)
+        TextRenderer.DrawText(g, Loc.T(L.CardPcAudio), _sectionFont, Rectangle.Round(l.SpeakerTitleRect), Theme.TextPrimary, LeftCenter);
+        string pcText = PcAudioStatusText(out Color pcColor);
+        using (var pcDot = new SolidBrush(pcColor))
+            g.FillEllipse(pcDot, l.PcAudioDotCenter.X - Rx(3.5f), l.PcAudioDotCenter.Y - Rx(3.5f), Rx(7), Rx(7));
+        TextRenderer.DrawText(g, pcText, _smallFont, Rectangle.Round(l.PcAudioStatusRect), pcColor, WrapFlags);
 
         // Виртуальный микрофон
         TextRenderer.DrawText(g, Loc.T(L.CardVirtualMic), _labelFont, Rectangle.Round(l.VirtLabelRect), Theme.TextMuted, LeftCenter);
@@ -933,6 +1010,11 @@ public sealed class PopupPanel : Form
         public PointF MicDotCenter;
         public RectangleF MicTextRect;
         public RectangleF MeterRect;
+        public float Div3Y;
+        public RectangleF SpeakerTitleRect;
+        public Rectangle SpeakerToggleRect;
+        public RectangleF PcAudioStatusRect;
+        public PointF PcAudioDotCenter;
         public RectangleF VirtLabelRect;
         public RectangleF VirtValueRect;
         public RectangleF VirtSubRect;

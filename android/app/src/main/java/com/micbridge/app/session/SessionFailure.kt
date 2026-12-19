@@ -36,5 +36,6 @@ sealed interface SessionFailure {
     data object ReadTimeout : SessionFailure
     data object SendStateFailed : SessionFailure
     data object SendAudioFailed : SessionFailure
+    data object SendSpeakerFailed : SessionFailure
     data class MicReadFailed(val code: Int?) : SessionFailure
 }

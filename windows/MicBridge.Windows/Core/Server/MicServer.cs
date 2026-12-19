@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using MicBridge.Core.Audio;
 using MicBridge.Core.Localization;
 using MicBridge.Core.Protocol;
@@ -14,6 +16,9 @@ public enum ServerPhase
 }
 
 public sealed record ClientInfo(string DisplayName, string RemoteAddress, int RemotePort, string App, string AppVersion);
+
+/// <summary>Состояние режима «Звук на телефон» (pcAudio) для UI: согласован ли, идёт ли передача, текст ошибки.</summary>
+public sealed record PcAudioState(bool Negotiated, bool Running, string? Error);
 
 /// <summary>
 /// TCP-сервер MicBridge v1. Один активный клиент; остальные получают HELLO_ACK ok:false, error:"busy".
@@ -42,6 +47,9 @@ public sealed class MicServer
     /// <summary>Уровень входящего сигнала 0..1 (пик со сглаживанием), ~20 раз в секунду.</summary>
     public event Action<float>? LevelChanged;
 
+    /// <summary>Состояние режима «Звук на телефон» (pcAudio): согласование, передача, ошибка.</summary>
+    public event Action<PcAudioState>? PcAudioChanged;
+
     public MicServer(Func<IVirtualMicBackend?> backendProvider)
     {
         _backendProvider = backendProvider ?? throw new ArgumentNullException(nameof(backendProvider));
@@ -50,6 +58,13 @@ public sealed class MicServer
     public bool IsListening => Volatile.Read(ref _run)?.Listening ?? false;
 
     public ClientInfo? CurrentClient => Volatile.Read(ref _run)?.CurrentClient;
+
+    /// <summary>Переключение «Звук на телефон» из панели Windows: применяет состояние в активной сессии и шлёт SPEAKER_STATUS.</summary>
+    public Task RequestPcAudioAsync(bool enabled)
+    {
+        var run = Volatile.Read(ref _run);
+        return run == null ? Task.CompletedTask : run.RequestPcAudioAsync(enabled);
+    }
 
     /// <summary>Запускает прослушивание. Ошибка привязки порта придёт событием PhaseChanged(Error, ...).</summary>
     public void Start(int port)
@@ -115,6 +130,11 @@ public sealed class MicServer
         try { LevelChanged?.Invoke(level); } catch { }
     }
 
+    private void RaisePcAudio(PcAudioState state)
+    {
+        try { PcAudioChanged?.Invoke(state); } catch { }
+    }
+
     private sealed class ServerRun
     {
         private readonly MicServer _owner;
@@ -137,6 +157,14 @@ public sealed class MicServer
         public bool Listening => _listening;
 
         public ClientInfo? CurrentClient => Volatile.Read(ref _session)?.ClientInfo;
+
+        private ClientSession? ActiveSession => Volatile.Read(ref _session);
+
+        internal Task RequestPcAudioAsync(bool enabled)
+        {
+            var session = Volatile.Read(ref _session);
+            return session == null ? Task.CompletedTask : session.RequestPcAudioFromPanelAsync(enabled);
+        }
 
         private CancellationToken RunToken => _cts.Token;
 
@@ -304,7 +332,8 @@ public sealed class MicServer
                         return;
                     }
 
-                    var session = new ClientSession(this, stream, hello, remoteAddr, remotePort);
+                    var negotiated = ProtocolFeatures.Negotiate(hello.Features);
+                    var session = new ClientSession(this, stream, hello, remoteAddr, remotePort, negotiated);
                     if (Interlocked.CompareExchange(ref _session, session, null) != null)
                     {
                         AppLog.Info($"Клиент {remoteAddr}:{remotePort} ({session.ClientInfo.DisplayName}) отклонён: busy");
@@ -324,7 +353,9 @@ public sealed class MicServer
                             return;
                         }
 
-                        await session.SendHelloAckAsync(backend.DisplayName, RunToken).ConfigureAwait(false);
+                        // features в ACK: пересечение запрошенных и поддерживаемых; старый клиент без features получает ACK без features
+                        IReadOnlyList<string>? ackFeatures = hello.FeaturesSpecified ? negotiated : null;
+                        await session.SendHelloAckAsync(backend.DisplayName, ackFeatures, RunToken).ConfigureAwait(false);
                         await session.RunAsync(backend, RunToken).ConfigureAwait(false);
                     }
                     finally
@@ -374,6 +405,7 @@ public sealed class MicServer
             private readonly HelloInfo _hello;
             private readonly string _remoteAddress;
             private readonly int _remotePort;
+            private readonly bool _pcAudioNegotiated;
             private readonly SemaphoreSlim _writeLock = new(1, 1);
             private readonly byte[] _txBuffer = new byte[ProtocolConstants.HeaderSize + ProtocolConstants.MaxPayloadLength];
             private readonly object _seqGate = new();
@@ -382,15 +414,34 @@ public sealed class MicServer
             private float _smoothedLevel;
             private long _lastLevelTick;
 
+            // pcAudio: захват системного звука и насос PC_AUDIO (20 мс)
+            private readonly SemaphoreSlim _pcAudioLock = new(1, 1);
+            private readonly object _pumpGate = new();
+            private readonly byte[] _pcFrameBytes = new byte[ProtocolConstants.PcAudioPayloadLength];
+            private PcAudioCapture? _pcCapture;
+            private CancellationTokenSource? _pumpCts;
+            private Task? _pumpTask;
+            private bool _timerPeriodRaised;
+            private volatile bool _pcAudioRunning;
+            private string? _pcAudioError;
+            private CancellationToken _sessionToken;
+
+            [DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
+            private static extern uint TimeBeginPeriod(uint uPeriod);
+
+            [DllImport("winmm.dll", EntryPoint = "timeEndPeriod")]
+            private static extern uint TimeEndPeriod(uint uPeriod);
+
             public ClientInfo ClientInfo { get; }
 
-            public ClientSession(ServerRun run, NetworkStream stream, HelloInfo hello, string remoteAddress, int remotePort)
+            public ClientSession(ServerRun run, NetworkStream stream, HelloInfo hello, string remoteAddress, int remotePort, IReadOnlyList<string> negotiatedFeatures)
             {
                 _run = run;
                 _stream = stream;
                 _hello = hello;
                 _remoteAddress = remoteAddress;
                 _remotePort = remotePort;
+                _pcAudioNegotiated = ProtocolFeatures.ContainsPcAudio(negotiatedFeatures);
                 string display = string.IsNullOrEmpty(hello.Device) ? remoteAddress : hello.Device;
                 ClientInfo = new ClientInfo(display, remoteAddress, remotePort, hello.App, hello.Version);
             }
@@ -421,20 +472,35 @@ public sealed class MicServer
                 }
             }
 
-            public Task SendHelloAckAsync(string virtualMic, CancellationToken ct)
+            /// <summary>Отправка кадра со следующим номером из единого серверного счётчика (номер берётся под write-lock → порядок Seq совпадает с порядком в сокете).</summary>
+            private async Task SendNextAsync(FrameType type, ReadOnlyMemory<byte> payload, CancellationToken ct)
             {
-                byte[] payload = ProtocolMessages.HelloAckOk(virtualMic);
+                await _writeLock.WaitAsync(ct).ConfigureAwait(false);
+                try
+                {
+                    uint seq = NextServerSeq();
+                    int length = FrameCodec.Encode(_txBuffer, type, seq, payload.Span);
+                    await _stream.WriteAsync(_txBuffer.AsMemory(0, length), ct).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _writeLock.Release();
+                }
+            }
+
+            public Task SendHelloAckAsync(string virtualMic, IReadOnlyList<string>? features, CancellationToken ct)
+            {
+                byte[] payload = ProtocolMessages.HelloAckOk(virtualMic, features: features);
                 return SendAsync(FrameType.HelloAck, 0, payload, ct);
             }
 
             private async Task TrySendErrorAsync(string error, string message, CancellationToken ct)
             {
-                uint seq = NextServerSeq();
                 try
                 {
                     using var sendCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     sendCts.CancelAfter(SendTimeoutMs);
-                    await SendAsync(FrameType.Error, seq, ProtocolMessages.Error(error, message), sendCts.Token).ConfigureAwait(false);
+                    await SendNextAsync(FrameType.Error, ProtocolMessages.Error(error, message), sendCts.Token).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -442,18 +508,29 @@ public sealed class MicServer
                 }
             }
 
+            private async Task SendSpeakerStatusAsync(bool enabled, string? error, string? message, CancellationToken ct)
+            {
+                byte[] payload = ProtocolMessages.SpeakerStatus(enabled, error, message);
+                using var sendCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                sendCts.CancelAfter(SendTimeoutMs);
+                await SendNextAsync(FrameType.SpeakerStatus, payload, sendCts.Token).ConfigureAwait(false);
+            }
+
             public async Task RunAsync(IVirtualMicBackend backend, CancellationToken runToken)
             {
                 string reason = "клиент отключился";
                 using var sessionCts = CancellationTokenSource.CreateLinkedTokenSource(runToken);
+                _sessionToken = sessionCts.Token;
                 Task? pingTask = null;
 
                 try
                 {
                     backend.ClearBuffer();
                     _micActive = false;
-                    AppLog.Info($"Клиент подключён: «{ClientInfo.DisplayName}» ({_remoteAddress}:{_remotePort}), приложение {_hello.App} {_hello.Version}");
+                    AppLog.Info($"Клиент подключён: «{ClientInfo.DisplayName}» ({_remoteAddress}:{_remotePort}), приложение {_hello.App} {_hello.Version}" +
+                                (_pcAudioNegotiated ? ", pcAudio согласован" : string.Empty));
                     _run._owner.RaiseClient(ClientInfo);
+                    _run._owner.RaisePcAudio(new PcAudioState(_pcAudioNegotiated, false, null));
 
                     pingTask = Task.Run(() => PingLoopAsync(sessionCts), CancellationToken.None);
                     reason = await ReadLoopAsync(backend, sessionCts).ConfigureAwait(false) ?? reason;
@@ -470,16 +547,23 @@ public sealed class MicServer
                 finally
                 {
                     try { sessionCts.Cancel(); } catch { }
+                    // останавливаем захват звука ПК и насос PC_AUDIO (после отмены сессии)
+                    try { await StopPumpAndCaptureAsync().ConfigureAwait(false); } catch { }
+                    _pcAudioRunning = false;
+                    _pcAudioError = null;
                     if (pingTask != null)
                     {
                         try { await Task.WhenAny(pingTask, Task.Delay(1000)).ConfigureAwait(false); } catch { }
                     }
                     ForceClose();
                     try { backend.ClearBuffer(); } catch { }
+                    if (_micActive)
+                        AppLog.Info($"Микрофон телефона выключен (клиент «{ClientInfo.DisplayName}», сессия завершена)");
                     _micActive = false;
                     _run._owner.RaiseClient(null);
                     _run._owner.RaiseMicActive(false);
                     _run._owner.RaiseLevel(0f);
+                    _run._owner.RaisePcAudio(new PcAudioState(false, false, null));
                     AppLog.Info($"Клиент отключён: «{ClientInfo.DisplayName}» ({_remoteAddress}:{_remotePort}) — {reason}");
                 }
             }
@@ -492,8 +576,7 @@ public sealed class MicServer
                     while (!ct.IsCancellationRequested)
                     {
                         await Task.Delay(PingIntervalMs, ct).ConfigureAwait(false);
-                        uint seq = NextServerSeq();
-                        await SendAsync(FrameType.Ping, seq, ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
+                        await SendNextAsync(FrameType.Ping, ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
                     }
                 }
                 catch (OperationCanceledException) { }
@@ -582,8 +665,33 @@ public sealed class MicServer
                                 backend.ClearBuffer();
                             }
                             _micActive = active;
+                            if (changed)
+                            {
+                                AppLog.Info(active
+                                    ? $"Микрофон телефона включён (клиент «{ClientInfo.DisplayName}»)"
+                                    : $"Микрофон телефона выключен (клиент «{ClientInfo.DisplayName}»)");
+                            }
                             if (changed || !active)
                                 _run._owner.RaiseMicActive(active);
+                            break;
+
+                        case FrameType.Speaker:
+                            if (!_pcAudioNegotiated)
+                            {
+                                string unsupported = Loc.T(L.ServerUnsupportedFeature);
+                                AppLog.Warn($"Клиент {_remoteAddress}:{_remotePort}: SPEAKER без согласованного pcAudio — {unsupported}");
+                                await TrySendErrorAsync("unsupported_feature", unsupported, ct).ConfigureAwait(false);
+                                return "ошибка протокола: " + unsupported;
+                            }
+                            if (!SpeakerCommand.TryParse(payload, out bool speakerEnabled))
+                            {
+                                string badSpeaker = Loc.T(L.ServerBadSpeaker);
+                                AppLog.Warn($"Клиент {_remoteAddress}:{_remotePort}: {badSpeaker} (payload {payload.Length} байт)");
+                                await TrySendErrorAsync("protocol_error", badSpeaker, ct).ConfigureAwait(false);
+                                return "ошибка протокола: " + badSpeaker;
+                            }
+                            AppLog.Info($"SPEAKER {(speakerEnabled ? 1 : 0)} от клиента «{ClientInfo.DisplayName}»");
+                            await ApplyPcAudioAsync(speakerEnabled, ct, fromPanel: false).ConfigureAwait(false);
                             break;
 
                         case FrameType.Pong:
@@ -606,6 +714,249 @@ public sealed class MicServer
                                 return "ошибка протокола: " + msg;
                             }
                     }
+                }
+            }
+
+            // ------------------------------------------------------------------ pcAudio (Звук на телефон)
+
+            public async Task RequestPcAudioFromPanelAsync(bool enabled)
+            {
+                if (!_pcAudioNegotiated)
+                    return;
+                var token = _sessionToken;
+                if (token.IsCancellationRequested)
+                    return;
+                try
+                {
+                    await ApplyPcAudioAsync(enabled, token, fromPanel: true).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    AppLog.Warn($"Звук на телефон: ошибка переключения из панели ({_remoteAddress}:{_remotePort}): {ex.Message}");
+                }
+            }
+
+            private async Task ApplyPcAudioAsync(bool enabled, CancellationToken ct, bool fromPanel)
+            {
+                await _pcAudioLock.WaitAsync(ct).ConfigureAwait(false);
+                try
+                {
+                    if (!_pcAudioNegotiated)
+                        return;
+                    string source = fromPanel ? "панель" : "телефон";
+
+                    if (enabled)
+                    {
+                        if (_pcAudioRunning)
+                        {
+                            // идемпотентно: повторный запрос того же состояния — снова STATUS
+                            _pcAudioError = null;
+                            await SendSpeakerStatusAsync(true, null, null, ct).ConfigureAwait(false);
+                            _run._owner.RaisePcAudio(new PcAudioState(true, true, null));
+                            return;
+                        }
+
+                        PcAudioCapture capture;
+                        try
+                        {
+                            capture = PcAudioCapture.Open();
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLog.Warn($"Звук на телефон: захват недоступен ({source}, «{ClientInfo.DisplayName}»): {ex.Message}");
+                            await FailPcAudioStartAsync(ct).ConfigureAwait(false);
+                            return;
+                        }
+
+                        if (!capture.IsRunning)
+                        {
+                            try { capture.Dispose(); } catch { }
+                            AppLog.Warn($"Звук на телефон: захват сразу остановился ({source}, «{ClientInfo.DisplayName}»)");
+                            await FailPcAudioStartAsync(ct).ConfigureAwait(false);
+                            return;
+                        }
+
+                        _pcCapture = capture;
+                        _pcAudioRunning = true;
+                        _pcAudioError = null;
+                        AppLog.Info($"Звук на телефон включён (клиент «{ClientInfo.DisplayName}», {source})");
+                        try
+                        {
+                            // Порядок при включении: сначала SPEAKER_STATUS {"enabled":true}, затем PC_AUDIO
+                            await SendSpeakerStatusAsync(true, null, null, ct).ConfigureAwait(false);
+                        }
+                        catch
+                        {
+                            await StopPumpAndCaptureAsync().ConfigureAwait(false);
+                            _pcAudioRunning = false;
+                            throw;
+                        }
+
+                        StartPump(capture);
+                        _run._owner.RaisePcAudio(new PcAudioState(true, true, null));
+                    }
+                    else
+                    {
+                        bool wasRunning = _pcAudioRunning;
+                        // Порядок при выключении: прекратить PC_AUDIO → остановить захват → SPEAKER_STATUS {"enabled":false}
+                        await StopPumpAndCaptureAsync().ConfigureAwait(false);
+                        _pcAudioRunning = false;
+                        _pcAudioError = null;
+                        if (wasRunning)
+                            AppLog.Info($"Звук на телефон выключен (клиент «{ClientInfo.DisplayName}», {source})");
+                        await SendSpeakerStatusAsync(false, null, null, ct).ConfigureAwait(false);
+                        _run._owner.RaisePcAudio(new PcAudioState(true, false, null));
+                    }
+                }
+                finally
+                {
+                    _pcAudioLock.Release();
+                }
+            }
+
+            private async Task FailPcAudioStartAsync(CancellationToken ct)
+            {
+                string error = Loc.T(L.PcAudioUnavailableMessage);
+                _pcAudioRunning = false;
+                _pcAudioError = error;
+                _run._owner.RaisePcAudio(new PcAudioState(true, false, error));
+                await SendSpeakerStatusAsync(false, "pc_audio_unavailable", error, ct).ConfigureAwait(false);
+            }
+
+            private void StartPump(PcAudioCapture capture)
+            {
+                lock (_pumpGate)
+                {
+                    _pumpCts?.Dispose();
+                    _pumpCts = CancellationTokenSource.CreateLinkedTokenSource(_sessionToken);
+                    if (!_timerPeriodRaised)
+                    {
+                        try { TimeBeginPeriod(1); _timerPeriodRaised = true; } catch { }
+                    }
+                    _pumpTask = Task.Run(() => PcAudioPumpAsync(capture, _pumpCts.Token), CancellationToken.None);
+                }
+            }
+
+            /// <summary>Останавливает насос PC_AUDIO (ждёт завершения) и освобождает захват. Идемпотентно.</summary>
+            private async Task StopPumpAndCaptureAsync()
+            {
+                CancellationTokenSource? cts;
+                Task? pump;
+                PcAudioCapture? capture;
+                bool releaseTimer = false;
+                lock (_pumpGate)
+                {
+                    cts = _pumpCts;
+                    _pumpCts = null;
+                    pump = _pumpTask;
+                    _pumpTask = null;
+                    capture = _pcCapture;
+                    _pcCapture = null;
+                    if (_timerPeriodRaised)
+                    {
+                        _timerPeriodRaised = false;
+                        releaseTimer = true;
+                    }
+                }
+
+                if (cts != null)
+                {
+                    try { cts.Cancel(); } catch { }
+                }
+                if (pump != null)
+                {
+                    try { await Task.WhenAny(pump, Task.Delay(1000)).ConfigureAwait(false); } catch { }
+                }
+                cts?.Dispose();
+                if (capture != null)
+                {
+                    try { capture.Dispose(); } catch { }
+                }
+                if (releaseTimer)
+                {
+                    try { TimeEndPeriod(1); } catch { }
+                }
+            }
+
+            private async Task PcAudioPumpAsync(PcAudioCapture capture, CancellationToken ct)
+            {
+                var clock = Stopwatch.StartNew();
+                double nextDueMs = 0;
+                bool faultedOrStopped = false;
+
+                try
+                {
+                    while (!ct.IsCancellationRequested)
+                    {
+                        double now = clock.Elapsed.TotalMilliseconds;
+                        if (nextDueMs > now)
+                        {
+                            double remaining = nextDueMs - now;
+                            if (remaining > 1.5)
+                                await Task.Delay((int)(remaining - 1.0), ct).ConfigureAwait(false);
+                            while (!ct.IsCancellationRequested && clock.Elapsed.TotalMilliseconds < nextDueMs)
+                                Thread.SpinWait(120);
+                        }
+                        if (ct.IsCancellationRequested)
+                            break;
+
+                        if (!capture.TryReadFrame(_pcFrameBytes))
+                        {
+                            faultedOrStopped = true;
+                            break;
+                        }
+
+                        await SendNextAsync(FrameType.PcAudio, _pcFrameBytes, ct).ConfigureAwait(false);
+
+                        nextDueMs += 20.0;
+                        double after = clock.Elapsed.TotalMilliseconds;
+                        if (after - nextDueMs > 100.0)
+                            nextDueMs = after; // после сильной задержки не копим долг
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    if (!ct.IsCancellationRequested)
+                    {
+                        faultedOrStopped = true;
+                        AppLog.Warn($"Звук на телефон: отправка PC_AUDIO остановлена ({_remoteAddress}:{_remotePort}): {ex.Message}");
+                    }
+                }
+
+                if (faultedOrStopped && !ct.IsCancellationRequested)
+                    _ = Task.Run(HandlePcAudioFaultAsync);
+            }
+
+            /// <summary>Самопроизвольная остановка/ошибка захвата во время активности: выключить режим и уведомить телефон и панель.</summary>
+            private async Task HandlePcAudioFaultAsync()
+            {
+                await _pcAudioLock.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    if (!_pcAudioRunning || !_pcAudioNegotiated)
+                        return;
+
+                    await StopPumpAndCaptureAsync().ConfigureAwait(false);
+                    _pcAudioRunning = false;
+                    string error = Loc.T(L.PcAudioUnavailableMessage);
+                    _pcAudioError = error;
+                    AppLog.Warn($"Звук на телефон остановлен из-за ошибки захвата (клиент «{ClientInfo.DisplayName}»)");
+                    _run._owner.RaisePcAudio(new PcAudioState(true, false, error));
+                    try
+                    {
+                        using var sendCts = CancellationTokenSource.CreateLinkedTokenSource(_sessionToken);
+                        await SendSpeakerStatusAsync(false, "pc_audio_unavailable", error, sendCts.Token).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Warn($"Не удалось отправить SPEAKER_STATUS с ошибкой ({_remoteAddress}:{_remotePort}): {ex.Message}");
+                    }
+                }
+                finally
+                {
+                    _pcAudioLock.Release();
                 }
             }
 

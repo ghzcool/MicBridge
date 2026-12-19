@@ -1,54 +1,54 @@
-07:28:53.995 Harness запущен: сервер 127.0.0.1:47800, capture «Microphone (Steam Streaming Microphone)»
-07:28:54.006 Время: 2026-12-19 07:28:54
-07:28:54.095 Capture-устройство: «Microphone (Steam Streaming Microphone)», формат 32 bit IEEFloat: 48000Hz 2 channels
-07:28:54.095 Состояние capture до старта: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=0,537
-07:28:54.418 --- T1: HELLO с неподдерживаемым аудио (sampleRate=44100) ---
-07:28:54.466 PASS  unsupported_audio: error=unsupported_audio, closed=True
-07:28:54.467 --- T2: HELLO с некорректным JSON ---
-07:28:54.472 PASS  bad_hello: error=bad_hello, closed=True
-07:28:54.472 --- T3: кадр с неверным magic ---
-07:28:54.474 PASS  protocol_error_bad_magic: error=protocol_error, closed=True
-07:28:54.474 --- T4: соединение без HELLO закрывается через ~3 с ---
-07:28:57.483 PASS  hello_timeout_3s: closed=True, elapsed=3,01 c
-07:28:57.483 --- T5: W7 heartbeat — PING каждые ~2 с, без PONG сессия закрывается через ~6 с (ERROR timeout) ---
-07:29:03.500 PASS  heartbeat_ping_2s: ack=True, pings=[2.00, 4.00, 6.00] c
-07:29:03.500 PASS  inactivity_timeout_6s: closed=True, elapsed=6,01 c, error=timeout
-07:29:03.500 --- W5/W6/W9/W8: основная сессия с тоном 440 Гц ---
-07:29:03.501 HELLO_ACK: ok=True, virtualMic=Steam Streaming Microphone, name=DESKTOP-IAE9NQK, payload={"ok":true,"server":"MicBridge","version":"1.0.0","name":"DESKTOP-IAE9NQK","virtualMic":"Steam Streaming Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960}
-07:29:03.501 PASS  hello_ack_ok: ok=True, virtualMic=Steam Streaming Microphone, name=DESKTOP-IAE9NQK
-07:29:03.503 PASS  w6_busy_second_client: ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True
-07:29:05.879 Тон 440 Гц отправлен: 125 кадров за 2375 мс; захват: начало 447360, конец 562560, STATE 0 на 562560
-07:29:08.245 Сокет резко закрыт на отсчёте захвата 677280
-07:29:09.846 PASS  heartbeat_with_pong_alive: PING получено 2, интервалы=[2.00] c, сессия жива до обрыва=True
-07:29:12.355 PASS  w8_reconnect_after_abort: ack=True, closedAfterBye=True
-07:29:12.708 Запись capture завершена: 884160 отсчётов (18,42 с)
-07:29:12.721 --- Анализ записи ---
-07:29:12.746 Тон 440 Гц (W5): RMS=0,3534, пик=0,5000, частота(по переходам)=440,7 Гц, Гёрцель 440=0,4700, 660=0,0002, 1000=0,0002, отсчётов=69600
-07:29:12.746 Тишина до тона: RMS=0,000000, пик=0,000000
-07:29:12.746 Тишина после STATE 0 (включая AUDIO в mute): RMS=0,000000, пик=0,000000, отсчётов=32160
-07:29:12.746 Тишина после обрыва сокета (W9): RMS=0,000000, пик=0,000000, отсчётов=32160
-07:29:12.746 Тон 660 Гц после повторного подключения (W8): RMS=0,3535, пик=0,5000, частота=660,0 Гц, Гёрцель 660=0,5000, 440=0,0000, 1000=0,0000, отсчётов=26400
-07:29:12.746 Тишина после STATE 0 (W8): RMS=0,000000, пик=0,000000, отсчётов=12960
-07:29:12.747 PASS  w5_tone_440_audio_in_virtual_mic: RMS=0,3534 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=440,7 Гц, амплитуда 440 Гц=0,4700, 660 Гц=0,0002, 1000 Гц=0,0002
-07:29:12.747 PASS  w5_silence_after_state0_and_muted_audio_dropped: RMS=0,000000, пик=0,000000, длительность окна=0,67 с
-07:29:12.747 PASS  w9_silence_after_abrupt_disconnect: RMS=0,000000, пик=0,000000
-07:29:12.747 PASS  w8_tone_660_after_reconnect: RMS=0,3535, пик=0,5000, частота=660,0 Гц, амплитуда 660 Гц=0,5000, 440 Гц=0,0000, 1000 Гц=0,0000
-07:29:12.747 PASS  w8_silence_after_state0: RMS=0,000000, пик=0,000000
-07:29:12.747 Capture после теста: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=0,537
-07:29:12.781 === ИТОГ ===
-07:29:12.781 PASS  unsupported_audio: error=unsupported_audio, closed=True
-07:29:12.781 PASS  bad_hello: error=bad_hello, closed=True
-07:29:12.782 PASS  protocol_error_bad_magic: error=protocol_error, closed=True
-07:29:12.782 PASS  hello_timeout_3s: closed=True, elapsed=3,01 c
-07:29:12.782 PASS  heartbeat_ping_2s: ack=True, pings=[2.00, 4.00, 6.00] c
-07:29:12.782 PASS  inactivity_timeout_6s: closed=True, elapsed=6,01 c, error=timeout
-07:29:12.782 PASS  hello_ack_ok: ok=True, virtualMic=Steam Streaming Microphone, name=DESKTOP-IAE9NQK
-07:29:12.782 PASS  w6_busy_second_client: ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True
-07:29:12.782 PASS  heartbeat_with_pong_alive: PING получено 2, интервалы=[2.00] c, сессия жива до обрыва=True
-07:29:12.783 PASS  w8_reconnect_after_abort: ack=True, closedAfterBye=True
-07:29:12.783 PASS  w5_tone_440_audio_in_virtual_mic: RMS=0,3534 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=440,7 Гц, амплитуда 440 Гц=0,4700, 660 Гц=0,0002, 1000 Гц=0,0002
-07:29:12.783 PASS  w5_silence_after_state0_and_muted_audio_dropped: RMS=0,000000, пик=0,000000, длительность окна=0,67 с
-07:29:12.783 PASS  w9_silence_after_abrupt_disconnect: RMS=0,000000, пик=0,000000
-07:29:12.783 PASS  w8_tone_660_after_reconnect: RMS=0,3535, пик=0,5000, частота=660,0 Гц, амплитуда 660 Гц=0,5000, 440 Гц=0,0000, 1000 Гц=0,0000
-07:29:12.783 PASS  w8_silence_after_state0: RMS=0,000000, пик=0,000000
-07:29:12.783 ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ
+09:59:30.513 Harness запущен: сервер 127.0.0.1:47800, capture «Microphone (Steam Streaming Microphone)»
+09:59:30.524 Время: 2026-12-19 09:59:30
+09:59:30.626 Capture-устройство: «Microphone (Steam Streaming Microphone)», формат 32 bit IEEFloat: 48000Hz 2 channels
+09:59:30.626 Состояние capture до старта: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=0,537
+09:59:30.936 --- T1: HELLO с неподдерживаемым аудио (sampleRate=44100) ---
+09:59:30.957 PASS  unsupported_audio: error=unsupported_audio, closed=True
+09:59:30.957 --- T2: HELLO с некорректным JSON ---
+09:59:30.960 PASS  bad_hello: error=bad_hello, closed=True
+09:59:30.961 --- T3: кадр с неверным magic ---
+09:59:30.963 PASS  protocol_error_bad_magic: error=protocol_error, closed=True
+09:59:30.963 --- T4: соединение без HELLO закрывается через ~3 с ---
+09:59:33.980 PASS  hello_timeout_3s: closed=True, elapsed=3,02 c
+09:59:33.981 --- T5: W7 heartbeat — PING каждые ~2 с, без PONG сессия закрывается через ~6 с (ERROR timeout) ---
+09:59:40.001 PASS  heartbeat_ping_2s: ack=True, pings=[2.01, 4.02] c
+09:59:40.001 PASS  inactivity_timeout_6s: closed=True, elapsed=6,02 c, error=timeout
+09:59:40.002 --- W5/W6/W9/W8: основная сессия с тоном 440 Гц ---
+09:59:40.003 HELLO_ACK: ok=True, virtualMic=Steam Streaming Microphone, name=DESKTOP-IAE9NQK, payload={"ok":true,"server":"MicBridge","version":"1.1.0","name":"DESKTOP-IAE9NQK","virtualMic":"Steam Streaming Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960}
+09:59:40.003 PASS  hello_ack_ok: ok=True, virtualMic=Steam Streaming Microphone, name=DESKTOP-IAE9NQK
+09:59:40.005 PASS  w6_busy_second_client: ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True
+09:59:42.382 Тон 440 Гц отправлен: 125 кадров за 2360 мс; захват: начало 448800, конец 561600, STATE 0 на 561600
+09:59:44.750 Сокет резко закрыт на отсчёте захвата 675360
+09:59:46.350 PASS  heartbeat_with_pong_alive: PING получено 2, интервалы=[2.01] c, сессия жива до обрыва=True
+09:59:48.858 PASS  w8_reconnect_after_abort: ack=True, closedAfterBye=True
+09:59:49.210 Запись capture завершена: 882240 отсчётов (18,38 с)
+09:59:49.223 --- Анализ записи ---
+09:59:49.247 Тон 440 Гц (W5): RMS=0,3535, пик=0,5000, частота(по переходам)=440,0 Гц, Гёрцель 440=0,5000, 660=0,0000, 1000=0,0000, отсчётов=67200
+09:59:49.248 Тишина до тона: RMS=0,000000, пик=0,000000
+09:59:49.248 Тишина после STATE 0 (включая AUDIO в mute): RMS=0,000000, пик=0,000000, отсчётов=34080
+09:59:49.248 Тишина после обрыва сокета (W9): RMS=0,000000, пик=0,000000, отсчётов=34560
+09:59:49.248 Тон 660 Гц после повторного подключения (W8): RMS=0,3536, пик=0,5000, частота=659,6 Гц, Гёрцель 660=0,5002, 440=0,0013, 1000=0,0004, отсчётов=24960
+09:59:49.248 Тишина после STATE 0 (W8): RMS=0,000000, пик=0,000000, отсчётов=15360
+09:59:49.248 PASS  w5_tone_440_audio_in_virtual_mic: RMS=0,3535 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=440,0 Гц, амплитуда 440 Гц=0,5000, 660 Гц=0,0000, 1000 Гц=0,0000
+09:59:49.249 PASS  w5_silence_after_state0_and_muted_audio_dropped: RMS=0,000000, пик=0,000000, длительность окна=0,71 с
+09:59:49.249 PASS  w9_silence_after_abrupt_disconnect: RMS=0,000000, пик=0,000000
+09:59:49.249 PASS  w8_tone_660_after_reconnect: RMS=0,3536, пик=0,5000, частота=659,6 Гц, амплитуда 660 Гц=0,5002, 440 Гц=0,0013, 1000 Гц=0,0004
+09:59:49.249 PASS  w8_silence_after_state0: RMS=0,000000, пик=0,000000
+09:59:49.249 Capture после теста: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=0,537
+09:59:49.277 === ИТОГ ===
+09:59:49.277 PASS  unsupported_audio: error=unsupported_audio, closed=True
+09:59:49.278 PASS  bad_hello: error=bad_hello, closed=True
+09:59:49.278 PASS  protocol_error_bad_magic: error=protocol_error, closed=True
+09:59:49.278 PASS  hello_timeout_3s: closed=True, elapsed=3,02 c
+09:59:49.278 PASS  heartbeat_ping_2s: ack=True, pings=[2.01, 4.02] c
+09:59:49.278 PASS  inactivity_timeout_6s: closed=True, elapsed=6,02 c, error=timeout
+09:59:49.278 PASS  hello_ack_ok: ok=True, virtualMic=Steam Streaming Microphone, name=DESKTOP-IAE9NQK
+09:59:49.278 PASS  w6_busy_second_client: ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True
+09:59:49.278 PASS  heartbeat_with_pong_alive: PING получено 2, интервалы=[2.01] c, сессия жива до обрыва=True
+09:59:49.278 PASS  w8_reconnect_after_abort: ack=True, closedAfterBye=True
+09:59:49.279 PASS  w5_tone_440_audio_in_virtual_mic: RMS=0,3535 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=440,0 Гц, амплитуда 440 Гц=0,5000, 660 Гц=0,0000, 1000 Гц=0,0000
+09:59:49.279 PASS  w5_silence_after_state0_and_muted_audio_dropped: RMS=0,000000, пик=0,000000, длительность окна=0,71 с
+09:59:49.279 PASS  w9_silence_after_abrupt_disconnect: RMS=0,000000, пик=0,000000
+09:59:49.279 PASS  w8_tone_660_after_reconnect: RMS=0,3536, пик=0,5000, частота=659,6 Гц, амплитуда 660 Гц=0,5002, 440 Гц=0,0013, 1000 Гц=0,0004
+09:59:49.279 PASS  w8_silence_after_state0: RMS=0,000000, пик=0,000000
+09:59:49.279 ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ

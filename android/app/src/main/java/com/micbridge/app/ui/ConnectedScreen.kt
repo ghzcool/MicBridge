@@ -35,6 +35,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Mic
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,9 +53,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,8 +82,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.micbridge.app.Localization
 import com.micbridge.app.MicBridgeViewModel
 import com.micbridge.app.R
+import com.micbridge.app.UiMessage
 import com.micbridge.app.UiState
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -90,13 +97,21 @@ private const val RING_INNER_FRACTION = 200f / 248f
 private val MAX_OUTER_SIZE = 248.dp
 private val MIN_OUTER_SIZE = 120.dp
 private val PAGE_RESERVED_HEIGHT = 180.dp
+private val PC_SPEAKER_TEAL = Color(0xFF2DD4BF)
+private val PC_SPEAKER_TEAL_DEEP = Color(0xFF0F766E)
+private const val PAGE_COUNT = 3
 
 @Composable
 fun ConnectedScreen(state: UiState, viewModel: MicBridgeViewModel) {
     BackHandler { viewModel.disconnect() }
 
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val pagerState = rememberPagerState(
+        initialPage = state.page.coerceIn(0, PAGE_COUNT - 1),
+        pageCount = { PAGE_COUNT }
+    )
     val scope = rememberCoroutineScope()
+    // While the PTT button is held, horizontal paging is disabled so a swipe cannot cancel PTT.
+    var pttHolding by remember { mutableStateOf(false) }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }
@@ -120,9 +135,10 @@ fun ConnectedScreen(state: UiState, viewModel: MicBridgeViewModel) {
 
         val pttTab = stringResource(R.string.tab_push_to_talk)
         val micTab = stringResource(R.string.tab_microphone)
+        val pcTab = stringResource(R.string.tab_pc_sound)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ModeTab(
                 title = pttTab,
@@ -138,6 +154,13 @@ fun ConnectedScreen(state: UiState, viewModel: MicBridgeViewModel) {
                 modifier = Modifier.weight(1f),
                 onClick = { scope.launch { pagerState.animateScrollToPage(1) } }
             )
+            ModeTab(
+                title = pcTab,
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                selected = pagerState.currentPage == 2,
+                modifier = Modifier.weight(1f),
+                onClick = { scope.launch { pagerState.animateScrollToPage(2) } }
+            )
         }
 
         HorizontalPager(
@@ -145,6 +168,7 @@ fun ConnectedScreen(state: UiState, viewModel: MicBridgeViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
+            userScrollEnabled = !pttHolding,
             pageSpacing = 16.dp,
             beyondViewportPageCount = 1
         ) { page ->
@@ -152,18 +176,28 @@ fun ConnectedScreen(state: UiState, viewModel: MicBridgeViewModel) {
                 0 -> PushToTalkPage(
                     state = state,
                     level = viewModel.level,
-                    onPress = { viewModel.setMicActive(true) },
-                    onRelease = { viewModel.setMicActive(false) }
+                    onPress = {
+                        pttHolding = true
+                        viewModel.setMicActive(true)
+                    },
+                    onRelease = {
+                        pttHolding = false
+                        viewModel.setMicActive(false)
+                    }
                 )
-                else -> ToggleMicPage(
+                1 -> ToggleMicPage(
                     state = state,
                     level = viewModel.level,
                     onToggle = { viewModel.toggleMic() }
                 )
+                else -> PcSoundPage(
+                    state = state,
+                    onToggle = viewModel::togglePcSpeaker
+                )
             }
         }
 
-        PageIndicator(pageCount = 2, currentPage = pagerState.currentPage)
+        PageIndicator(pageCount = PAGE_COUNT, currentPage = pagerState.currentPage)
         Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.connected_swipe_hint),
@@ -231,7 +265,10 @@ private fun HeaderCard(state: UiState, onDisconnect: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Computer,
                     contentDescription = null,
@@ -249,8 +286,36 @@ private fun HeaderCard(state: UiState, onDisconnect: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                if (state.speaker.enabled) {
+                    Spacer(Modifier.width(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = stringResource(R.string.pc_sound_header_on),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -278,6 +343,7 @@ private fun PulsingDot(color: Color, size: Dp) {
 
 // ---------------------------------------------------------------- tabs/indicator
 
+/** Compact vertical tab: three tabs fit one row on narrow screens without truncating labels. */
 @Composable
 private fun ModeTab(
     title: String,
@@ -291,28 +357,30 @@ private fun ModeTab(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = container,
         border = BorderStroke(
             1.dp,
             if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = content,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -418,9 +486,22 @@ private fun LevelMeter(
 }
 
 @Composable
-private fun StatusChip(active: Boolean) {
-    val container = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-    val content = if (active) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+private fun StatusPill(text: String, active: Boolean, pending: Boolean = false) {
+    val container = when {
+        pending -> MaterialTheme.colorScheme.primaryContainer
+        active -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val content = when {
+        pending -> MaterialTheme.colorScheme.onPrimaryContainer
+        active -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val dotColor = when {
+        pending -> AccentBlue
+        active -> AccentGreen
+        else -> MaterialTheme.colorScheme.outline
+    }
     Surface(shape = RoundedCornerShape(50), color = container) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -430,11 +511,11 @@ private fun StatusChip(active: Boolean) {
                 modifier = Modifier
                     .size(9.dp)
                     .clip(CircleShape)
-                    .background(if (active) AccentGreen else MaterialTheme.colorScheme.outline)
+                    .background(dotColor)
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = stringResource(if (active) R.string.mic_status_on else R.string.mic_status_off),
+                text = text,
                 style = MaterialTheme.typography.labelLarge,
                 color = content
             )
@@ -442,7 +523,7 @@ private fun StatusChip(active: Boolean) {
     }
 }
 
-// ---------------------------------------------------------------- pages
+// ---------------------------------------------------------------- microphone pages
 
 /**
  * Shared adaptive page layout: no vertical scrolling; the big round button shrinks with the
@@ -551,7 +632,10 @@ private fun MicPageLayout(
             }
 
             Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
-            StatusChip(active = active)
+            StatusPill(
+                text = stringResource(if (active) R.string.mic_status_on else R.string.mic_status_off),
+                active = active
+            )
             Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
             LevelMeter(
                 levelFlow = levelFlow,
@@ -640,4 +724,187 @@ private fun ToggleMicPage(
             currentOnToggle()
         }
     )
+}
+
+// ---------------------------------------------------------------- PC sound page
+
+@Composable
+private fun PcSoundPage(
+    state: UiState,
+    onToggle: () -> Unit
+) {
+    val speaker = state.speaker
+    val supported = speaker.supported
+    val enabled = speaker.enabled
+    val pending = speaker.pending
+    val errorMessage = speaker.error?.let { Localization.speakerErrorMessage(it) }
+    val currentOnToggle by rememberUpdatedState(onToggle)
+    val interactionSource = remember { MutableInteractionSource() }
+
+    val description = when {
+        !supported -> stringResource(R.string.pc_sound_content_desc_unsupported)
+        pending -> stringResource(R.string.pc_sound_content_desc_pending)
+        enabled -> stringResource(R.string.pc_sound_content_desc_on)
+        else -> stringResource(R.string.pc_sound_content_desc_off)
+    }
+    val background = when {
+        !supported -> Brush.radialGradient(listOf(Color(0xFF4B5B73), Color(0xFF2A3648)))
+        enabled -> Brush.radialGradient(listOf(Color(0xFF2DD4BF), PC_SPEAKER_TEAL_DEEP))
+        else -> Brush.radialGradient(listOf(Color(0xFF60A5FA), AccentBlueDeep))
+    }
+    val clickableModifier = if (supported && !pending) {
+        Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button
+        ) {
+            currentOnToggle()
+        }
+    } else {
+        Modifier
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val compact = maxHeight < 430.dp
+        val hasMessage = !supported || errorMessage != null
+        val reserved = if (hasMessage) 252.dp else 182.dp
+        val widthLimit = (maxWidth - 8.dp).coerceAtLeast(MIN_OUTER_SIZE)
+        val outerSize = (maxHeight - reserved)
+            .coerceIn(MIN_OUTER_SIZE, MAX_OUTER_SIZE)
+            .coerceAtMost(widthLimit)
+        val innerSize = outerSize * RING_INNER_FRACTION
+        val iconSize = innerSize * 0.36f
+        val labelStyle = if (innerSize < 168.dp) {
+            MaterialTheme.typography.labelMedium
+        } else {
+            MaterialTheme.typography.titleSmall
+        }
+        val hintStyle = if (compact) {
+            MaterialTheme.typography.bodyMedium
+        } else {
+            MaterialTheme.typography.bodyLarge
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = stringResource(R.string.pc_sound_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.pc_sound_hint),
+                style = hintStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+
+            Box(
+                modifier = Modifier.size(outerSize),
+                contentAlignment = Alignment.Center
+            ) {
+                PulsingRings(
+                    active = enabled,
+                    color = PC_SPEAKER_TEAL,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .size(innerSize)
+                        .clip(CircleShape)
+                        .background(background)
+                        .border(
+                            width = 3.dp,
+                            color = Color.White.copy(
+                                alpha = when {
+                                    enabled -> 0.55f
+                                    supported -> 0.18f
+                                    else -> 0.10f
+                                }
+                            ),
+                            shape = CircleShape
+                        )
+                        .then(clickableModifier)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = description
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (pending) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(if (innerSize < 168.dp) 28.dp else 40.dp),
+                                strokeWidth = 3.dp,
+                                color = Color.White
+                            )
+                            Spacer(Modifier.height(if (innerSize < 168.dp) 4.dp else 8.dp))
+                            Text(
+                                text = stringResource(R.string.pc_sound_status_pending),
+                                color = Color.White,
+                                style = labelStyle,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (supported) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = if (supported) 1f else 0.6f),
+                                modifier = Modifier.size(iconSize)
+                            )
+                            Spacer(Modifier.height(if (innerSize < 168.dp) 4.dp else 6.dp))
+                            Text(
+                                text = stringResource(
+                                    if (enabled) R.string.pc_sound_button_off else R.string.pc_sound_button_on
+                                ),
+                                color = Color.White.copy(alpha = if (supported) 1f else 0.65f),
+                                style = labelStyle,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+            StatusPill(
+                text = when {
+                    pending -> stringResource(R.string.pc_sound_status_pending)
+                    enabled -> stringResource(R.string.pc_sound_status_on)
+                    else -> stringResource(R.string.pc_sound_status_off)
+                },
+                active = enabled,
+                pending = pending
+            )
+
+            if (hasMessage) {
+                Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
+                val message: UiMessage = if (!supported) {
+                    UiMessage.Res(R.string.pc_sound_unsupported)
+                } else {
+                    errorMessage ?: UiMessage.Res(R.string.error_pc_audio_failed)
+                }
+                StatusBanner(message = uiMessageText(message), isError = true)
+            }
+        }
+    }
 }

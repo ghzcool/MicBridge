@@ -34,10 +34,19 @@ public sealed class SettingsStore
 
     public SettingsStore(string? directory = null)
     {
-        directory ??= Path.Combine(
+        directory ??= ResolveDefaultDirectory();
+        FilePath = Path.Combine(directory, "settings.json");
+    }
+
+    /// <summary>Каталог настроек: %APPDATA%\MicBridge; диагностическое переопределение — переменная MICBRIDGE_SETTINGS_DIR.</summary>
+    private static string ResolveDefaultDirectory()
+    {
+        string? overrideDir = Environment.GetEnvironmentVariable("MICBRIDGE_SETTINGS_DIR")?.Trim();
+        if (!string.IsNullOrEmpty(overrideDir))
+            return overrideDir;
+        return Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "MicBridge");
-        FilePath = Path.Combine(directory, "settings.json");
     }
 
     public AppSettings Load()

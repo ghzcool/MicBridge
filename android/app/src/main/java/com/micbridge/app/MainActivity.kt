@@ -35,13 +35,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    override fun onStop() {
-        super.onStop()
-        if (!isChangingConfigurations) {
-            viewModel.onEnterBackground()
-        }
-    }
+    // onStop() intentionally does not disconnect: the session is owned by MicBridgeController and
+    // kept alive in the background by MicBridgeService until the user explicitly disconnects,
+    // the server closes the connection, or an error ends the session.
 }
 
 @Composable

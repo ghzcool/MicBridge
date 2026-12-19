@@ -107,7 +107,7 @@ function Send-Port([string]$text) {
     for ($i = 0; $i -lt 5; $i++) {
         $pr = Ensure-Panel
         if (-not $pr) { continue }
-        Click-At $pr 313 353
+        Click-At $pr 313 417
         Start-Sleep -Milliseconds 220
         try {
             [System.Windows.Forms.SendKeys]::SendWait("^a")
@@ -185,7 +185,7 @@ try {
     for ($a = 0; $a -lt 4; $a++) {
         $pr = Ensure-Panel
         if (-not $pr) { continue }
-        Click-At $pr 312 392
+        Click-At $pr 312 456
         Start-Sleep -Milliseconds 400
         try { $clip = ([string](Get-Clipboard -Raw)).Trim() } catch { $clip = "ошибка: $($_.Exception.Message)" }
         if ($clip -eq "192.168.1.35:$Port") { break }
@@ -196,11 +196,11 @@ try {
     # ---------- Выпадающий список IP ----------
     $pr = Ensure-Panel
     if ($pr) {
-        Click-At $pr 152 353
+        Click-At $pr 152 417
         Start-Sleep -Milliseconds 500
         $null = Capture-Panel "panel_ip_dropdown.png"
         $pr = Ensure-Panel
-        if ($pr) { Click-At $pr 152 397 }
+        if ($pr) { Click-At $pr 152 458 }
         Start-Sleep -Milliseconds 400
     }
     $stillVisible = ($null -ne (Get-PanelRect))
@@ -213,7 +213,7 @@ try {
         Start-Sleep -Milliseconds 500
         $prErr = Get-PanelRect
         # при ошибке высота панели увеличивается на строку ошибки (~18 логических px)
-        $baseH = 748.0
+        $baseH = 811.4
         if ($prErr) { $errOk = ($prErr.H / $prErr.Scale) -gt ($baseH + 5) -and (Is-Listening $Port) }
     }
     $prErr = Ensure-Panel

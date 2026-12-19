@@ -13,6 +13,9 @@ public enum FrameType : byte
     Pong = 6,
     Error = 7,
     Bye = 8,
+    Speaker = 9,
+    PcAudio = 10,
+    SpeakerStatus = 11,
 }
 
 public static class ProtocolConstants
@@ -23,7 +26,10 @@ public static class ProtocolConstants
     public const int HeaderSize = 12;
     public const int MaxPayloadLength = 16384;
     public const int AudioPayloadLength = 1920;
+    public const int PcAudioPayloadLength = 1920;
     public const int StatePayloadLength = 1;
+    public const int SpeakerPayloadLength = 1;
+    public const int SpeakerStatusMaxPayloadLength = 1024;
     public const int SampleRate = 48000;
     public const int Channels = 1;
     public const int Bits = 16;
@@ -71,7 +77,7 @@ public static class FrameCodec
         }
 
         byte typeCode = header[3];
-        if (typeCode < (byte)FrameType.Hello || typeCode > (byte)FrameType.Bye)
+        if (typeCode < (byte)FrameType.Hello || typeCode > (byte)FrameType.SpeakerStatus)
         {
             error = Loc.T(L.ProtoUnknownType);
             return false;

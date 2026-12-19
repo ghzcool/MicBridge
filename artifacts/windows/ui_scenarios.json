@@ -2,7 +2,7 @@
     {
         "name":  "w2_panel_visible_after_show",
         "passed":  true,
-        "details":  "окно 700x1308 в (3122,750), масштаб 1,75"
+        "details":  "окно 700x1420 в (3122,638), масштаб 1,75"
     },
     {
         "name":  "port_listening_initial",
@@ -37,7 +37,7 @@
     {
         "name":  "invalid_port_rejected",
         "passed":  true,
-        "details":  "порт 80 отклонён: сервер слушает 47800=True, высота панели 1336px (с ошибкой выше обычной); снимок panel_port_error.png"
+        "details":  "порт 80 отклонён: сервер слушает 47800=True, высота панели 1448px (с ошибкой выше обычной); снимок panel_port_error.png"
     },
     {
         "name":  "port_change_restarts_server",

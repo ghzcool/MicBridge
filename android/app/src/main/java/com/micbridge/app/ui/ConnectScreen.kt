@@ -2,6 +2,7 @@ package com.micbridge.app.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -45,6 +46,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,10 +75,33 @@ fun ConnectScreen(state: UiState, viewModel: MicBridgeViewModel) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
+    // Android 13+: notification permission is requested once for foreground-service notification
+    // visibility; a denial never blocks connecting.
+    val notificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.connect()
+    }
+    var notificationAsked by rememberSaveable { mutableStateOf(false) }
+
+    fun startConnect() {
+        val needsNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED &&
+            !notificationAsked
+        if (needsNotificationPermission) {
+            notificationAsked = true
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.connect()
+        }
+    }
+
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) viewModel.connect() else viewModel.onMicPermissionDenied()
+        if (granted) startConnect() else viewModel.onMicPermissionDenied()
     }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -195,7 +223,7 @@ fun ConnectScreen(state: UiState, viewModel: MicBridgeViewModel) {
                                 val granted = ContextCompat.checkSelfPermission(
                                     context, Manifest.permission.RECORD_AUDIO
                                 ) == PackageManager.PERMISSION_GRANTED
-                                if (granted) viewModel.connect()
+                                if (granted) startConnect()
                                 else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             }
                         }
@@ -213,7 +241,7 @@ fun ConnectScreen(state: UiState, viewModel: MicBridgeViewModel) {
                     val granted = ContextCompat.checkSelfPermission(
                         context, Manifest.permission.RECORD_AUDIO
                     ) == PackageManager.PERMISSION_GRANTED
-                    if (granted) viewModel.connect()
+                    if (granted) startConnect()
                     else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             },

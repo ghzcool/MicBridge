@@ -30,6 +30,16 @@ public static class L
     public const string MicOff = "mic.off";
     public const string CardVirtualMic = "card.virtualMic";
 
+    // «Звук на телефон» (pcAudio)
+    public const string CardPcAudio = "pcAudio.title";
+    public const string PcAudioConnectPhone = "pcAudio.connectPhone";
+    public const string PcAudioUnsupported = "pcAudio.unsupported";
+    public const string PcAudioOff = "pcAudio.off";
+    public const string PcAudioOn = "pcAudio.on";
+    public const string PcAudioErrorFallback = "pcAudio.error";
+    public const string PcAudioUnavailableMessage = "pcAudio.unavailableMessage";
+    public const string A11yPcAudioToggle = "a11y.pcAudioToggle";
+
     // Карточка «Подключение»
     public const string CardConnection = "card.connection";
     public const string LabelIp = "label.ip";
@@ -76,10 +86,13 @@ public static class L
     public const string HelloNotObject = "hello.notObject";
     public const string HelloBadStringFields = "hello.badStringFields";
     public const string HelloMissingAudioFields = "hello.missingAudioFields";
+    public const string HelloBadFeatures = "hello.badFeatures";
     public const string HelloUnsupportedAudio = "hello.unsupportedAudio";
     public const string ServerExpectedHello = "server.expectedHello";
     public const string ServerBusy = "server.busy";
     public const string ServerVirtualMicUnavailable = "server.virtualMicUnavailable";
+    public const string ServerUnsupportedFeature = "server.unsupportedFeature";
+    public const string ServerBadSpeaker = "server.badSpeaker";
     public const string ServerBadAudioLength = "server.badAudioLength";
     public const string ServerBadState = "server.badState";
     public const string ServerBadPong = "server.badPong";

@@ -45,23 +45,32 @@ object Protocol {
     const val TYPE_PONG = 6
     const val TYPE_ERROR = 7
     const val TYPE_BYE = 8
+    const val TYPE_SPEAKER = 9
+    const val TYPE_PC_AUDIO = 10
+    const val TYPE_SPEAKER_STATUS = 11
 
     const val MIN_TYPE = 1
-    const val MAX_TYPE = 8
+    const val MAX_TYPE = 11
 
     const val SAMPLE_RATE = 48000
     const val CHANNELS = 1
     const val BITS = 16
     const val FRAME_SAMPLES = 960
     const val AUDIO_FRAME_BYTES = FRAME_SAMPLES * 2 // 1920 bytes = 20 ms
+    const val PC_AUDIO_FRAME_BYTES = AUDIO_FRAME_BYTES
+    const val MAX_SPEAKER_STATUS_PAYLOAD = 1024
 
     const val DEFAULT_PORT = 47800
 
     const val CONNECT_TIMEOUT_MS = 5000
     const val READ_TIMEOUT_MS = 6000
+    const val SPEAKER_STATUS_TIMEOUT_MS = 3000L
 
     const val APP_NAME = "MicBridge"
-    const val APP_VERSION = "1.0.0"
+    const val APP_VERSION = "1.1.0"
+
+    /** Feature negotiated in HELLO/HELLO_ACK for PC -> phone audio. */
+    const val FEATURE_PC_AUDIO = "pcAudio"
 
     private const val MASK32 = 0xFFFFFFFFL
 
@@ -124,6 +133,52 @@ object Protocol {
     fun encodeStateFrame(seq: Long, active: Boolean): ByteArray =
         encodeFrame(TYPE_STATE, seq, byteArrayOf(if (active) 1 else 0))
 
+    /** SPEAKER (type 9): payload is exactly one byte, 0x01 = enable, 0x00 = disable. */
+    fun encodeSpeakerFrame(seq: Long, enabled: Boolean): ByteArray =
+        encodeFrame(TYPE_SPEAKER, seq, byteArrayOf(if (enabled) 1 else 0))
+
+    /** Validates a SPEAKER payload and returns the requested state. */
+    fun validateSpeakerPayload(payload: ByteArray): Boolean {
+        if (payload.size != 1) {
+            throw ProtocolException(ProtocolErrorKind.BAD_SPEAKER_SIZE, payload.size.toLong())
+        }
+        val value = payload[0].toInt() and 0xFF
+        if (value != 0 && value != 1) {
+            throw ProtocolException(ProtocolErrorKind.BAD_SPEAKER_SIZE, value.toLong())
+        }
+        return value == 1
+    }
+
+    /** Validates PC_AUDIO (type 10): exactly 1920 bytes of PCM16LE mono 48 kHz. */
+    fun validatePcAudioPayload(payload: ByteArray) {
+        if (payload.size != PC_AUDIO_FRAME_BYTES) {
+            throw ProtocolException(
+                ProtocolErrorKind.BAD_PC_AUDIO_SIZE,
+                PC_AUDIO_FRAME_BYTES.toLong(),
+                payload.size.toLong()
+            )
+        }
+    }
+
+    /** Validates SPEAKER_STATUS (type 11): non-empty JSON payload up to 1024 bytes. */
+    fun validateSpeakerStatusPayload(payload: ByteArray) {
+        if (payload.isEmpty() || payload.size > MAX_SPEAKER_STATUS_PAYLOAD) {
+            throw ProtocolException(ProtocolErrorKind.BAD_SPEAKER_STATUS, payload.size.toLong())
+        }
+    }
+
+    /**
+     * Extracts the optional top-level "features" array from a HELLO_ACK JSON text.
+     * Missing field, non-array value, non-string elements or malformed JSON yield an empty list
+     * (never throws), per docs/protocol.md sections 4.2 and 4.4.
+     */
+    fun parseAckFeatures(ackJson: String): List<String> {
+        val raw = findTopLevelFieldValue(ackJson, "features") ?: return emptyList()
+        return parseStringArray(raw) ?: emptyList()
+    }
+
+    fun supportsPcAudio(ackJson: String): Boolean = FEATURE_PC_AUDIO in parseAckFeatures(ackJson)
+
     /** RMS for mono PCM16 little-endian samples. */
     fun pcm16LeRms(pcm: ByteArray): Double {
         val samples = pcm.size / 2
@@ -140,13 +195,13 @@ object Protocol {
         return kotlin.math.sqrt(sum / samples)
     }
 
-    /** HELLO request JSON (pure Kotlin, manual string escaping). */
+    /** HELLO request JSON (pure Kotlin, manual string escaping); always advertises ["pcAudio"]. */
     fun buildHelloJson(deviceName: String, version: String = APP_VERSION): String {
         val device = escapeJson(deviceName)
         val ver = escapeJson(version)
         return "{\"app\":\"$APP_NAME\",\"version\":\"$ver\",\"device\":\"$device\"," +
             "\"sampleRate\":$SAMPLE_RATE,\"channels\":$CHANNELS,\"bits\":$BITS," +
-            "\"frameSamples\":$FRAME_SAMPLES}"
+            "\"frameSamples\":$FRAME_SAMPLES,\"features\":[\"$FEATURE_PC_AUDIO\"]}"
     }
 
     private fun escapeJson(value: String): String {
@@ -164,6 +219,143 @@ object Protocol {
             }
         }
         return sb.toString()
+    }
+
+    // ---------------------------------------------------------------- minimal JSON helpers (features)
+
+    private fun skipWs(s: String, start: Int): Int {
+        var i = start
+        while (i < s.length && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r')) i++
+        return i
+    }
+
+    private fun findTopLevelFieldValue(json: String, field: String): String? {
+        var i = skipWs(json, 0)
+        if (i >= json.length || json[i] != '{') return null
+        i++
+        while (i < json.length) {
+            i = skipWs(json, i)
+            if (i < json.length && json[i] == '}') return null
+            if (i >= json.length || json[i] != '"') return null
+            val key = parseJsonString(json, i) ?: return null
+            i = skipWs(json, key.second)
+            if (i >= json.length || json[i] != ':') return null
+            i = skipWs(json, i + 1)
+            val valueEnd = skipJsonValue(json, i) ?: return null
+            if (key.first == field) return json.substring(i, valueEnd).trim()
+            i = skipWs(json, valueEnd)
+            if (i < json.length && json[i] == ',') {
+                i++
+                continue
+            }
+            return null
+        }
+        return null
+    }
+
+    private fun skipJsonValue(json: String, start: Int): Int? {
+        if (start >= json.length) return null
+        val first = json[start]
+        if (first == '"') return parseJsonString(json, start)?.second
+        if (first == '{' || first == '[') {
+            var depth = 0
+            var i = start
+            while (i < json.length) {
+                val ch = json[i]
+                when {
+                    ch == '"' -> {
+                        val res = parseJsonString(json, i) ?: return null
+                        i = res.second
+                        continue
+                    }
+                    ch == '{' || ch == '[' -> depth++
+                    ch == '}' || ch == ']' -> {
+                        depth--
+                        if (depth == 0) return i + 1
+                    }
+                }
+                i++
+            }
+            return null
+        }
+        var i = start
+        while (i < json.length) {
+            val ch = json[i]
+            if (ch == ',' || ch == '}' || ch == ']' || ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r') break
+            i++
+        }
+        return if (i > start) i else null
+    }
+
+    /** Parses a JSON string literal starting at [start] (must be a double quote). Returns value and next index. */
+    private fun parseJsonString(json: String, start: Int): Pair<String, Int>? {
+        if (start >= json.length || json[start] != '"') return null
+        val sb = StringBuilder()
+        var i = start + 1
+        while (i < json.length) {
+            val ch = json[i]
+            when (ch) {
+                '"' -> return Pair(sb.toString(), i + 1)
+                '\\' -> {
+                    i++
+                    if (i >= json.length) return null
+                    when (val esc = json[i]) {
+                        '"', '\\', '/' -> sb.append(esc)
+                        'b' -> sb.append('\b')
+                        'f' -> sb.append('\u000C')
+                        'n' -> sb.append('\n')
+                        'r' -> sb.append('\r')
+                        't' -> sb.append('\t')
+                        'u' -> {
+                            if (i + 4 >= json.length) return null
+                            val hex = json.substring(i + 1, i + 5)
+                            val code = hex.toIntOrNull(16) ?: return null
+                            sb.append(code.toChar())
+                            i += 4
+                        }
+                        else -> return null
+                    }
+                }
+                else -> {
+                    if (ch < ' ') return null
+                    sb.append(ch)
+                }
+            }
+            i++
+        }
+        return null
+    }
+
+    private fun parseStringArray(raw: String): List<String>? {
+        var i = skipWs(raw, 0)
+        if (i >= raw.length || raw[i] != '[') return null
+        i++
+        val out = ArrayList<String>()
+        i = skipWs(raw, i)
+        if (i < raw.length && raw[i] == ']') {
+            i = skipWs(raw, i + 1)
+            return if (i == raw.length) out else null
+        }
+        while (i < raw.length) {
+            i = skipWs(raw, i)
+            if (i >= raw.length || raw[i] != '"') return null
+            val item = parseJsonString(raw, i) ?: return null
+            out.add(item.first)
+            i = skipWs(raw, item.second)
+            if (i >= raw.length) return null
+            when (raw[i]) {
+                ',' -> {
+                    i++
+                    continue
+                }
+                ']' -> {
+                    i = skipWs(raw, i + 1)
+                    return if (i == raw.length) out else null
+                }
+                else -> return null
+            }
+        }
+        return null
     }
 
     fun writeUInt32LE(dst: ByteArray, offset: Int, value: Long) {

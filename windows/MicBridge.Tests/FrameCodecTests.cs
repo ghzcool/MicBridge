@@ -47,6 +47,9 @@ public class FrameCodecTests
     [InlineData(6)] // PONG
     [InlineData(7)] // ERROR
     [InlineData(8)] // BYE
+    [InlineData(9)] // SPEAKER
+    [InlineData(10)] // PC_AUDIO
+    [InlineData(11)] // SPEAKER_STATUS
     public void TryParseHeader_AcceptsAllDefinedTypes(byte type)
     {
         var header = Header((byte)'M', (byte)'B', 1, type, 42, 0);
@@ -80,7 +83,7 @@ public class FrameCodecTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(9)]
+    [InlineData(12)]
     [InlineData(255)]
     public void TryParseHeader_UnknownType_IsRejected(byte type)
     {

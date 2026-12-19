@@ -26,8 +26,14 @@ try {
             $ready = Is-Listening47800
         }
         $outFile = Join-Path $OutDir ("loc_{0}.png" -f $lang)
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $OutDir 'capture_panel.ps1') -OutFile $outFile -ShowExe $Exe -ShowFirst | Out-Null
-        $exists = Test-Path $outFile
+        $exists = $false
+        for ($attempt = 0; $attempt -lt 4 -and -not $exists; $attempt++) {
+            Remove-Item $outFile -Force -ErrorAction SilentlyContinue
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $OutDir 'capture_panel.ps1') -OutFile $outFile -ShowExe $Exe -ShowFirst *> $null
+            Start-Sleep -Milliseconds 150
+            $exists = Test-Path $outFile
+            if (-not $exists) { Start-Sleep -Milliseconds 500 }
+        }
         $size = if ($exists) { (Get-Item $outFile).Length } else { 0 }
 
         # корректное закрытие через кнопку «Выход»

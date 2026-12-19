@@ -139,7 +139,7 @@ public class LocalizationTests
     public void AllLanguages_HaveSameCompleteKeySet_WithNonEmptyValues()
     {
         var en = Loc.GetDictionary("en");
-        Assert.True(en.Count >= 75, $"Ожидалось не менее 75 ключей, есть {en.Count}");
+        Assert.True(en.Count >= 87, $"Ожидалось не менее 87 ключей, есть {en.Count}");
         Assert.Equal(en.Count, Loc.Keys.Count);
 
         foreach (string lang in Loc.SupportedLanguages)
@@ -302,6 +302,44 @@ public class LocalizationTests
                 Assert.True(same <= en.Count / 2, $"{lang}: слишком много строк совпадает с английскими ({same})");
             }
         }
+    }
+
+    [Theory]
+    [InlineData(L.CardPcAudio)]
+    [InlineData(L.PcAudioConnectPhone)]
+    [InlineData(L.PcAudioUnsupported)]
+    [InlineData(L.PcAudioOff)]
+    [InlineData(L.PcAudioOn)]
+    [InlineData(L.PcAudioErrorFallback)]
+    [InlineData(L.PcAudioUnavailableMessage)]
+    [InlineData(L.A11yPcAudioToggle)]
+    [InlineData(L.HelloBadFeatures)]
+    [InlineData(L.ServerUnsupportedFeature)]
+    [InlineData(L.ServerBadSpeaker)]
+    public void PcAudioKeys_AreTranslatedInEveryLanguage(string key)
+    {
+        var en = Loc.GetDictionary("en");
+        string english = en[key];
+        foreach (string lang in Loc.SupportedLanguages)
+        {
+            string value = Loc.GetDictionary(lang)[key];
+            Assert.False(string.IsNullOrWhiteSpace(value), $"{lang}:{key}");
+            if (lang != "en")
+                Assert.NotEqual(english, value);
+        }
+    }
+
+    [Fact]
+    public void PcAudioLabels_RussianAndEnglish()
+    {
+        Assert.Equal("Phone speaker", Loc.TFor("en", L.CardPcAudio));
+        Assert.Equal("Звук на телефон", Loc.TFor("ru", L.CardPcAudio));
+        Assert.Equal("Sending to phone", Loc.TFor("en", L.PcAudioOn));
+        Assert.Equal("Передаётся на телефон", Loc.TFor("ru", L.PcAudioOn));
+        Assert.Equal("Connect a phone", Loc.TFor("en", L.PcAudioConnectPhone));
+        Assert.Equal("Подключите телефон", Loc.TFor("ru", L.PcAudioConnectPhone));
+        Assert.Equal("Not supported by this phone", Loc.TFor("en", L.PcAudioUnsupported));
+        Assert.Equal("Недоступно для этого телефона", Loc.TFor("ru", L.PcAudioUnsupported));
     }
 
     [Fact]

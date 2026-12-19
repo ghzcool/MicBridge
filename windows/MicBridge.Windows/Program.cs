@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using MicBridge.Core;
 using MicBridge.Core.Localization;
 using MicBridge.UI;
@@ -34,16 +35,21 @@ internal static class Program
             return 0;
         }
 
+        // Диагностическое переопределение имён объектов одного экземпляра (для параллельного тестового запуска).
+        string instanceSuffix = NormalizeInstanceSuffix(Environment.GetEnvironmentVariable("MICBRIDGE_INSTANCE_SUFFIX"));
+        string mutexName = instanceSuffix.Length == 0 ? MutexName : MutexName + "." + instanceSuffix;
+        string showEventName = instanceSuffix.Length == 0 ? ShowEventName : ShowEventName + "." + instanceSuffix;
+
         Mutex mutex;
         bool createdNew;
         try
         {
-            mutex = new Mutex(initiallyOwned: true, MutexName, out createdNew);
+            mutex = new Mutex(initiallyOwned: true, mutexName, out createdNew);
         }
         catch (AbandonedMutexException)
         {
             // предыдущий экземпляр завершился аварийно — считаем, что мы первые
-            mutex = new Mutex(initiallyOwned: true, MutexName, out createdNew);
+            mutex = new Mutex(initiallyOwned: true, mutexName, out createdNew);
             createdNew = true;
         }
 
@@ -56,7 +62,7 @@ internal static class Program
                 {
                     try
                     {
-                        using var showEvent = EventWaitHandle.OpenExisting(ShowEventName);
+                        using var showEvent = EventWaitHandle.OpenExisting(showEventName);
                         showEvent.Set();
                     }
                     catch
@@ -84,7 +90,7 @@ internal static class Program
                     e.SetObserved();
                 };
 
-                using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+                using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, showEventName);
                 using var context = new TrayApplicationContext(show, showEvent);
                 Application.Run(context);
                 return 0;
@@ -104,6 +110,19 @@ internal static class Program
 
     private static bool HasArg(string[] args, string name) =>
         args.Any(a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
+
+    private static string NormalizeInstanceSuffix(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+        var sb = new StringBuilder();
+        foreach (char c in value.Trim())
+        {
+            if (char.IsLetterOrDigit(c) || c == '-' || c == '_')
+                sb.Append(c);
+        }
+        return sb.Length > 24 ? sb.ToString(0, 24) : sb.ToString();
+    }
 
     private static void WriteConsole(string text)
     {

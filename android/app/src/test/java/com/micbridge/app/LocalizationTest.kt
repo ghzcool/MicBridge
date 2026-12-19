@@ -7,6 +7,7 @@ import com.micbridge.app.protocol.ServerErrorCode
 import com.micbridge.app.protocol.ServerErrorFallback
 import com.micbridge.app.protocol.ServerErrorResolver
 import com.micbridge.app.protocol.ValidationReason
+import com.micbridge.app.session.PcSpeakerError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -23,7 +24,9 @@ class LocalizationTest {
         "bad_hello" to ServerErrorCode.BAD_HELLO,
         "protocol_error" to ServerErrorCode.PROTOCOL_ERROR,
         "timeout" to ServerErrorCode.TIMEOUT,
-        "internal_error" to ServerErrorCode.INTERNAL_ERROR
+        "internal_error" to ServerErrorCode.INTERNAL_ERROR,
+        "unsupported_feature" to ServerErrorCode.UNSUPPORTED_FEATURE,
+        "pc_audio_unavailable" to ServerErrorCode.PC_AUDIO_UNAVAILABLE
     )
 
     @Test
@@ -161,5 +164,41 @@ class LocalizationTest {
             assertTrue(kind.wire.all { it in 'a'..'z' || it == '_' })
             assertNotNull(Localization.protocolErrorRes(kind))
         }
+    }
+
+    @Test
+    fun speakerErrorsAreLocalized() {
+        assertEquals(
+            UiMessage.Res(R.string.error_pc_audio_unavailable),
+            Localization.speakerErrorMessage(PcSpeakerError.KnownCode(ServerErrorCode.PC_AUDIO_UNAVAILABLE))
+        )
+        assertEquals(
+            UiMessage.Res(R.string.error_server_busy),
+            Localization.speakerErrorMessage(PcSpeakerError.KnownCode(ServerErrorCode.BUSY))
+        )
+        assertEquals(
+            UiMessage.Raw("PC says no"),
+            Localization.speakerErrorMessage(PcSpeakerError.ServerMessage("PC says no"))
+        )
+        assertEquals(
+            UiMessage.Res(R.string.error_pc_audio_failed),
+            Localization.speakerErrorMessage(PcSpeakerError.Unknown)
+        )
+        assertEquals(
+            UiMessage.Res(R.string.error_pc_audio_timeout),
+            Localization.speakerErrorMessage(PcSpeakerError.Timeout)
+        )
+        assertEquals(
+            UiMessage.Res(R.string.error_pc_audio_playback),
+            Localization.speakerErrorMessage(PcSpeakerError.PlayerError)
+        )
+        assertEquals(
+            R.string.error_pc_audio_unavailable,
+            Localization.serverErrorCodeRes(ServerErrorCode.PC_AUDIO_UNAVAILABLE)
+        )
+        assertEquals(
+            R.string.error_server_unsupported_feature,
+            Localization.serverErrorCodeRes(ServerErrorCode.UNSUPPORTED_FEATURE)
+        )
     }
 }

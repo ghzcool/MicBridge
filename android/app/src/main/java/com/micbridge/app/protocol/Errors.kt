@@ -9,7 +9,11 @@ enum class ProtocolErrorKind(val wire: String) {
     PAYLOAD_TOO_LARGE("payload_too_large"),
     TOO_LARGE_LENGTH("too_large_length"),
     LENGTH_MISMATCH("length_mismatch"),
-    BAD_AUDIO_SIZE("bad_audio_size")
+    BAD_AUDIO_SIZE("bad_audio_size"),
+    BAD_SPEAKER_SIZE("bad_speaker_size"),
+    BAD_PC_AUDIO_SIZE("bad_pc_audio_size"),
+    BAD_SPEAKER_STATUS("bad_speaker_status"),
+    FEATURE_NOT_NEGOTIATED("feature_not_negotiated")
 }
 
 class ProtocolException(
@@ -26,7 +30,9 @@ enum class ServerErrorCode(val wire: String) {
     BAD_HELLO("bad_hello"),
     PROTOCOL_ERROR("protocol_error"),
     TIMEOUT("timeout"),
-    INTERNAL_ERROR("internal_error");
+    INTERNAL_ERROR("internal_error"),
+    UNSUPPORTED_FEATURE("unsupported_feature"),
+    PC_AUDIO_UNAVAILABLE("pc_audio_unavailable");
 
     companion object {
         fun fromWire(code: String?): ServerErrorCode? {

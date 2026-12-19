@@ -1,0 +1,11 @@
+{
+  "label": "legacy",
+  "timestamp": "2026-12-19 10:01:44",
+  "statuses": [],
+  "sends": [],
+  "pcAudioTotal": 0,
+  "pingCount": 4,
+  "lastPcAudioTick": 0,
+  "aliveAtEnd": true,
+  "closedAfterBye": true
+}

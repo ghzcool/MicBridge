@@ -7,6 +7,7 @@ public sealed class ToggleSwitch : Control
 {
     private bool _checked;
     private bool _hover;
+    private bool _allowToggle = true;
 
     public event EventHandler? CheckedChanged;
 
@@ -33,6 +34,21 @@ public sealed class ToggleSwitch : Control
         }
     }
 
+    /// <summary>Разрешено ли пользователю переключать (неактивный тумблер рисуется приглушённо и не реагирует на клики).</summary>
+    public bool AllowToggle
+    {
+        get => _allowToggle;
+        set
+        {
+            if (_allowToggle == value)
+                return;
+            _allowToggle = value;
+            _hover = false;
+            Cursor = value ? Cursors.Hand : Cursors.Default;
+            Invalidate();
+        }
+    }
+
     protected override void OnMouseEnter(EventArgs e)
     {
         _hover = true;
@@ -50,7 +66,7 @@ public sealed class ToggleSwitch : Control
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button != MouseButtons.Left)
+        if (e.Button != MouseButtons.Left || !_allowToggle)
             return;
         _checked = !_checked;
         Invalidate();
@@ -69,9 +85,13 @@ public sealed class ToggleSwitch : Control
             46f * s,
             26f * s);
 
-        Color trackColor = _checked
-            ? (_hover ? Theme.AccentHover : Theme.Accent)
-            : (_hover ? Theme.ToggleOffHover : Theme.ToggleOff);
+        Color trackColor;
+        if (!_allowToggle)
+            trackColor = Color.FromArgb(0x27, 0x2C, 0x36);
+        else
+            trackColor = _checked
+                ? (_hover ? Theme.AccentHover : Theme.Accent)
+                : (_hover ? Theme.ToggleOffHover : Theme.ToggleOff);
 
         using (var trackPath = Draw.RoundedRect(track, track.Height / 2f))
         using (var trackBrush = new SolidBrush(trackColor))
@@ -80,7 +100,8 @@ public sealed class ToggleSwitch : Control
         float pad = 3f * s;
         float knobSize = track.Height - pad * 2f;
         float knobX = _checked ? track.Right - pad - knobSize : track.Left + pad;
-        using (var knobBrush = new SolidBrush(Color.White))
+        Color knobColor = _allowToggle ? Color.White : Color.FromArgb(0x5A, 0x62, 0x72);
+        using (var knobBrush = new SolidBrush(knobColor))
             g.FillEllipse(knobBrush, knobX, track.Top + pad, knobSize, knobSize);
     }
 }

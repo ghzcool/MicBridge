@@ -8,6 +8,7 @@ import android.media.audiofx.NoiseSuppressor
 import android.os.SystemClock
 import com.micbridge.app.protocol.FrameHeader
 import com.micbridge.app.protocol.Protocol
+import com.micbridge.app.protocol.ProtocolErrorKind
 import com.micbridge.app.protocol.ProtocolException
 import com.micbridge.app.protocol.ResolvedServerError
 import com.micbridge.app.protocol.ServerErrorFallback
@@ -41,10 +42,12 @@ class MicBridgeSession(
     private val listener: Listener
 ) {
     interface Listener {
-        fun onEstablished(serverName: String, virtualMic: String)
+        fun onEstablished(serverName: String, virtualMic: String, pcAudioSupported: Boolean)
         fun onClosed(failure: SessionFailure?, isError: Boolean)
         fun onMicStateChanged(active: Boolean)
         fun onLevelChanged(level: Float)
+        fun onSpeakerStatus(status: SpeakerStatus)
+        fun onPcAudio(frame: ByteArray)
     }
 
     private val running = AtomicBoolean(false)
@@ -61,6 +64,10 @@ class MicBridgeSession(
     @Volatile
     private var handshakeDone = false
 
+    /** Negotiated in HELLO_ACK.features; set before handshakeDone becomes true. */
+    @Volatile
+    private var pcAudioSupported = false
+
     /** Desired microphone state (user intent); guarded by micLock. */
     @Volatile
     private var micActive = false
@@ -68,7 +75,13 @@ class MicBridgeSession(
     /** State actually sent to the server (STATE 1/0); guarded by micLock. */
     private var stateOnWire = false
 
-    /** Queue of STATE commands; sending never happens on the UI thread. */
+    /** True when the server may consider PC sound enabled (we sent SPEAKER 1 or status enabled:true). */
+    private var speakerEngaged = false
+
+    /** Last SPEAKER intent requested by the UI; used so teardown sends SPEAKER 0 for pending requests too. */
+    private var speakerIntent = false
+
+    /** Queue of STATE/SPEAKER commands; sending never happens on the UI thread. */
     private val controlQueue = LinkedBlockingQueue<Runnable>()
     private var controlThread: Thread? = null
 
@@ -157,6 +170,36 @@ class MicBridgeSession(
         if (failed) failAsync(SessionFailure.SendStateFailed)
     }
 
+    /**
+     * Requests PC sound on/off (called from the UI thread, performs no network I/O).
+     * Only allowed when the server negotiated pcAudio in HELLO_ACK; SPEAKER uses the shared txSeq
+     * and is sent by the control thread so it is ordered with STATE/AUDIO and teardown/BYE.
+     */
+    fun requestSpeaker(enabled: Boolean) {
+        if (!pcAudioSupported || !handshakeDone || !running.get() || teardownStarted.get()) return
+        synchronized(micLock) {
+            if (!running.get() || teardownStarted.get() || !handshakeDone || !pcAudioSupported) return
+            speakerIntent = enabled
+        }
+        controlQueue.offer(Runnable { sendSpeakerOnWire(enabled) })
+    }
+
+    /** Runs on the control thread; shares micLock with STATE/AUDIO and teardown. */
+    private fun sendSpeakerOnWire(enabled: Boolean) {
+        var failed = false
+        synchronized(micLock) {
+            if (!running.get() || teardownStarted.get() || !handshakeDone || !pcAudioSupported) return
+            try {
+                sendWithNewSeq(Protocol.TYPE_SPEAKER, byteArrayOf(if (enabled) 1 else 0))
+                speakerEngaged = enabled
+                speakerIntent = enabled
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+        if (failed) failAsync(SessionFailure.SendSpeakerFailed)
+    }
+
     // ---------------------------------------------------------------- connection
 
     private fun connectLoop() {
@@ -201,6 +244,8 @@ class MicBridgeSession(
                     }
                     serverName = json.optString("name", "").trim().ifEmpty { host }
                     virtualMic = json.optString("virtualMic", "").trim()
+                    val ackText = String(payload, Charsets.UTF_8).trim()
+                    pcAudioSupported = Protocol.FEATURE_PC_AUDIO in Protocol.parseAckFeatures(ackText)
                 }
                 Protocol.TYPE_ERROR -> {
                     teardown(
@@ -255,7 +300,7 @@ class MicBridgeSession(
                 isDaemon = true
                 start()
             }
-            listener.onEstablished(serverName, virtualMic)
+            listener.onEstablished(serverName, virtualMic, pcAudioSupported)
         } catch (e: ProtocolException) {
             sendProtocolErrorSafe(e.kind.wire)
             teardown(
@@ -311,8 +356,38 @@ class MicBridgeSession(
                         teardown(sendBye = false, failure = SessionFailure.ServerClosed, isError = false)
                         return
                     }
+                    Protocol.TYPE_PC_AUDIO -> {
+                        // Receiving pcAudio frames without negotiated feature is a protocol error.
+                        if (!pcAudioSupported) {
+                            throw ProtocolException(
+                                ProtocolErrorKind.FEATURE_NOT_NEGOTIATED,
+                                header.type.toLong()
+                            )
+                        }
+                        Protocol.validatePcAudioPayload(payload)
+                        // The listener only enqueues the frame; PING/PONG in this thread is never blocked.
+                        try {
+                            listener.onPcAudio(payload)
+                        } catch (_: Exception) {
+                        }
+                    }
+                    Protocol.TYPE_SPEAKER_STATUS -> {
+                        if (!pcAudioSupported) {
+                            throw ProtocolException(
+                                ProtocolErrorKind.FEATURE_NOT_NEGOTIATED,
+                                header.type.toLong()
+                            )
+                        }
+                        Protocol.validateSpeakerStatusPayload(payload)
+                        val json = parseJson(payload)
+                            ?: throw ProtocolException(ProtocolErrorKind.BAD_SPEAKER_STATUS, payload.size.toLong())
+                        handleSpeakerStatus(json)
+                    }
+                    Protocol.TYPE_SPEAKER -> {
+                        // SPEAKER is Android -> Windows only; ignore if sent by the server.
+                    }
                     else -> {
-                        // HELLO_ACK/AUDIO/STATE/PONG from the server are not used in v1 - ignore.
+                        // HELLO_ACK/AUDIO/STATE/PONG from the server are not used - ignore.
                     }
                 }
             }
@@ -353,6 +428,18 @@ class MicBridgeSession(
     private fun sendPong(pingSeq: Long) {
         if (teardownStarted.get()) return
         sendWithSeq(Protocol.TYPE_PONG, pingSeq, EMPTY)
+    }
+
+    private fun handleSpeakerStatus(json: JSONObject) {
+        val errorRaw = json.optString("error", "").trim()
+        val messageRaw = json.optString("message", "")
+        val resolved = if (errorRaw.isNotEmpty()) ServerErrorResolver.resolve(errorRaw, messageRaw) else null
+        val enabled = resolved == null && json.optBoolean("enabled", false)
+        synchronized(micLock) {
+            speakerEngaged = enabled
+            if (!enabled) speakerIntent = false
+        }
+        listener.onSpeakerStatus(SpeakerStatus(enabled = enabled, error = resolved))
     }
 
     // ---------------------------------------------------------------- writing
@@ -581,6 +668,7 @@ class MicBridgeSession(
         running.set(false)
 
         var micWasActive = false
+        var speakerWasOn = false
         synchronized(micLock) {
             micWasActive = micActive || stateOnWire
             if (stateOnWire && handshakeDone) {
@@ -591,6 +679,16 @@ class MicBridgeSession(
             }
             stateOnWire = false
             micActive = false
+            // User disconnect order: STATE 0 (if active), SPEAKER 0 (if enabled or pending), BYE.
+            if (sendBye && handshakeDone && pcAudioSupported && (speakerEngaged || speakerIntent)) {
+                speakerWasOn = true
+                try {
+                    sendWithNewSeq(Protocol.TYPE_SPEAKER, byteArrayOf(0))
+                } catch (_: Exception) {
+                }
+            }
+            speakerEngaged = false
+            speakerIntent = false
         }
         if (sendBye && handshakeDone) {
             try {
@@ -617,6 +715,7 @@ class MicBridgeSession(
         controlQueue.offer(POISON)
 
         if (micWasActive) listener.onMicStateChanged(false)
+        if (speakerWasOn) listener.onSpeakerStatus(SpeakerStatus(enabled = false, error = null))
         listener.onLevelChanged(0f)
         listener.onClosed(failure, isError)
     }

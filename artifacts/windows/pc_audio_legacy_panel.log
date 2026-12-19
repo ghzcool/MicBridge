@@ -1,0 +1,3 @@
+10:01:35.195 HELLO_ACK ok=True legacy=True features=[]
+10:01:35.208 START hold=9 schedule=
+10:01:44.250 END pcAudioCount=0 pings=4 alive=True closedBye=True

@@ -8,6 +8,7 @@ import com.micbridge.app.protocol.ResolvedServerError
 import com.micbridge.app.protocol.ServerErrorCode
 import com.micbridge.app.protocol.ServerErrorFallback
 import com.micbridge.app.protocol.ValidationReason
+import com.micbridge.app.session.PcSpeakerError
 import com.micbridge.app.session.SessionFailure
 
 /**
@@ -50,6 +51,8 @@ object Localization {
         ServerErrorCode.PROTOCOL_ERROR -> R.string.error_server_protocol_error
         ServerErrorCode.TIMEOUT -> R.string.error_server_timeout
         ServerErrorCode.INTERNAL_ERROR -> R.string.error_server_internal_error
+        ServerErrorCode.UNSUPPORTED_FEATURE -> R.string.error_server_unsupported_feature
+        ServerErrorCode.PC_AUDIO_UNAVAILABLE -> R.string.error_pc_audio_unavailable
     }
 
     fun protocolErrorRes(kind: ProtocolErrorKind): Int = when (kind) {
@@ -61,6 +64,19 @@ object Localization {
         ProtocolErrorKind.TOO_LARGE_LENGTH -> R.string.error_protocol_too_large_length
         ProtocolErrorKind.LENGTH_MISMATCH -> R.string.error_protocol_length_mismatch
         ProtocolErrorKind.BAD_AUDIO_SIZE -> R.string.error_protocol_bad_audio_size
+        ProtocolErrorKind.BAD_SPEAKER_SIZE -> R.string.error_protocol_bad_speaker_size
+        ProtocolErrorKind.BAD_PC_AUDIO_SIZE -> R.string.error_protocol_bad_pc_audio_size
+        ProtocolErrorKind.BAD_SPEAKER_STATUS -> R.string.error_protocol_bad_speaker_status
+        ProtocolErrorKind.FEATURE_NOT_NEGOTIATED -> R.string.error_protocol_feature_not_negotiated
+    }
+
+    /** Localized message for a PC sound (speaker) failure. */
+    fun speakerErrorMessage(error: PcSpeakerError): UiMessage = when (error) {
+        is PcSpeakerError.KnownCode -> UiMessage.Res(serverErrorCodeRes(error.code))
+        is PcSpeakerError.ServerMessage -> UiMessage.Raw(error.text)
+        PcSpeakerError.Unknown -> UiMessage.Res(R.string.error_pc_audio_failed)
+        PcSpeakerError.Timeout -> UiMessage.Res(R.string.error_pc_audio_timeout)
+        PcSpeakerError.PlayerError -> UiMessage.Res(R.string.error_pc_audio_playback)
     }
 
     fun validationMessage(reason: ValidationReason): UiMessage =
@@ -109,9 +125,17 @@ object Localization {
                 ProtocolErrorKind.PAYLOAD_TOO_LARGE,
                 ProtocolErrorKind.TOO_LARGE_LENGTH -> UiMessage.Res(res, listOf(failure.value ?: 0L))
 
-                ProtocolErrorKind.BAD_AUDIO_SIZE -> UiMessage.Res(
+                ProtocolErrorKind.BAD_AUDIO_SIZE,
+                ProtocolErrorKind.BAD_PC_AUDIO_SIZE -> UiMessage.Res(
                     res,
                     listOf(failure.value ?: 0L, failure.secondValue ?: 0L)
+                )
+
+                ProtocolErrorKind.BAD_SPEAKER_SIZE,
+                ProtocolErrorKind.BAD_SPEAKER_STATUS,
+                ProtocolErrorKind.FEATURE_NOT_NEGOTIATED -> UiMessage.Res(
+                    res,
+                    listOf(failure.value ?: 0L)
                 )
             }
         }
@@ -144,6 +168,7 @@ object Localization {
         SessionFailure.ReadTimeout -> UiMessage.Res(R.string.error_read_timeout)
         SessionFailure.SendStateFailed -> UiMessage.Res(R.string.error_send_state)
         SessionFailure.SendAudioFailed -> UiMessage.Res(R.string.error_send_audio)
+        SessionFailure.SendSpeakerFailed -> UiMessage.Res(R.string.error_send_speaker)
         is SessionFailure.MicReadFailed -> {
             val code = failure.code
             if (code != null) UiMessage.Res(R.string.error_mic_read_code, listOf(code))

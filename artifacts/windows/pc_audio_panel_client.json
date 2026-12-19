@@ -1,0 +1,49 @@
+{
+  "label": "panel",
+  "timestamp": "2026-12-19 10:01:20",
+  "statuses": [
+    {
+      "tick": 5.0503299,
+      "enabled": true,
+      "error": null,
+      "pcAudioCount": 0,
+      "seq": 2
+    },
+    {
+      "tick": 6.8948226,
+      "enabled": false,
+      "error": null,
+      "pcAudioCount": 91,
+      "seq": 95
+    },
+    {
+      "tick": 12.2099114,
+      "enabled": true,
+      "error": null,
+      "pcAudioCount": 91,
+      "seq": 99
+    },
+    {
+      "tick": 19.07982,
+      "enabled": false,
+      "error": null,
+      "pcAudioCount": 434,
+      "seq": 446
+    }
+  ],
+  "sends": [
+    {
+      "tick": 12.0048913,
+      "value": true
+    },
+    {
+      "tick": 19.0002169,
+      "value": false
+    }
+  ],
+  "pcAudioTotal": 434,
+  "pingCount": 11,
+  "lastPcAudioTick": 19.0500629,
+  "aliveAtEnd": true,
+  "closedAfterBye": true
+}

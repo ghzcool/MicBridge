@@ -1,0 +1,37 @@
+{
+  "timestamp": "2026-12-19 10:00:50",
+  "mode": "pcAudioError",
+  "allPassed": true,
+  "checks": [
+    {
+      "Name": "error_mode_hello_ack",
+      "Passed": true,
+      "Details": "json={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"1.1.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"Steam Streaming Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960,\"features\":[\"pcAudio\"]}"
+    },
+    {
+      "Name": "pc_audio_unavailable_status",
+      "Passed": true,
+      "Details": "json={\"enabled\":false,\"error\":\"pc_audio_unavailable\",\"message\":\"Не удалось запустить захват звука компьютера. Проверьте устройство воспроизведения Windows и повторите попытку.\"}, PC_AUDIO до STATUS=False, size=262"
+    },
+    {
+      "Name": "no_pc_audio_on_error",
+      "Passed": true,
+      "Details": "кадров PC_AUDIO после ошибки=0"
+    },
+    {
+      "Name": "pc_audio_unavailable_retry",
+      "Passed": true,
+      "Details": "json={\"enabled\":false,\"error\":\"pc_audio_unavailable\",\"message\":\"Не удалось запустить захват звука компьютера. Проверьте устройство воспроизведения Windows и повторите попытку.\"}"
+    },
+    {
+      "Name": "speaker_off_after_error",
+      "Passed": true,
+      "Details": "json={\"enabled\":false}"
+    },
+    {
+      "Name": "session_closed_by_bye",
+      "Passed": true,
+      "Details": "closed=True"
+    }
+  ]
+}

@@ -32,6 +32,9 @@ public sealed class TrayApplicationContext : ApplicationContext
     private string? _phaseError;
     private ClientInfo? _client;
     private bool _micActive;
+    private bool _pcAudioNegotiated;
+    private bool _pcAudioRunning;
+    private string? _pcAudioError;
     private bool _backendOk;
     private string? _backendName;
     private string? _backendCaptureName;
@@ -51,12 +54,14 @@ public sealed class TrayApplicationContext : ApplicationContext
         _server.ClientChanged += OnClientChanged;
         _server.MicActiveChanged += OnMicActiveChanged;
         _server.LevelChanged += OnLevelChanged;
+        _server.PcAudioChanged += OnPcAudioChanged;
 
         _panel = new PopupPanel();
         _ = _panel.Handle; // создаём handle заранее, чтобы BeginInvoke работал с самого начала
         _panel.SetAddresses(_candidates, _selectedIp);
         _panel.SetConnection(_selectedIp, _port);
         _panel.ServerToggleChanged += OnServerToggleChanged;
+        _panel.PcAudioToggleChanged += OnPcAudioToggleChanged;
         _panel.ConnectionApplyRequested += OnConnectionApplyRequested;
         _panel.CopyRequested += OnCopyRequested;
         _panel.ExitRequested += OnExitRequested;
@@ -149,6 +154,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         _panel.SetServerState(_serverEnabled, _phase, _phaseError);
         _panel.SetBackend(_backendOk, _backendName, _backendCaptureName, _backendError);
         _panel.SetClient(_client);
+        _panel.SetPcAudio(_client != null && _pcAudioNegotiated, _client != null && _pcAudioRunning, _client != null ? _pcAudioError : null);
 
         if (_status != status || _trayIcon == null)
         {
@@ -188,6 +194,9 @@ public sealed class TrayApplicationContext : ApplicationContext
             if (info == null)
             {
                 _micActive = false;
+                _pcAudioNegotiated = false;
+                _pcAudioRunning = false;
+                _pcAudioError = null;
                 _panel.SetMicActive(false);
                 _panel.SetLevel(0f);
             }
@@ -216,6 +225,40 @@ public sealed class TrayApplicationContext : ApplicationContext
                 return;
             _panel.SetLevel(_client != null && _micActive ? level : 0f);
         });
+    }
+
+    private void OnPcAudioChanged(PcAudioState state)
+    {
+        PostToUi(() =>
+        {
+            if (_exiting)
+                return;
+            bool hasClient = _client != null;
+            _pcAudioNegotiated = hasClient && state.Negotiated;
+            _pcAudioRunning = hasClient && state.Running;
+            _pcAudioError = hasClient ? state.Error : null;
+            UpdateVisualState();
+        });
+    }
+
+    private void OnPcAudioToggleChanged(bool enabled)
+    {
+        if (_exiting)
+            return;
+        AppLog.Info(enabled ? "Панель: запрос включить звук на телефон" : "Панель: запрос выключить звук на телефон");
+        _ = SetPcAudioFromPanelAsync(enabled);
+    }
+
+    private async Task SetPcAudioFromPanelAsync(bool enabled)
+    {
+        try
+        {
+            await _server.RequestPcAudioAsync(enabled);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"Не удалось переключить звук на телефон из панели: {ex.Message}");
+        }
     }
 
     // ------------------------------------------------------------------ Управление сервером

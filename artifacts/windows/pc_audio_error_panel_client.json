@@ -1,0 +1,24 @@
+{
+  "label": "error",
+  "timestamp": "2026-12-19 10:02:04",
+  "statuses": [
+    {
+      "tick": 1.7098074,
+      "enabled": false,
+      "error": "pc_audio_unavailable",
+      "pcAudioCount": 0,
+      "seq": 0
+    }
+  ],
+  "sends": [
+    {
+      "tick": 1.5012318,
+      "value": true
+    }
+  ],
+  "pcAudioTotal": 0,
+  "pingCount": 4,
+  "lastPcAudioTick": 0,
+  "aliveAtEnd": true,
+  "closedAfterBye": true
+}

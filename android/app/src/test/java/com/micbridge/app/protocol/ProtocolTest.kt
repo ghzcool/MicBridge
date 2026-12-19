@@ -70,7 +70,8 @@ class ProtocolTest {
 
     @Test
     fun allFrameTypesRoundTrip() {
-        for (type in 1..8) {
+        assertEquals(11, Protocol.MAX_TYPE)
+        for (type in 1..11) {
             val payload = byteArrayOf(type.toByte(), 7, 9)
             val bytes = Protocol.encodeFrame(type, type.toLong() * 1000L, payload)
             val frame = Protocol.decodeFrame(bytes)
@@ -137,9 +138,9 @@ class ProtocolTest {
         val type0 = expectProtocolException { Protocol.encodeFrame(0, 0L) }
         assertEquals(ProtocolErrorKind.UNKNOWN_TYPE, type0.kind)
         assertEquals(0L, type0.value)
-        val type9 = expectProtocolException { Protocol.encodeFrame(9, 0L) }
-        assertEquals(ProtocolErrorKind.UNKNOWN_TYPE, type9.kind)
-        assertEquals(9L, type9.value)
+        val type12 = expectProtocolException { Protocol.encodeFrame(12, 0L) }
+        assertEquals(ProtocolErrorKind.UNKNOWN_TYPE, type12.kind)
+        assertEquals(12L, type12.value)
     }
 
     @Test
@@ -161,10 +162,10 @@ class ProtocolTest {
     @Test
     fun parseHeaderRejectsUnknownType() {
         val bytes = Protocol.encodeFrame(Protocol.TYPE_PING, 0L)
-        bytes[3] = 9
+        bytes[3] = 12
         val error = expectProtocolException { Protocol.parseHeader(bytes) }
         assertEquals(ProtocolErrorKind.UNKNOWN_TYPE, error.kind)
-        assertEquals(9L, error.value)
+        assertEquals(12L, error.value)
     }
 
     @Test
@@ -201,12 +202,122 @@ class ProtocolTest {
     fun helloJsonContainsRequiredFields() {
         val json = Protocol.buildHelloJson("Pixel 8")
         assertTrue(json.contains("\"app\":\"MicBridge\""))
-        assertTrue(json.contains("\"version\":\"1.0.0\""))
+        assertTrue(json.contains("\"version\":\"1.1.0\""))
         assertTrue(json.contains("\"device\":\"Pixel 8\""))
         assertTrue(json.contains("\"sampleRate\":48000"))
         assertTrue(json.contains("\"channels\":1"))
         assertTrue(json.contains("\"bits\":16"))
         assertTrue(json.contains("\"frameSamples\":960"))
+        assertTrue(json.contains("\"features\":[\"pcAudio\"]"))
+    }
+
+    @Test
+    fun appVersionIs110() {
+        assertEquals("1.1.0", Protocol.APP_VERSION)
+        assertEquals("pcAudio", Protocol.FEATURE_PC_AUDIO)
+    }
+
+    @Test
+    fun speakerFrameIsSingleByte() {
+        val onBytes = Protocol.encodeSpeakerFrame(7L, true)
+        assertEquals(12 + 1, onBytes.size)
+        val on = Protocol.decodeFrame(onBytes)
+        assertEquals(Protocol.TYPE_SPEAKER, on.type)
+        assertEquals(9, on.type)
+        assertEquals(7L, on.seq)
+        assertArrayEquals(byteArrayOf(1), on.payload)
+        assertTrue(Protocol.validateSpeakerPayload(on.payload))
+
+        val off = Protocol.decodeFrame(Protocol.encodeSpeakerFrame(8L, false))
+        assertEquals(Protocol.TYPE_SPEAKER, off.type)
+        assertArrayEquals(byteArrayOf(0), off.payload)
+        assertEquals(false, Protocol.validateSpeakerPayload(off.payload))
+    }
+
+    @Test
+    fun invalidSpeakerPayloadIsRejected() {
+        val empty = expectProtocolException { Protocol.validateSpeakerPayload(ByteArray(0)) }
+        assertEquals(ProtocolErrorKind.BAD_SPEAKER_SIZE, empty.kind)
+        val two = expectProtocolException { Protocol.validateSpeakerPayload(byteArrayOf(1, 0)) }
+        assertEquals(ProtocolErrorKind.BAD_SPEAKER_SIZE, two.kind)
+        assertEquals(2L, two.value)
+        val badValue = expectProtocolException { Protocol.validateSpeakerPayload(byteArrayOf(2)) }
+        assertEquals(ProtocolErrorKind.BAD_SPEAKER_SIZE, badValue.kind)
+        assertEquals(2L, badValue.value)
+    }
+
+    @Test
+    fun pcAudioRequiresExactly1920Bytes() {
+        val pcm = ByteArray(1920) { (it % 100).toByte() }
+        Protocol.validatePcAudioPayload(pcm)
+        val bytes = Protocol.encodeFrame(Protocol.TYPE_PC_AUDIO, 5L, pcm)
+        val frame = Protocol.decodeFrame(bytes)
+        assertEquals(Protocol.TYPE_PC_AUDIO, frame.type)
+        assertEquals(10, frame.type)
+        assertEquals(5L, frame.seq)
+        assertEquals(1920, frame.payload.size)
+        Protocol.validatePcAudioPayload(frame.payload)
+
+        val small = expectProtocolException { Protocol.validatePcAudioPayload(ByteArray(1919)) }
+        assertEquals(ProtocolErrorKind.BAD_PC_AUDIO_SIZE, small.kind)
+        assertEquals(1920L, small.value)
+        assertEquals(1919L, small.secondValue)
+        val big = expectProtocolException { Protocol.validatePcAudioPayload(ByteArray(1921)) }
+        assertEquals(ProtocolErrorKind.BAD_PC_AUDIO_SIZE, big.kind)
+        assertEquals(1921L, big.secondValue)
+    }
+
+    @Test
+    fun speakerStatusPayloadLimitIs1024Bytes() {
+        Protocol.validateSpeakerStatusPayload(ByteArray(1) { '{'.code.toByte() })
+        Protocol.validateSpeakerStatusPayload(ByteArray(1024) { ' '.code.toByte() })
+        val empty = expectProtocolException { Protocol.validateSpeakerStatusPayload(ByteArray(0)) }
+        assertEquals(ProtocolErrorKind.BAD_SPEAKER_STATUS, empty.kind)
+        assertEquals(0L, empty.value)
+        val tooBig = expectProtocolException { Protocol.validateSpeakerStatusPayload(ByteArray(1025)) }
+        assertEquals(ProtocolErrorKind.BAD_SPEAKER_STATUS, tooBig.kind)
+        assertEquals(1025L, tooBig.value)
+    }
+
+    @Test
+    fun ackFeaturesAreParsedLeniently() {
+        assertEquals(listOf("pcAudio"), Protocol.parseAckFeatures("{\"ok\":true,\"features\":[\"pcAudio\"]}"))
+        assertTrue(Protocol.supportsPcAudio("{\"ok\":true,\"features\":[\"pcAudio\"]}"))
+        assertEquals(listOf("pcAudio", "other"), Protocol.parseAckFeatures("{\"features\": [ \"pcAudio\" , \"other\" ] }"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"ok\":true,\"features\":[]}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"ok\":true}"))
+        assertTrue(!Protocol.supportsPcAudio("{\"ok\":true}"))
+
+        // Invalid types / malformed values must yield an empty list without throwing.
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":\"pcAudio\"}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":1}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":true}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":null}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":{}}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":[\"pcAudio\",1]}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":[true]}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":[{}]}"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("{\"features\":[\"pcAudio\""))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures("not json"))
+        assertEquals(emptyList<String>(), Protocol.parseAckFeatures(""))
+    }
+
+    @Test
+    fun ackFeaturesOnlyReadsTopLevelField() {
+        // Nested "features" inside another object must not be treated as the top-level field.
+        assertEquals(
+            emptyList<String>(),
+            Protocol.parseAckFeatures("{\"nested\":{\"features\":[\"pcAudio\"]},\"ok\":true}")
+        )
+        assertEquals(
+            listOf("pcAudio"),
+            Protocol.parseAckFeatures("{\"nested\":{\"a\":[1,2]},\"features\":[\"pcAudio\"],\"ok\":true}")
+        )
+        // Escaped strings and whitespace before the key.
+        assertEquals(
+            listOf("pcAudio", "a\"b"),
+            Protocol.parseAckFeatures(" { \"note\" : \"x}y]\" , \"features\" : [ \"pcAudio\" , \"a\\\"b\" ] } ")
+        )
     }
 
     @Test
