@@ -127,4 +127,23 @@
     <string name="notification_channel_name">Session active</string>
     <string name="notification_connecting">Connexion…</string>
     <string name="notification_connected">Connecté : %1$s</string>
+    <string name="update_check">Rechercher des mises à jour</string>
+    <string name="update_checking">Recherche de mises à jour…</string>
+    <string name="update_up_to_date">La dernière version est installée</string>
+    <string name="update_available_title">Mise à jour v%1$s disponible</string>
+    <string name="update_download_install">Télécharger et installer</string>
+    <string name="update_downloading">Téléchargement… %1$d%%</string>
+    <string name="update_cancel">Annuler</string>
+    <string name="update_ready_install">Mise à jour v%1$s téléchargée</string>
+    <string name="update_install">Installer</string>
+    <string name="update_installing">Ouverture de l\'installateur…</string>
+    <string name="update_error_network">Impossible de vérifier les mises à jour : erreur réseau</string>
+    <string name="update_error_invalid_response">Réponse du serveur invalide</string>
+    <string name="update_error_no_apk">La version ne contient aucun fichier APK</string>
+    <string name="update_error_no_checksum">Impossible de vérifier la somme de contrôle</string>
+    <string name="update_error_checksum_mismatch">Somme de contrôle incorrecte ; fichier supprimé</string>
+    <string name="update_error_download">Impossible de télécharger la mise à jour</string>
+    <string name="update_error_install_permission">Autorisez l\'installation depuis des sources inconnues dans les paramètres, puis revenez à l\'application</string>
+    <string name="update_error_no_installer">Aucun installateur trouvé sur cet appareil</string>
+    <string name="update_error_unknown">Erreur de mise à jour</string>
 </resources>

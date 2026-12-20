@@ -102,6 +102,23 @@ internal static partial class Strings
         [L.QrErrVersion] = "サポートされていない QR コードバージョンです",
         [L.QrErrNoIp] = "QR コードに IP アドレスが含まれていません",
 
+        [L.UpdateTitle] = "アップデート",
+        [L.UpdateCheck] = "更新を確認",
+        [L.UpdateChecking] = "確認中…",
+        [L.UpdateUpToDate] = "最新バージョンがインストールされています",
+        [L.UpdateAvailable] = "アップデート v{0} が利用可能",
+        [L.UpdateInstall] = "インストール",
+        [L.UpdateDownloading] = "ダウンロード中… {0}%",
+        [L.UpdateRestarting] = "アップデートのため再起動中…",
+        [L.UpdateIdle] = "現在のバージョン v{0}",
+        [L.UpdateOpenRelease] = "リリースを開く",
+        [L.UpdateErrorCheck] = "アップデートを確認できませんでした",
+        [L.UpdateErrorMissingAsset] = "リリースに MicBridge.exe がありません",
+        [L.UpdateErrorChecksum] = "アップデートのチェックサムを検証できませんでした",
+        [L.UpdateErrorDownload] = "アップデートをダウンロードできませんでした",
+        [L.UpdateErrorNotWritable] = "プログラムのフォルダーに書き込めません。リリースページから手動でダウンロードしてください。",
+        [L.UpdateErrorInstall] = "アップデートインストーラーを起動できませんでした",
+
         [L.HelpText] =
             "MicBridge — Windows 向けワイヤレスマイク（Android スマートフォンの音声を受信します）。\n" +
             "\n" +

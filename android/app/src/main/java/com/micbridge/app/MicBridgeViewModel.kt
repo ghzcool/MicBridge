@@ -2,6 +2,7 @@ package com.micbridge.app
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.micbridge.app.update.UpdateState
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -15,6 +16,13 @@ class MicBridgeViewModel(application: Application) : AndroidViewModel(applicatio
 
     val state: StateFlow<UiState> = controller.state
     val level: StateFlow<Float> = controller.level
+    val updateState: StateFlow<UpdateState> = controller.updateState
+
+    fun onConnectScreenShown() = controller.onConnectScreenShown()
+    fun onConnectScreenResumed() = controller.onConnectScreenResumed()
+    fun checkForUpdates() = controller.checkForUpdates()
+    fun downloadAndInstallUpdate() = controller.downloadAndInstallUpdate()
+    fun cancelUpdateDownload() = controller.cancelUpdateDownload()
 
     fun onIpChange(value: String) = controller.onIpChange(value)
     fun onPortChange(value: String) = controller.onPortChange(value)

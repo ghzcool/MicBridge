@@ -1,0 +1,18 @@
+2026-12-20 10:44:13.484 [INFO] --- Запуск MicBridge 1.3.0 (аргументы: нет) ---
+2026-12-20 10:44:13.720 [INFO] Найдено адресов для подключения: 1 (192.168.1.35)
+2026-12-20 10:44:13.720 [INFO] IP для QR: 192.168.1.35, порт: 47806
+2026-12-20 10:44:14.128 [INFO] Подготовлено устройство (capture) «Microphone Array (Unitra Virtual Audio Cable)»: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=1,000
+2026-12-20 10:44:14.146 [INFO] Подготовлено устройство (render) «Speakers (Unitra Virtual Audio Cable)»: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=1,000
+2026-12-20 10:44:14.186 [INFO] Выбран встроенный виртуальный микрофон MicBridge (драйвер UnitraMic: Unitra Virtual Audio Cable)
+2026-12-20 10:44:14.187 [INFO] Аудиобэкенд запущен: MicBridge Virtual Microphone | вывод: «Speakers (Unitra Virtual Audio Cable)» | захват: «Microphone Array (Unitra Virtual Audio Cable)»
+2026-12-20 10:44:14.197 [INFO] Сервер слушает 0.0.0.0:47806 (IPv4)
+2026-12-20 10:44:14.401 [INFO] Клиент подключён: «NoFeedback-Harness» (127.0.0.1:52754), приложение MicBridgeHarness 1.3.0, pcAudio согласован
+2026-12-20 10:44:14.413 [INFO] SPEAKER 1 от клиента «NoFeedback-Harness»
+2026-12-20 10:44:14.583 [INFO] Обновления: установлена последняя версия (v1.3.0)
+2026-12-20 10:44:14.753 [INFO] Захват звука ПК: устройство «Mi TV (NVIDIA High Definition Audio)», формат 48000 Гц / 2 канал(ов) / 32 бит (IeeeFloat)
+2026-12-20 10:44:14.781 [INFO] Звук на телефон включён (клиент «NoFeedback-Harness», телефон)
+2026-12-20 10:44:15.119 [INFO] Микрофон телефона включён (клиент «NoFeedback-Harness»)
+2026-12-20 10:44:17.620 [INFO] Микрофон телефона выключен (клиент «NoFeedback-Harness»)
+2026-12-20 10:44:18.440 [INFO] SPEAKER 0 от клиента «NoFeedback-Harness»
+2026-12-20 10:44:18.481 [INFO] Звук на телефон выключен (клиент «NoFeedback-Harness», телефон)
+2026-12-20 10:44:18.484 [INFO] Клиент отключён: «NoFeedback-Harness» (127.0.0.1:52754) — клиент отправил BYE

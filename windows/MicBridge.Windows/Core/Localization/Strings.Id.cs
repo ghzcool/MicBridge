@@ -102,6 +102,23 @@ internal static partial class Strings
         [L.QrErrVersion] = "Versi kode QR tidak didukung",
         [L.QrErrNoIp] = "Kode QR tidak berisi alamat IP",
 
+        [L.UpdateTitle] = "Pembaruan",
+        [L.UpdateCheck] = "Periksa pembaruan",
+        [L.UpdateChecking] = "Memeriksa…",
+        [L.UpdateUpToDate] = "Versi terbaru sudah terpasang",
+        [L.UpdateAvailable] = "Pembaruan v{0} tersedia",
+        [L.UpdateInstall] = "Pasang",
+        [L.UpdateDownloading] = "Mengunduh… {0}%",
+        [L.UpdateRestarting] = "Memulai ulang untuk pembaruan…",
+        [L.UpdateIdle] = "Versi saat ini v{0}",
+        [L.UpdateOpenRelease] = "Buka rilis",
+        [L.UpdateErrorCheck] = "Tidak dapat memeriksa pembaruan",
+        [L.UpdateErrorMissingAsset] = "Rilis tidak berisi MicBridge.exe",
+        [L.UpdateErrorChecksum] = "Tidak dapat memverifikasi checksum pembaruan",
+        [L.UpdateErrorDownload] = "Tidak dapat mengunduh pembaruan",
+        [L.UpdateErrorNotWritable] = "Folder program tidak dapat ditulis. Unduh rilis secara manual dari halaman rilis.",
+        [L.UpdateErrorInstall] = "Tidak dapat menjalankan pemasang pembaruan",
+
         [L.HelpText] =
             "MicBridge — mikrofon nirkabel untuk Windows (menerima suara dari ponsel Android).\n" +
             "\n" +

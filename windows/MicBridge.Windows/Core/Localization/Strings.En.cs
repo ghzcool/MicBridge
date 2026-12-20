@@ -113,6 +113,24 @@ internal static partial class Strings
         [L.QrErrNoIp] = "QR code does not contain an IP address",
 
         // Command line help
+        // Updates
+        [L.UpdateTitle] = "Updates",
+        [L.UpdateCheck] = "Check for updates",
+        [L.UpdateChecking] = "Checking…",
+        [L.UpdateUpToDate] = "You have the latest version",
+        [L.UpdateAvailable] = "Update v{0} is available",
+        [L.UpdateInstall] = "Install",
+        [L.UpdateDownloading] = "Downloading… {0}%",
+        [L.UpdateRestarting] = "Restarting for update…",
+        [L.UpdateIdle] = "Current version v{0}",
+        [L.UpdateOpenRelease] = "Open release",
+        [L.UpdateErrorCheck] = "Could not check for updates",
+        [L.UpdateErrorMissingAsset] = "The release does not contain MicBridge.exe",
+        [L.UpdateErrorChecksum] = "Could not verify the update checksum",
+        [L.UpdateErrorDownload] = "Could not download the update",
+        [L.UpdateErrorNotWritable] = "The program folder is not writable. Download the release manually from the release page.",
+        [L.UpdateErrorInstall] = "Could not start the update installer",
+
         [L.HelpText] =
             "MicBridge — wireless microphone for Windows (receives sound from an Android phone).\n" +
             "\n" +

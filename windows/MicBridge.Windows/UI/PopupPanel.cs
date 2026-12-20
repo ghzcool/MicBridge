@@ -5,6 +5,7 @@ using MicBridge.Core;
 using MicBridge.Core.Audio;
 using MicBridge.Core.Localization;
 using MicBridge.Core.Server;
+using MicBridge.Core.Updates;
 
 namespace MicBridge.UI;
 
@@ -39,6 +40,7 @@ public sealed class PopupPanel : Form
     public event Action<string, int>? ConnectionApplyRequested;
     public event Action<string>? CopyRequested;
     public event Action? ExitRequested;
+    public event Action? UpdateActionRequested;
     public event Action? PanelShown;
     public event Action? PanelHidden;
 
@@ -56,6 +58,7 @@ public sealed class PopupPanel : Form
     private readonly IpSelector _ipSelector;
     private readonly TextBox _portBox;
     private readonly PillButton _copyButton;
+    private readonly PillButton _updateButton;
     private readonly PillButton _exitButton;
     private readonly System.Windows.Forms.Timer _copyTimer;
 
@@ -78,6 +81,7 @@ public sealed class PopupPanel : Form
     private int _port = AppInfo.DefaultPort;
     private string? _portError;
     private string _ipPortText = string.Empty;
+    private UpdateUiState _updateState = UpdateStateMachine.Initial();
     private Bitmap? _qrBitmap;
     private bool _updatingUi;
     private bool _copyFeedbackShowing;
@@ -151,6 +155,15 @@ public sealed class PopupPanel : Form
                 CopyRequested?.Invoke(_ipPortText);
         };
 
+        _updateButton = new PillButton
+        {
+            Text = Loc.T(L.UpdateCheck),
+            SurfaceColor = Theme.ButtonBackground,
+            Font = new Font("Segoe UI", 8f, FontStyle.Regular, GraphicsUnit.Point),
+            AccessibleName = Loc.T(L.UpdateCheck),
+        };
+        _updateButton.Click += (_, _) => UpdateActionRequested?.Invoke();
+
         _exitButton = new PillButton
         {
             Text = Loc.T(L.ButtonExit),
@@ -173,6 +186,7 @@ public sealed class PopupPanel : Form
         Controls.Add(_ipSelector);
         Controls.Add(_portBox);
         Controls.Add(_copyButton);
+        Controls.Add(_updateButton);
         Controls.Add(_exitButton);
 
         _copyTimer = new System.Windows.Forms.Timer { Interval = 1600 };
@@ -247,6 +261,29 @@ public sealed class PopupPanel : Form
 
     public bool PcAudioToggleChecked => _speakerToggle.Checked;
     public bool PcAudioToggleEnabled => _speakerToggle.AllowToggle;
+    public UpdateUiState UpdateState => _updateState;
+
+    /// <summary>Состояние блока «Обновления» (статус + действие).</summary>
+    public void SetUpdateState(UpdateUiState state)
+    {
+        if (_updateState == state)
+            return;
+        bool structural = _updateState.Phase != state.Phase ||
+                          _updateState.Version != state.Version ||
+                          _updateState.Progress != state.Progress ||
+                          _updateState.ErrorKind != state.ErrorKind ||
+                          _updateState.ReleaseUrl != state.ReleaseUrl;
+        _updateState = state;
+        string action = UpdateActionText();
+        _updateButton.Text = action;
+        _updateButton.AccessibleName = action;
+        _updateButton.Visible = action.Length > 0;
+        _updateButton.Enabled = action.Length > 0;
+        if (structural)
+            Relayout();
+        else
+            Invalidate();
+    }
 
     public void SetMicActive(bool active)
     {
@@ -596,6 +633,57 @@ public sealed class PopupPanel : Form
         }
     }
 
+    private string UpdateStatusText()
+    {
+        return _updateState.Phase switch
+        {
+            UpdateUiPhase.Checking => Loc.T(L.UpdateChecking),
+            UpdateUiPhase.UpToDate => Loc.T(L.UpdateUpToDate),
+            UpdateUiPhase.Available => Loc.T(L.UpdateAvailable, _updateState.Version ?? "?"),
+            UpdateUiPhase.Downloading => Loc.T(L.UpdateDownloading, Math.Clamp(_updateState.Progress, 0, 100)),
+            UpdateUiPhase.Restarting => Loc.T(L.UpdateRestarting),
+            UpdateUiPhase.Error => Loc.T(UpdatePresentation.ErrorKey(_updateState.ErrorKind)),
+            _ => Loc.T(L.UpdateIdle, AppInfo.Version),
+        };
+    }
+
+    private Color UpdateStatusColor()
+    {
+        return _updateState.Phase switch
+        {
+            UpdateUiPhase.Available => Theme.Accent,
+            UpdateUiPhase.Downloading or UpdateUiPhase.Restarting or UpdateUiPhase.Checking => Theme.Warning,
+            UpdateUiPhase.Error => Theme.Danger,
+            UpdateUiPhase.UpToDate => Theme.Success,
+            _ => Theme.TextSecondary,
+        };
+    }
+
+    private string UpdateActionText()
+    {
+        if (_updateState.Phase == UpdateUiPhase.Available)
+            return Loc.T(L.UpdateInstall);
+        if (UpdatePresentation.OffersReleasePage(_updateState))
+            return Loc.T(L.UpdateOpenRelease);
+        return _updateState.Phase switch
+        {
+            UpdateUiPhase.Checking or UpdateUiPhase.Downloading or UpdateUiPhase.Restarting => string.Empty,
+            _ => Loc.T(L.UpdateCheck),
+        };
+    }
+
+    private void LayoutUpdateButton(PanelLayout layout)
+    {
+        _updateButton.Bounds = layout.UpdateButtonRect;
+        string action = UpdateActionText();
+        if (_updateButton.Text != action)
+            _updateButton.Text = action;
+        if (_updateButton.AccessibleName != action)
+            _updateButton.AccessibleName = action;
+        _updateButton.Visible = action.Length > 0;
+        _updateButton.Enabled = action.Length > 0;
+    }
+
     // ------------------------------------------------------------------ Компоновка
 
     private float S => DeviceDpi / 96f;
@@ -630,6 +718,7 @@ public sealed class PopupPanel : Form
         _ipSelector.Bounds = Rectangle.Round(l.IpHolder);
         _portBox.Bounds = l.PortBox;
         _copyButton.Bounds = Rectangle.Round(l.CopyButton);
+        LayoutUpdateButton(l);
         _exitButton.Bounds = Rectangle.Round(l.ExitButton);
 
         if (wasVisible)
@@ -757,10 +846,22 @@ public sealed class PopupPanel : Form
         int card2H = _portError != null ? Sx(127) + portErrH + Sx(8) : Sx(135);
         l.Card2 = new RectangleF(margin, card2Top, contentW, card2H);
 
+        // ---- Обновления ----
+        int updateTop = card2Top + card2H + Sx(10);
+        l.UpdateTitleRect = new RectangleF(innerX, updateTop + Rx(12), Rx(180), Rx(22));
+        l.UpdateButtonRect = new Rectangle(innerRight - Sx(132), updateTop + Sx(10), Sx(132), Sx(28));
+        string updateText = UpdateStatusText();
+        int updateTextH = MeasureWrappedHeight(updateText, _smallFont, innerW - Sx(14));
+        float updateLineH = MeasureWrappedHeight("Ag", _smallFont, 200);
+        l.UpdateStatusRect = new RectangleF(innerX + Rx(14), updateTop + Rx(38), innerW - Rx(14), updateTextH);
+        l.UpdateDotCenter = new PointF(innerX + Rx(4), updateTop + Rx(38) + updateLineH / 2f);
+        int updateCardH = Sx(38) + updateTextH + Sx(10);
+        l.UpdateCard = new RectangleF(margin, updateTop, contentW, updateCardH);
+
         // ---- QR ----
         int qrSize = Sx(228);
         int qrX = (width - qrSize) / 2;
-        int qrTop = card2Top + card2H + Sx(10);
+        int qrTop = updateTop + updateCardH + Sx(10);
         l.QrCard = new RectangleF(qrX, qrTop, qrSize, qrSize);
         int qrInset = Sx(14);
         l.QrImage = new RectangleF(qrX + qrInset, qrTop + qrInset, qrSize - qrInset * 2, qrSize - qrInset * 2);
@@ -914,6 +1015,14 @@ public sealed class PopupPanel : Form
             TextRenderer.DrawText(g, _portError, _smallFont, Rectangle.Round(l.PortErrorRect), Theme.Danger, WrapFlags);
         }
 
+        // ---- Обновления ----
+        PaintCard(g, l.UpdateCard, Rx(14));
+        TextRenderer.DrawText(g, Loc.T(L.UpdateTitle), _sectionFont, Rectangle.Round(l.UpdateTitleRect), Theme.TextPrimary, LeftCenter);
+        Color updateColor = UpdateStatusColor();
+        using (var updateDot = new SolidBrush(updateColor))
+            g.FillEllipse(updateDot, l.UpdateDotCenter.X - Rx(3.5f), l.UpdateDotCenter.Y - Rx(3.5f), Rx(7), Rx(7));
+        TextRenderer.DrawText(g, UpdateStatusText(), _smallFont, Rectangle.Round(l.UpdateStatusRect), updateColor, WrapFlags);
+
         // ---- QR ----
         var qrCard = l.QrCard;
         using (var qrPath = Draw.RoundedRect(qrCard, Rx(18)))
@@ -981,6 +1090,8 @@ public sealed class PopupPanel : Form
                 _ipSelector.Font.Dispose();
             if (_copyButton.Font != null)
                 _copyButton.Font.Dispose();
+            if (_updateButton.Font != null)
+                _updateButton.Font.Dispose();
             if (_exitButton.Font != null)
                 _exitButton.Font.Dispose();
         }
@@ -1027,6 +1138,11 @@ public sealed class PopupPanel : Form
         public RectangleF AddressRect;
         public RectangleF CopyButton;
         public RectangleF PortErrorRect;
+        public RectangleF UpdateCard;
+        public RectangleF UpdateTitleRect;
+        public Rectangle UpdateButtonRect;
+        public PointF UpdateDotCenter;
+        public RectangleF UpdateStatusRect;
         public RectangleF QrCard;
         public RectangleF QrImage;
         public RectangleF QrCaption;

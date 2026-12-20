@@ -82,6 +82,10 @@ public sealed class PcAudioCapture : IDisposable
     /// <summary>Открывает выбранное устройство и запускает WASAPI loopback. При ошибке бросает PcAudioUnavailableException.</summary>
     public static PcAudioCapture Open()
     {
+        // Защита от цифрового эха: если после установки драйвера Windows выбрала виртуальный микрофон
+        // устройством воспроизведения по умолчанию, возвращаем физический вывод (до 3 ролей).
+        DefaultPlaybackGuard.EnsurePhysicalDefault("включение звука на телефон");
+
         MMDeviceEnumerator? enumerator = null;
         MMDevice? device = null;
         WasapiLoopbackCapture? capture = null;
@@ -109,59 +113,145 @@ public sealed class PcAudioCapture : IDisposable
     private static (MMDeviceEnumerator Enumerator, MMDevice Device, string Name) SelectDevice()
     {
         MMDeviceEnumerator? enumerator = null;
+        MMDevice? defaultDevice = null;
         MMDevice? selected = null;
+        var enumerated = new List<(MMDevice Device, AudioEndpointInfo Info)>();
         try
         {
             enumerator = new MMDeviceEnumerator();
-            string? wanted = Environment.GetEnvironmentVariable(DeviceEnvVarName)?.Trim();
-            if (!string.IsNullOrEmpty(wanted))
+            var devices = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
+            try
             {
-                var devices = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
-                try
+                foreach (var candidate in devices)
                 {
-                    foreach (var candidate in devices)
+                    try
                     {
-                        string friendly = string.Empty;
-                        try { friendly = candidate.FriendlyName ?? string.Empty; } catch { }
-                        if (selected == null && friendly.Contains(wanted, StringComparison.OrdinalIgnoreCase))
+                        string name = string.Empty;
+                        try { name = candidate.FriendlyName ?? string.Empty; } catch { }
+                        string id = string.Empty;
+                        try { id = candidate.ID ?? string.Empty; } catch { }
+                        if (id.Length > 0)
                         {
-                            selected = candidate;
+                            enumerated.Add((candidate, new AudioEndpointInfo(id, name)));
                         }
                         else
                         {
                             try { candidate.Dispose(); } catch { }
                         }
                     }
+                    catch
+                    {
+                        try { candidate.Dispose(); } catch { }
+                    }
                 }
-                finally
-                {
-                    (devices as IDisposable)?.Dispose();
-                }
-
-                if (selected == null)
-                    throw new PcAudioUnavailableException($"Playback device containing '{wanted}' was not found for PC audio capture");
             }
-            else
+            finally
             {
-                selected = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                (devices as IDisposable)?.Dispose();
             }
 
-            MMDevice resolved = selected ?? throw new PcAudioUnavailableException("Playback device is unavailable for PC audio capture");
-            string display;
-            try { display = resolved.FriendlyName ?? "?"; } catch { display = "?"; }
-            return (enumerator, resolved, display);
+            AudioEndpointInfo? defaultInfo = null;
+            try
+            {
+                defaultDevice = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                string name = string.Empty;
+                try { name = defaultDevice.FriendlyName ?? string.Empty; } catch { }
+                string id = string.Empty;
+                try { id = defaultDevice.ID ?? string.Empty; } catch { }
+                defaultInfo = new AudioEndpointInfo(id, name);
+            }
+            catch
+            {
+                defaultDevice = null;
+            }
+
+            string? wanted = Environment.GetEnvironmentVariable(DeviceEnvVarName)?.Trim();
+            var decision = PcAudioDeviceSelector.Select(wanted, defaultInfo, enumerated.Select(e => e.Info));
+            string displayName;
+            switch (decision.Kind)
+            {
+                case PcAudioSelectionKind.Candidate:
+                    var match = enumerated.FirstOrDefault(e => string.Equals(e.Info.Id, decision.DeviceId, StringComparison.OrdinalIgnoreCase));
+                    if (match.Device == null)
+                        throw new PcAudioUnavailableException("Playback device is unavailable for PC audio capture");
+                    selected = match.Device;
+                    displayName = string.IsNullOrEmpty(decision.DeviceName) ? match.Info.FriendlyName : decision.DeviceName!;
+                    break;
+
+                case PcAudioSelectionKind.Default:
+                    if (defaultDevice == null)
+                        throw new PcAudioUnavailableException("Playback device is unavailable for PC audio capture");
+                    selected = defaultDevice;
+                    defaultDevice = null;
+                    displayName = string.IsNullOrEmpty(decision.DeviceName) ? "?" : decision.DeviceName!;
+                    break;
+
+                case PcAudioSelectionKind.EnvNotFound:
+                    throw new PcAudioUnavailableException($"Playback device containing '{wanted}' was not found for PC audio capture");
+
+                case PcAudioSelectionKind.NoPhysicalCandidate:
+                    throw new PcAudioUnavailableException("Default playback device is a virtual microphone and no physical playback device is available for PC audio capture");
+
+                default:
+                    throw new PcAudioUnavailableException("Playback device is unavailable for PC audio capture");
+            }
+
+            foreach (var item in enumerated)
+            {
+                if (!ReferenceEquals(item.Device, selected))
+                {
+                    try { item.Device.Dispose(); } catch { }
+                }
+            }
+            enumerated.Clear();
+            if (defaultDevice != null)
+            {
+                try { defaultDevice.Dispose(); } catch { }
+                defaultDevice = null;
+            }
+
+            var resultEnumerator = enumerator!;
+            var resultDevice = selected!;
+            enumerator = null;
+            selected = null;
+            return (resultEnumerator, resultDevice, displayName);
         }
         catch (PcAudioUnavailableException)
         {
-            try { selected?.Dispose(); } catch { }
-            try { enumerator?.Dispose(); } catch { }
+            DisposeAll();
             throw;
         }
         catch (Exception ex)
         {
-            try { selected?.Dispose(); } catch { }
-            try { enumerator?.Dispose(); } catch { }
+            DisposeAll();
             throw new PcAudioUnavailableException("Playback device is unavailable for PC audio capture: " + ex.Message, ex);
+        }
+
+        void DisposeAll()
+        {
+            foreach (var item in enumerated)
+            {
+                if (!ReferenceEquals(item.Device, selected))
+                {
+                    try { item.Device.Dispose(); } catch { }
+                }
+            }
+            enumerated.Clear();
+            if (selected != null)
+            {
+                try { selected.Dispose(); } catch { }
+                selected = null;
+            }
+            if (defaultDevice != null)
+            {
+                try { defaultDevice.Dispose(); } catch { }
+                defaultDevice = null;
+            }
+            if (enumerator != null)
+            {
+                try { enumerator.Dispose(); } catch { }
+                enumerator = null;
+            }
         }
     }
 

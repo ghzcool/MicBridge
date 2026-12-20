@@ -12,7 +12,7 @@ using NAudio.Wave;
 namespace MicBridge.PcAudioHarness;
 
 /// <summary>
-/// Независимый E2E-harness для расширения pcAudio (протокол MicBridge v1, версия приложения 1.2.0):
+/// Независимый E2E-harness для расширения pcAudio (протокол MicBridge v1, версия приложения 1.3.0):
 ///   --mode main (по умолчанию): HELLO с features, SPEAKER/SPEAKER_STATUS, поток PC_AUDIO при тоне 440 Гц
 ///       в устройство «Steam Streaming Speakers» (сервер запущен с MICBRIDGE_PC_AUDIO_DEVICE=Steam Streaming Speakers);
 ///       проверяет амплитуду/частоту/RMS/непрерывность/тишину, PING→PONG, повторный SPEAKER 1, выключение,
@@ -46,6 +46,9 @@ internal static class Program
                 "error" => await RunErrorAsync(args),
                 "panelClient" => await RunPanelClientAsync(args),
                 "probe" => await RunProbeAsync(args),
+                "noFeedback" => await RunNoFeedbackAsync(args),
+                "setDefault" => RunSetDefault(args),
+                "getDefault" => RunGetDefault(),
                 _ => UnknownMode(mode),
             };
         }
@@ -164,7 +167,7 @@ internal static class Program
             string version = Str(ackJson, "version");
             string virtualMic = Str(ackJson, "virtualMic");
             Check("hello_features_negotiated",
-                ack != null && ack.Seq == 0 && ackOk && version == "1.2.0" &&
+                ack != null && ack.Seq == 0 && ackOk && version == "1.3.0" &&
                 ackFeaturesPresent && ackFeatures.SequenceEqual(new[] { "pcAudio" }),
                 $"ok={ackOk}, version={version}, features_present={ackFeaturesPresent}, features=[{string.Join(",", ackFeatures)}], virtualMic={virtualMic}, seq={ack?.Seq}");
             if (!ackOk)
@@ -374,7 +377,7 @@ internal static class Program
                 await legacy.SendHelloAsync("Legacy-Phone", featuresJson: null);
                 var (legacyAck, legacyBefore) = await WaitForTypeAsync(legacy, T_HELLO_ACK, 3000);
                 var legacyJson = legacyAck != null ? ParseJson(legacyAck.Payload) : null;
-                bool legacyAckOk = legacyJson != null && Bool(legacyJson, "ok") == true && Str(legacyJson, "version") == "1.2.0" &&
+                bool legacyAckOk = legacyJson != null && Bool(legacyJson, "ok") == true && Str(legacyJson, "version") == "1.3.0" &&
                                    !legacyJson.Value.TryGetProperty("features", out _);
                 Check("legacy_client_ack_without_features", legacyAckOk,
                     legacyAck == null ? "нет ACK" : $"json={Encoding.UTF8.GetString(legacyAck.Payload)}");
@@ -737,6 +740,161 @@ internal static class Program
         return aliveAtEnd && closedAfterBye ? 0 : 1;
     }
 
+    // ============================================================================================ noFeedback
+
+    private static async Task<int> RunNoFeedbackAsync(string[] args)
+    {
+        string host = Arg(args, "--host", "127.0.0.1");
+        int port = int.Parse(Arg(args, "--port", "47800"), CultureInfo.InvariantCulture);
+        string resultFile = Arg(args, "--result", "pc_audio_no_feedback_result.json");
+        string wavFile = Arg(args, "--wav", "pc_audio_no_feedback_received.wav");
+        _logPath = Path.Combine(_outDir, Arg(args, "--log", "pc_audio_no_feedback_log.txt"));
+        File.WriteAllText(_logPath, string.Empty, new UTF8Encoding(false));
+        Checks.Clear();
+
+        string forceDefault = Arg(args, "--force-default-before-speaker", string.Empty);
+        int toneDurationMs = int.Parse(Arg(args, "--duration-ms", "2500"), CultureInfo.InvariantCulture);
+        try
+        {
+            string defaultInitial = DefaultPlayback.GetName();
+            Log($"No-feedback harness: сервер {host}:{port}, default playback до теста «{defaultInitial}», forceDefaultBeforeSpeaker='{forceDefault}'");
+            if (forceDefault.Length > 0)
+            {
+                bool setOk = DefaultPlayback.SetByMatch(forceDefault, out string afterForce, out string setError);
+                Log($"Принудительно установлен default playback по '{forceDefault}': ok={setOk}, сейчас «{afterForce}»{(setError.Length > 0 ? ", ошибка=" + setError : string.Empty)}");
+                Check("forced_default_set", setOk && DefaultPlayback.IsVirtualMicName(afterForce), $"default=«{afterForce}»");
+            }
+            else
+            {
+                Check("default_before_is_physical", !DefaultPlayback.IsVirtualMicName(defaultInitial), $"default=«{defaultInitial}»");
+            }
+
+            var collector = new SessionCollector();
+            using var client = new TestClient(host, port, autoPong: true);
+            await client.SendHelloAsync("NoFeedback-Harness", featuresJson: "[\"pcAudio\"]");
+            var ack = await collector.DrainUntilAsync(client, f => f.Type == T_HELLO_ACK, 3000);
+            var ackJson = ack != null ? ParseJson(ack.Payload) : null;
+            bool ackOk = ackJson != null && Bool(ackJson, "ok") == true;
+            var ackFeatures = StringArray(ackJson, "features", out bool featuresPresent);
+            Check("hello_ack_pc_audio", ackOk && featuresPresent && ackFeatures.SequenceEqual(new[] { "pcAudio" }),
+                $"ok={ackOk}, features_present={featuresPresent}, features=[{string.Join(",", ackFeatures)}], version={Str(ackJson, "version")}");
+            if (!ackOk)
+            {
+                WriteResult(resultFile, new { allPassed = false, checks = Checks });
+                return 1;
+            }
+
+            await client.SendSequencedAsync(T_SPEAKER, new byte[] { 1 });
+            var statusOn = await collector.DrainUntilAsync(client, f => f.Type == T_SPEAKER_STATUS, 3000);
+            bool statusOnOk = statusOn != null && Bool(ParseJson(statusOn.Payload), "enabled") == true;
+            Check("speaker_enabled_status", statusOnOk, statusOn == null ? "нет SPEAKER_STATUS" : $"json={Encoding.UTF8.GetString(statusOn.Payload)}");
+            await collector.DrainForAsync(client, 300);
+            string defaultAfterEnable = DefaultPlayback.GetName();
+            Check("default_after_pc_audio_enable_is_physical", !DefaultPlayback.IsVirtualMicName(defaultAfterEnable), $"default=«{defaultAfterEnable}»");
+
+            await client.SendSequencedAsync(T_STATE, new byte[] { 1 });
+            int toneFrames = Math.Max(1, (int)Math.Round(toneDurationMs / 20.0));
+            var sw = Stopwatch.StartNew();
+            for (int i = 0; i < toneFrames; i++)
+            {
+                await client.SendSequencedAsync(T_AUDIO, GenerateToneFrame(440.0, 0.5, i));
+                int wait = (int)((i + 1) * 20) - (int)sw.ElapsedMilliseconds;
+                if (wait > 0)
+                    await Task.Delay(wait);
+            }
+            await client.SendSequencedAsync(T_STATE, new byte[] { 0 });
+            await collector.DrainForAsync(client, 800);
+
+            int pcFrames = collector.PcAudio.Count;
+            int expectedMin = Math.Max(20, (int)(toneDurationMs / 20.0 * 0.7));
+            Check("pc_audio_stream_received", pcFrames >= expectedMin, $"кадров PC_AUDIO={pcFrames} (ожидается >= {expectedMin})");
+
+            float maxPeak = 0;
+            foreach (var f in collector.PcAudio)
+            {
+                float p = Peak(f.Payload);
+                if (p > maxPeak) maxPeak = p;
+            }
+            var stats = AnalyzePcm(collector.PcAudio, 0, collector.PcAudio.Count - 1, 48000);
+            Check("no_440_feedback_tone", maxPeak <= 0.002f && stats.AmpExpected <= 0.002 && stats.Rms <= 0.001,
+                $"peak={maxPeak:F6}, RMS={stats.Rms:F6}, Гёрцель 440={stats.AmpExpected:F6}, 660={stats.AmpOff1:F6}, 1000={stats.AmpOff2:F6}, отсчётов={stats.Count}");
+
+            using (var ms = new MemoryStream())
+            {
+                foreach (var f in collector.PcAudio)
+                    ms.Write(f.Payload, 0, f.Payload.Length);
+                SaveWav(Path.Combine(_outDir, wavFile), ms.ToArray(), 48000);
+            }
+
+            await client.SendSequencedAsync(T_SPEAKER, new byte[] { 0 });
+            var statusOff = await collector.DrainUntilAsync(client, f => f.Type == T_SPEAKER_STATUS, 2500);
+            bool offOk = statusOff != null && Bool(ParseJson(statusOff.Payload), "enabled") == false;
+            Check("speaker_disabled_status", offOk, statusOff == null ? "нет SPEAKER_STATUS" : $"json={Encoding.UTF8.GetString(statusOff.Payload)}");
+            await client.SendByeAsync();
+            await client.WaitForCloseAsync(1500);
+
+            string defaultAfterTest = DefaultPlayback.GetName();
+            Check("default_after_test_is_physical", !DefaultPlayback.IsVirtualMicName(defaultAfterTest), $"default=«{defaultAfterTest}»");
+
+            bool allPassed = Checks.All(c => c.Passed);
+            Log($"=== ИТОГ: проверок {Checks.Count}, пройдено {Checks.Count(c => c.Passed)}, allPassed={allPassed} ===");
+            var result = new
+            {
+                timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                server = $"{host}:{port}",
+                forceDefaultBeforeSpeaker = forceDefault,
+                defaultBefore = defaultInitial,
+                defaultAfterEnable,
+                defaultAfterTest,
+                toneFramesSent = toneFrames,
+                toneDurationMs,
+                pcAudioFrames = pcFrames,
+                measurements = new { maxPeak, stats },
+                checks = Checks,
+                allPassed,
+            };
+            WriteResult(resultFile, result);
+            return allPassed ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            Log("ИСКЛЮЧЕНИЕ: " + ex);
+            WriteResult(resultFile, new { allPassed = false, exception = ex.ToString(), checks = Checks });
+            return 2;
+        }
+    }
+
+    private static int RunSetDefault(string[] args)
+    {
+        string match = Arg(args, "--match", "Unitra Virtual Audio Cable");
+        string before = DefaultPlayback.GetName();
+        bool ok = DefaultPlayback.SetByMatch(match, out string after, out string error);
+        Console.WriteLine($"default before: {before}");
+        Console.WriteLine($"default after set '{match}': {after} (ok={ok}{(error.Length > 0 ? ", error=" + error : string.Empty)})");
+        return ok ? 0 : 1;
+    }
+
+    private static int RunGetDefault()
+    {
+        Console.WriteLine("default playback: " + DefaultPlayback.GetName());
+        return 0;
+    }
+
+    private static byte[] GenerateToneFrame(double frequency, double amplitude, int frameIndex)
+    {
+        const int sampleRate = 48000;
+        const int frameSamples = 960;
+        var frame = new byte[frameSamples * 2];
+        double twoPi = 2.0 * Math.PI * frequency / sampleRate;
+        for (int i = 0; i < frameSamples; i++)
+        {
+            long n = (long)frameIndex * frameSamples + i;
+            short sample = (short)Math.Round(amplitude * short.MaxValue * Math.Sin(twoPi * n));
+            BinaryPrimitives.WriteInt16LittleEndian(frame.AsSpan(i * 2, 2), sample);
+        }
+        return frame;
+    }
+
     // ============================================================================================ helpers
 
     private static async Task<(ReceivedFrame? Frame, List<ReceivedFrame> Skipped)> WaitForTypeAsync(TestClient client, byte type, int timeoutMs)
@@ -1069,7 +1227,7 @@ internal static class Program
         public Task SendHelloAsync(string device, string? featuresJson)
         {
             string featuresPart = featuresJson == null ? string.Empty : $",\"features\":{featuresJson}";
-            string json = $"{{\"app\":\"MicBridgeHarness\",\"version\":\"1.2.0\",\"device\":\"{device}\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960{featuresPart}}}";
+            string json = $"{{\"app\":\"MicBridgeHarness\",\"version\":\"1.3.0\",\"device\":\"{device}\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960{featuresPart}}}";
             _txSeq = 1;
             return WriteFrameAsync(T_HELLO, 0, Encoding.UTF8.GetBytes(json));
         }
@@ -1165,6 +1323,129 @@ internal static class Program
             try { _tcp.Close(); } catch { }
             try { _readerTask.Wait(500); } catch { }
             _cts.Dispose();
+        }
+    }
+
+    private static class DefaultPlayback
+    {
+        public static string GetName()
+        {
+            try
+            {
+                using var enumerator = new MMDeviceEnumerator();
+                using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                return device.FriendlyName ?? string.Empty;
+            }
+            catch (Exception ex)
+            {
+                return "<error: " + ex.Message + ">";
+            }
+        }
+
+        public static bool IsVirtualMicName(string? name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return false;
+            string[] tokens = { "Unitra Virtual Audio Cable", "Unitra Speaker", "MicBridge Virtual Speaker", "Steam Streaming Microphone", "CABLE Input" };
+            foreach (string token in tokens)
+                if (name.Contains(token, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        public static bool SetByMatch(string substring, out string resultName, out string error)
+        {
+            error = string.Empty;
+            resultName = string.Empty;
+            try
+            {
+                string? targetId = null;
+                string? targetName = null;
+                using (var enumerator = new MMDeviceEnumerator())
+                {
+                    var devices = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
+                    try
+                    {
+                        foreach (var d in devices)
+                        {
+                            try
+                            {
+                                string name = d.FriendlyName ?? string.Empty;
+                                if (targetId == null && name.Contains(substring, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    targetId = d.ID;
+                                    targetName = name;
+                                }
+                            }
+                            finally
+                            {
+                                try { d.Dispose(); } catch { }
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        (devices as IDisposable)?.Dispose();
+                    }
+                }
+                if (targetId == null)
+                {
+                    resultName = GetName();
+                    error = "render device containing '" + substring + "' not found";
+                    return false;
+                }
+                var policy = (IPolicyConfig)new PolicyConfigClient();
+                bool ok = true;
+                try
+                {
+                    for (int role = 0; role <= 2; role++)
+                    {
+                        int hr = policy.SetDefaultEndpoint(targetId, role);
+                        if (hr != 0)
+                            ok = false;
+                    }
+                }
+                finally
+                {
+                    try { Marshal.FinalReleaseComObject(policy); } catch { }
+                }
+                Thread.Sleep(300);
+                resultName = GetName();
+                if (!string.Equals(resultName, targetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    error = "default playback did not change to '" + targetName + "'";
+                    return false;
+                }
+                return ok;
+            }
+            catch (Exception ex)
+            {
+                error = ex.GetType().Name + ": " + ex.Message;
+                resultName = GetName();
+                return false;
+            }
+        }
+
+        [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
+        private class PolicyConfigClient
+        {
+        }
+
+        [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPolicyConfig
+        {
+            [PreserveSig] int GetMixFormat([MarshalAs(UnmanagedType.LPWStr)] string p, out IntPtr f);
+            [PreserveSig] int GetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string p, [MarshalAs(UnmanagedType.Bool)] bool b, out IntPtr f);
+            [PreserveSig] int ResetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string p);
+            [PreserveSig] int SetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string p, IntPtr a, IntPtr b);
+            [PreserveSig] int GetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string p, [MarshalAs(UnmanagedType.Bool)] bool b, out long a, out long c);
+            [PreserveSig] int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string p, ref long a);
+            [PreserveSig] int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string p, out IntPtr m);
+            [PreserveSig] int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string p, IntPtr m);
+            [PreserveSig] int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string p, [MarshalAs(UnmanagedType.Bool)] bool b, IntPtr k, out IntPtr v);
+            [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string p, [MarshalAs(UnmanagedType.Bool)] bool b, IntPtr k, IntPtr v);
+            [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string p, int r);
+            [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string p, [MarshalAs(UnmanagedType.Bool)] bool v);
         }
     }
 }

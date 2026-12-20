@@ -3,11 +3,11 @@
 ## 1. Расположение и артефакты
 
 - Исходники: `android/` (Gradle-проект, один модуль `app`).
-- Готовый APK: `dist/android/MicBridge.apk` (debug-сборка `assembleDebug`, debug-подпись, 19 132 984 байт, SHA-256 `70932CF2530C24E2AB28BD0074C7E582D78C84A6A1ED9F77FE085D6749CEF342`).
+- Готовый APK: `dist/android/MicBridge.apk` (debug-сборка `assembleDebug`, debug-подпись, 19 204 520 байт, SHA-256 `207C26066F987F36974227530B5F0D9E30E3E07FCCA301B5F5CC73D445F18C56`).
 - Скрипт сборки: `scripts/build-android.ps1` (флажок `-WithTests` дополнительно запускает unit-тесты; перед сборкой всегда выполняет проверку локализации).
 - Проверка локализации: `scripts/verify-android-localization.ps1`; вывод последнего запуска — `artifacts/android/localization-verify.txt`.
-- Артефакты проверок: `artifacts/android/` (скриншоты предыдущей проверки на эмуляторе и вывод проверки локализации, см. раздел 11).
-- Имя приложения: **MicBridge**; `applicationId = "com.micbridge.app"`, `namespace = "com.micbridge.app"`, `versionName = "1.1.0"`, `versionCode = 2`; версия в `HELLO` — `"1.1.0"`.
+- Артефакты проверок: `artifacts/android/` (скриншоты предыдущей проверки на эмуляторе и вывод проверки локализации, см. раздел 12).
+- Имя приложения: **MicBridge**; `applicationId = "com.micbridge.app"`, `namespace = "com.micbridge.app"`, `versionName = "1.3.0"`, `versionCode = 3`; версия в `HELLO` — `"1.3.0"`.
 
 ## 2. Структура проекта
 
@@ -34,27 +34,33 @@ android/
     session/SessionFailure.kt  структурированные причины закрытия сессии (без текста)
     session/PcSpeaker.kt       SpeakerStatus, PcSpeakerError, PcSpeakerState, PcSpeakerMachine
     audio/PcAudioPlayer.kt     AudioTrack-плеер PC_AUDIO: очередь, тишина, отдельный поток
+    update/UpdateModels.kt     чистый Kotlin: версии, JSON-парсер релиза, выбор ассета, digest/SHA256SUMS, URL, состояния
+    update/UpdateCrypto.kt     SHA-256 (байты/файл/поток), чистый Java
+    update/UpdateClient.kt     HTTP-клиент GitHub API/загрузки (HttpURLConnection, Dispatchers.IO)
+    update/UpdateManager.kt    app-scoped менеджер обновлений: проверка, загрузка, проверка хэша, установка
     scanner/QrCodeAnalyzer.kt  ImageAnalysis + ZXing (Y-плоскость)
     ui/Theme.kt                тёмная тема Material 3, палитра, типографика
     ui/UiMessageText.kt        @Composable-резолвер UiMessage через stringResource
-    ui/ConnectScreen.kt        экран подключения (+ запрос POST_NOTIFICATIONS на Android 13+)
+    ui/ConnectScreen.kt        экран подключения (+ POST_NOTIFICATIONS, карточка обновлений)
     ui/ScannerScreen.kt        экран сканера QR (CameraX PreviewView + ImageAnalysis)
     ui/ConnectedScreen.kt      подключённый экран: шапка, 3 вкладки, HorizontalPager, 3 страницы
   app/src/main/res/
-    values/strings.xml                    английский базовый набор (127 ключей, fallback)
+    values/strings.xml                    английский базовый набор (146 ключей, fallback)
     values-<язык>/strings.xml             полные переводы (12 языков): ru, es, pt, de, fr, it, tr, zh, ja, ko, hi, id
     values-b+zh+Hant/strings.xml          английский fallback для Traditional Chinese (zh-TW/HK/Hant)
+    xml/file_paths.xml                    FileProvider: cache-path updates (cacheDir/updates/)
     drawable/ic_stat_mic.xml              маленькая иконка уведомления
     drawable/ic_launcher_foreground.xml, mipmap-anydpi-v26/ic_launcher.xml
     values/colors.xml, values/themes.xml
   app/src/test/java/com/micbridge/app/
-    LocalizationTest.kt        13 тестов: коды ошибок (9), PC-звук, плейсхолдеры, R.string
-    protocol/ProtocolTest.kt   25 тестов: кадры/типы 1..11, SPEAKER, PC_AUDIO, features, HELLO JSON
+    LocalizationTest.kt        14 тестов: коды ошибок (9), PC-звук, ошибки обновлений, плейсхолдеры, R.string
+    protocol/ProtocolTest.kt   25 тестов: кадры/типы 1..11, SPEAKER, PC_AUDIO, features, HELLO JSON (1.3.0)
     protocol/QrParserTest.kt   17 тестов разбора QR и валидации IP/хоста/порта
     session/PcSpeakerStateTest.kt  16 тестов: pending, статусы, ошибки, таймаут, AudioTrack-ошибка
+    update/UpdateModelsTest.kt 19 тестов: semver, JSON релиза, выбор APK/SHA256SUMS, digest/хэши, имена, прогресс, URL, состояния, SHA-256
 ```
 
-`protocol/Protocol.kt`, `protocol/Endpoint.kt`, `protocol/Errors.kt`, `session/PcSpeaker.kt` и `session/SessionFailure.kt` не импортируют Android-классы и тестируются обычным JUnit на JVM. В основном Kotlin-коде нет пользовательских текстов и кириллицы.
+`protocol/Protocol.kt`, `protocol/Endpoint.kt`, `protocol/Errors.kt`, `session/PcSpeaker.kt`, `session/SessionFailure.kt`, `update/UpdateModels.kt` и `update/UpdateCrypto.kt` не импортируют Android-классы и тестируются обычным JUnit на JVM. В основном Kotlin-коде нет пользовательских текстов и кириллицы.
 
 ## 3. Окружение и зависимости
 
@@ -66,15 +72,17 @@ android/
 - UI: Compose UI/Graphics/Foundation/Tooling `1.7.5`, Material3 `1.3.1`, `material-icons-extended:1.7.5`, Activity Compose `1.9.3`, Lifecycle `2.8.7` (`lifecycle-runtime-ktx`, `lifecycle-runtime-compose`, `lifecycle-viewmodel-compose`), Core KTX `1.13.1`.
 - Сканер QR: CameraX `1.4.1` (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-view`) + `com.google.zxing:core:3.5.3`.
 - Тесты: JUnit `4.13.2` (`testImplementation`).
-- Язык интерфейса выбирается по системной локали Android: 13 языков (`en` базовый/fallback, `ru`, `es`, `pt`, `de`, `fr`, `it`, `tr`, `zh`, `ja`, `ko`, `hi`, `id`), см. раздел 7. Тёмная тема, крупные элементы управления.
+- Язык интерфейса выбирается по системной локали Android: 13 языков (`en` базовый/fallback, `ru`, `es`, `pt`, `de`, `fr`, `it`, `tr`, `zh`, `ja`, `ko`, `hi`, `id`), см. раздел 8. Тёмная тема, крупные элементы управления.
+- Сеть обновлений: стандартные `HttpURLConnection`/`java.net.URL` и `java.security.MessageDigest` (без дополнительных библиотек); JSON релиза разбирается собственным минимальным парсером в `UpdateModels.kt`.
 
 ## 4. Манифест и разрешения
 
-- Разрешения: `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `CAMERA`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`.
+- Разрешения: `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `CAMERA`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, `REQUEST_INSTALL_PACKAGES` (установка скачанного APK обновления).
 - `uses-feature`: `android.hardware.camera` (`required="false"`), `android.hardware.camera.autofocus` (`required="false"`), `android.hardware.microphone` (`required="false"`).
 - `application`: `android:name=".MicBridgeApplication"`, `allowBackup="false"`, адаптивная иконка; `usesCleartextTraffic` не задаётся (raw TCP).
 - `MainActivity`: `exported="true"`, `screenOrientation="portrait"`, `windowSoftInputMode="adjustResize"`, тёмная тема `android:Theme.Material.NoActionBar` без ActionBar.
 - `service`: `.MicBridgeService`, `exported="false"`, `foregroundServiceType="microphone"`, `stopWithTask="false"`.
+- `provider`: `androidx.core.content.FileProvider`, `authorities="${applicationId}.fileprovider"` (`com.micbridge.app.fileprovider`), `exported="false"`, `grantUriPermissions="true"`, meta-data `android.support.FILE_PROVIDER_PATHS` → `@xml/file_paths` (`<cache-path name="updates" path="updates/"/>`).
 - `RECORD_AUDIO` запрашивается при нажатии «Подключиться» (после валидации полей); при отказе показывается ресурс `error_mic_permission_denied` (ru: «Нет разрешения на микрофон. Разрешите доступ к микрофону в настройках приложения.»), подключение не запускается.
 - `POST_NOTIFICATIONS` (Android 13+, API 33+): после получения `RECORD_AUDIO` и перед запуском подключения один раз запрашивается разрешение на уведомления (флаг `rememberSaveable`, не чаще раза за экран). Отказ не блокирует подключение: foreground service продолжает работать, уведомление может быть не видно в шторке (ограничение ОС).
 - `CAMERA` запрашивается при нажатии «Сканировать QR-код»; при отказе показывается ресурс `error_camera_permission_denied` (ru: «Нет разрешения на камеру. Разрешите доступ в настройках или введите IP-адрес и порт вручную.»), сканер не открывается.
@@ -82,14 +90,14 @@ android/
 
 ## 5. Экраны и навигация
 
-Все пользовательские тексты экранов, статусов, ошибок, уведомлений и `contentDescription` берутся из string resources через `stringResource(...)` / `uiMessageText(UiMessage)` (ключи — в разделе 7; ниже для примера указаны русские значения).
+Все пользовательские тексты экранов, статусов, ошибок, уведомлений и `contentDescription` берутся из string resources через `stringResource(...)` / `uiMessageText(UiMessage)` (ключи — в разделе 8; ниже для примера указаны русские значения).
 
 Состояние верхнего уровня принадлежит app-scoped `MicBridgeController` (создаётся `MicBridgeApplication` и живёт всё время жизни процесса):
 
 - `UiState` (`StateFlow`): `screen: CONNECT | SCANNER | CONNECTED`, `ip`, `port`, `connecting`, `connected`, `serverName`, `virtualMic`, `micActive`, `page` (0..2), `statusMessage: UiMessage?`, `statusIsError`, `scannerMessage: UiMessage?`, `speaker: PcSpeakerState`.
 - `UiMessage` — `Res(resId, args)` (ресурс с аргументами) или `Raw(text)` (только `message` сервера для неизвестного кода ошибки). Текст ресурса вычисляется при отрисовке.
 - `level: StateFlow<Float>` — отдельный поток уровня сигнала (0..1), чтобы обновления 25 раз/с не перерисовывали весь экран.
-- `MicBridgeViewModel` — тонкий фасад: получает контроллер из `application as MicBridgeApplication`, делегирует все действия и отдаёт `state`/`level`. Пересоздание Activity не теряет сессию; при возврате в приложение показывается актуальное состояние (обычно «Подключено» с сохранённой страницей pager, либо экран подключения с ошибкой, если сервер оборвал связь).
+- `MicBridgeViewModel` — тонкий фасад: получает контроллер из `application as MicBridgeApplication`, делегирует все действия и отдаёт `state`/`level`/`updateState`. Пересоздание Activity не теряет сессию; при возврате в приложение показывается актуальное состояние (обычно «Подключено» с сохранённой страницей pager, либо экран подключения с ошибкой, если сервер оборвал связь).
 
 ### 5.1. Экран подключения (`ConnectScreen`)
 
@@ -100,6 +108,7 @@ android/
 - Вторичная кнопка `connect_scan_qr` («Сканировать QR-код», иконка `QrCodeScanner`): запрашивает `CAMERA` и вызывает `openScanner()`.
 - Баннер статуса/ошибки: ошибки — `errorContainer` с иконкой `ErrorOutline`, успешные сообщения (например, `status_qr_applied` — «IP и порт подставлены из QR-кода: …») — `secondaryContainer` с иконкой `CheckCircle`.
 - Внизу — `connect_footer_hint` («Запустите MicBridge на компьютере и убедитесь, что телефон и ПК в одной сети.»). Экран прокручивается, учитывает IME (`imePadding()`), помещается на небольших экранах.
+- Ниже подсказки — компактная карточка обновлений `UpdateCard` (см. раздел 7.4): автопроверка запускается один раз при показе экрана (`LaunchedEffect(Unit)` → `onConnectScreenShown()`), `ON_RESUME` вызывает `onConnectScreenResumed()` (повтор установки после возврата из настроек неизвестных источников). Карточка показывает кнопку «Проверить обновления», статус проверки/загрузки/установки, баннер доступного обновления с кнопкой «Скачать и установить» и локализованные ошибки.
 
 ### 5.2. Экран сканера QR (`ScannerScreen`)
 
@@ -108,7 +117,7 @@ android/
 - CameraX привязывается в `DisposableEffect` к `LifecycleOwner`: выбирается задняя камера (`DEFAULT_BACK_CAMERA`), при её отсутствии — фронтальная; `Preview` + `ImageAnalysis` (`STRATEGY_KEEP_ONLY_LATEST`, формат `YUV_420_888`, разрешение по умолчанию CameraX). `onDispose`: `analyzer.close()`, `cameraProvider.unbindAll()`, `analysisExecutor.shutdown()`.
 - Состояние камеры — `CameraProblem?` (`NotFound` / `OpenFailed(detail)`); любая ошибка инициализации/привязки камеры перехватывается и показывается карточкой: заголовок `scanner_camera_unavailable_title` («Камера недоступна»), причина `scanner_camera_not_found` / `scanner_camera_open_failed` / `scanner_camera_open_failed_detail` и тело `scanner_camera_unavailable_body`. Приложение не падает, ручной ввод остаётся доступен.
 - `QrCodeAnalyzer`: берёт Y-плоскость `ImageProxy` (учитывает `rowStride`), строит `PlanarYUVLuminanceSource` → `HybridBinarizer` → `QRCodeReader` с `TRY_HARDER`, `CHARACTER_SET=UTF-8`, `POSSIBLE_FORMATS=[QR_CODE]`. Декодирование — не чаще раза в 140 мс; одинаковый код не передаётся повторно чаще 1,5 с. Все ошибки декодирования/кадра игнорируются, `image.close()` вызывается в `finally`.
-- Результат передаётся в `onQrScanned(raw)` на главном потоке: `QrParser.parse` (см. раздел 8.1). При успехе IP и порт сохраняются, подставляются в поля, сканер закрывается, на экране подключения показывается `status_qr_applied`; автоподключение не выполняется. При ошибке показывается сообщение (`Localization.qrErrorMessage(result)`), анализ продолжается (повтор того же неверного кода ограничен 1,5 с).
+- Результат передаётся в `onQrScanned(raw)` на главном потоке: `QrParser.parse` (см. раздел 9.1). При успехе IP и порт сохраняются, подставляются в поля, сканер закрывается, на экране подключения показывается `status_qr_applied`; автоподключение не выполняется. При ошибке показывается сообщение (`Localization.qrErrorMessage(result)`), анализ продолжается (повтор того же неверного кода ограничен 1,5 с).
 - Системная кнопка «Назад» (`BackHandler`) и кнопка отмены возвращают на экран подключения.
 
 ### 5.3. Подключённый экран (`ConnectedScreen`)
@@ -117,7 +126,7 @@ android/
 - Шапка (`surfaceContainer`, скругление 24 dp, вертикальные отступы 10 dp): пульсирующая зелёная точка и `connected_status` («Подключено»), кнопка `connected_disconnect` («Отключиться», иконка `LinkOff`, `errorContainer`, `maxLines=1`), имя сервера из `HELLO_ACK.name` (`Ellipsis`; при пустом — `connected_server_fallback` «Сервер MicBridge»), строка с иконкой компьютера: `connected_virtual_mic` («Виртуальный микрофон: `<virtualMic>`») или `<ip>`:`<port>` (с `weight(1f)` и `Ellipsis`). Если режим «Звук ПК» включён (`state.speaker.enabled`), справа в этой же строке показывается компактный чип `pc_sound_header_on` («Звук ПК вкл») с иконкой динамика; при выключенном режиме чип не отображается, высота шапки не меняется.
 - **Три вкладки в одну строку**: `ModeTab` — компактная вертикальная кнопка (иконка 18 dp сверху, подпись `labelMedium` 12 sp снизу, отступы 2×6 dp, скругление 14 dp), три штуки с промежутком 6 dp и `weight(1f)`: `tab_push_to_talk` («Push-to-talk», `TouchApp`), `tab_microphone` («Микрофон», `Mic`), `tab_pc_sound` («Звук ПК», `VolumeUp` в auto-mirrored варианте). Текст в одну строку (`softWrap=false`, `Ellipsis`), подписи короткие во всех 13 языках, так что на узком экране (320–360 dp) три вкладки помещаются без обрезки. Нажатие вызывает `pagerState.animateScrollToPage(0..2)`.
 - `HorizontalPager` на 3 страницы (`pageSpacing = 16.dp`, `beyondViewportPageCount = 1`), начальная страница — `state.page` (сохраняется при пересоздании Activity). Под ним индикатор из трёх капсул (активная 28×8 dp, остальные 8×8 dp), подсказка `connected_swipe_hint` («Свайпните, чтобы сменить режим») и нижние отступы 2–6 dp.
-- **Защита PTT от свайпа**: в `ConnectedScreen` есть `pttHolding`; `PushToTalkPage.onPress` выставляет `pttHolding = true` и `setMicActive(true)`, `onRelease` (после отпускания или отмены жеста) — `pttHolding = false` и `setMicActive(false)`. `HorizontalPager(userScrollEnabled = !pttHolding)` не перехватывает горизонтальный свайп, пока палец удерживает кнопку PTT; вне удержания свайп и вкладки работают как обычно. Микрофон по-прежнему принудительно выключается при смене страницы (`onPageChanged` → `STATE 0`), отключении и обрыве связи; уход в фон (`onStop`) больше не выключает микрофон (см. раздел 6.4).
+- **Защита PTT от свайпа**: в `ConnectedScreen` есть `pttHolding`; `PushToTalkPage.onPress` выставляет `pttHolding = true` и `setMicActive(true)`, `onRelease` (после отпускания или отмены жеста) — `pttHolding = false` и `setMicActive(false)`. `HorizontalPager(userScrollEnabled = !pttHolding)` не перехватывает горизонтальный свайп, пока палец удерживает кнопку PTT; вне удержания свайп и вкладки работают как обычно. Микрофон по-прежнему принудительно выключается при смене страницы (`onPageChanged` → `STATE 0`), отключении и обрыве связи; уход в фон (`onStop`) больше не выключает микрофон (см. раздел 6).
 - `snapshotFlow { pagerState.currentPage }.distinctUntilChanged()` вызывает `controller.onPageChanged(page)`: при смене страницы, если микрофон был активен, отправляется `STATE 0`, `micActive` сбрасывается. Режим «Звук ПК» от смены страницы не зависит и продолжает работать.
 - **Общий адаптивный layout микрофонных страниц** (`MicPageLayout`, страницы 0 и 1): внешний контейнер с кольцами — от 120 dp до 248 dp (полный размер 248 dp), внутренняя круглая кнопка — `outer × 200/248` (200 dp на полном размере). `outerSize = (maxHeight − 180dp).coerceIn(120dp, 248dp).coerceAtMost(maxWidth − 8dp)`. При `maxHeight < 430dp` включается компактный режим: подсказка `bodyMedium`, отступы 6/4 dp, индикатор уровня 24 dp, меньшие иконка/подпись при внутренней кнопке < 168 dp. Заголовок `headlineMedium` — одна строка с `Ellipsis`.
 - **Страница 0 «Push-to-talk»**: заголовок `ptt_title`, пояснение `ptt_hint` («Удерживайте кнопку, чтобы говорить»), круглая кнопка: неактивна — синий градиент, `MicNone`, `ptt_button_hold` («УДЕРЖИВАЙТЕ»); активна — красно-розовый градиент, `Mic`, `ptt_button_speaking` («ГОВОРИТЕ…»), пульсирующие кольца. Жест: `pointerInput` + `detectTapGestures(onPress = { onPress(); tryAwaitRelease(); onRelease() })`. Семантика: `Role.Button`, `contentDescription` из `ptt_content_desc_hold` / `ptt_content_desc_speaking`. Под кнопкой — чип состояния (`mic_status_on` / `mic_status_off`) и индикатор уровня.
@@ -158,26 +167,61 @@ android/
 
 `controller.disconnect()` обнуляет ссылку на сессию, запускает `MicBridgeSession.disconnectByUser()` в отдельном потоке `mb-disconnect`, останавливает сервис, таймер PC-звука и `PcAudioPlayer`, сбрасывает состояние в `CONNECT`, сохраняя IP/порт. В `teardown` под `micLock` отправляются: `STATE 0` (если `stateOnWire`), `SPEAKER 0` (если `sendBye && handshakeDone && pcAudioSupported && (speakerEngaged || speakerIntent)`), затем после освобождения блокировки — `BYE` (если `sendBye && handshakeDone`), затем закрываются сокет и `AudioRecord`. Все три кадра используют общий `txSeq`.
 
-## 7. Локализация
+## 7. Обновления из GitHub Releases
 
-### 7.1. Языки и файлы
+Реализовано по контракту `docs/updates.md` (раздел 4); протокол MicBridge при этом не меняется (в `HELLO` передаётся версия `1.3.0`).
 
-- Базовый язык и fallback — английский: `android/app/src/main/res/values/strings.xml` (127 ключей).
-- Полные переводы (те же 127 ключей, без пустых значений): `values-ru`, `values-es`, `values-pt` (бразильский португальский), `values-de`, `values-fr`, `values-it`, `values-tr`, `values-zh` (упрощённый китайский), `values-ja`, `values-ko`, `values-hi`, `values-id` — в каждом `strings.xml`.
+### 7.1. Источник, парсинг и выбор ассетов (`update/UpdateModels.kt`, `update/UpdateClient.kt`)
+
+- `UpdateClient` (корутины, `Dispatchers.IO`) выполняет `GET https://api.github.com/repos/ghzcool/MicBridge/releases/latest` с заголовками `Accept: application/vnd.github+json`, `User-Agent: MicBridge/<versionName>`; `connectTimeout`/`readTimeout` — 10 с. Ответ читается с ограничением 2 МБ; ошибки HTTP/сети → `UpdateException(NETWORK)`, невалидный JSON/тег → `INVALID_RESPONSE`.
+- Разрешены только HTTPS-URL с доменов `api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` (`isAllowedGitHubUrl`); редиректы обрабатываются `HttpURLConnection`, после редиректа проверяется конечный URL. Загрузка APK и `SHA256SUMS.txt` идут только через эту проверку.
+- `parseRelease(json)` (собственный минимальный JSON-парсер `JsonParser`, без Android/org.json) извлекает `tag_name`, `html_url`, `assets[{name,browser_download_url,digest,size}]`; `draft:true`/`prerelease:true`, невалидный `tag_name`, битый JSON → `null` (обновление не предлагается); отсутствующие/некорректные элементы `assets` пропускаются.
+- `parseVersion`: `v1.3.0`/`1.3.0`/`V1.3.0`, суффиксы после `-` (и `+`) игнорируются; сравнение числовое по трём компонентам (`AppVersion.compareTo`), обновление доступно только если версия релиза строго больше текущей (`isUpdateAvailable`).
+- `selectApkAsset`: только имена, оканчивающиеся на `.apk` (без учёта регистра); при нескольких — приоритет имени, содержащему версию релиза (`1.4.0`), затем содержащему `android`, иначе первый. `selectSumsAsset`: `SHA256SUMS.txt` (без учёта регистра).
+- Контрольная сумма: основной источник — `asset.digest` вида `sha256:<hex>` (`parseDigest`, hex 64 символа, нормализуется к lower-case). Если `digest` отсутствует/невалиден — скачивается `SHA256SUMS.txt` и берётся хэш по имени APK-ассета (`parseChecksumFile`/`findChecksum`, формат `hex  filename`, поддержка `*filename`, комментарии/пустые строки игнорируются). Если контрольную сумму получить не удалось — состояние ошибки `NO_CHECKSUM`, установка не выполняется.
+- Имя файла в кэше: `cachedApkName(version) = "MicBridge-<версия>.apk"`; каталог — `cacheDir/updates/` (`updatesDir`). Временный файл при загрузке — `<имя>.part`.
+
+### 7.2. Состояния и `UpdateManager` (`update/UpdateModels.kt`, `update/UpdateManager.kt`)
+
+- `UpdateState` (чистый Kotlin, `StateFlow` в `UpdateManager`, доступен через `MicBridgeController.updateState`/`MicBridgeViewModel.updateState`): `Idle`, `Checking`, `UpToDate(currentVersion)`, `Available(version, asset, checksum)`, `Downloading(version, asset, checksum, progress 0..1)`, `ReadyToInstall(version, asset, checksum, apkFile)`, `Installing(version, asset, checksum, apkFile)`, `Error(error: UpdateError, available: Available?)`.
+- `UpdateError`: `NETWORK`, `INVALID_RESPONSE`, `NO_APK_ASSET`, `NO_CHECKSUM`, `CHECKSUM_MISMATCH`, `DOWNLOAD_FAILED`, `INSTALL_PERMISSION_REQUIRED`, `NO_INSTALLER`, `UNKNOWN`; локализуются в `Localization.updateErrorMessage` (`update_error_*`), UI показывает через `uiMessageText`.
+- Переходы — `UpdateStateMachine` (покрыты `UpdateModelsTest`): проверка начинается только из `Idle`/`UpToDate`/`Error`; ошибка автопроверки возвращает `Idle` (тихо), ошибка ручной — `Error(error)`; `Available`/`Error(available != null)` → `Downloading` (progress 0) → `ReadyToInstall` (успех) или `Error(error, available)` (ошибка загрузки/хэша); отмена загрузки → `Available`; `ReadyToInstall` → `Installing` → `ReadyToInstall` после запуска установщика; ошибка установки → `Error(error, available)`.
+- Автопроверка: `ConnectScreen` в `LaunchedEffect(Unit)` вызывает `viewModel.onConnectScreenShown()` → `UpdateManager.checkAutomatically()`; выполняется один раз за процесс (`autoCheckStarted`), в фоне, ошибки тихо возвращают `Idle`. Ручная кнопка `update_check` вызывает `checkManually()`; во время `Checking`/`Downloading`/`Installing` повторные действия игнорируются/не показываются.
+- `UpdateManager` — app-scoped (создаётся в `MicBridgeController`), поэтому состояние `Available`/`ReadyToInstall`/`Downloading` сохраняется при переходе на экран «Подключено» и возврате на экран подключения; при активной сессии (`session != null || connecting || connected`) установка не запускается (`isSessionActive`): `installOrRequestPermission` оставляет `ReadyToInstall` до возврата на экран подключения.
+
+### 7.3. Загрузка, проверка SHA-256 и установка
+
+- `downloadAndInstall()`: если `cacheDir/updates/MicBridge-<версия>.apk` уже существует и его SHA-256 совпадает с ожидаемым — файл переиспользуется без повторной загрузки; иначе скачивается заново (`UpdateClient.downloadApk`) с прогрессом по байтам (`progress` обновляется при изменении процента, `formatProgressPercent` — 0..100), поддержкой отмены (`cancelDownload()` отменяет корутину, удаляет `.part`, возвращает `Available`) и проверкой SHA-256 (`sha256Hex`, `MessageDigest`). При несовпадении хэша файл (`.part`/готовый APK) удаляется, состояние — `Error(CHECKSUM_MISMATCH, available)`.
+- Установка (`installOrRequestPermission`): проверяется `packageManager.canRequestPackageInstalls()` (Android 8+). Если `false` — состояние `Error(INSTALL_PERMISSION_REQUIRED, available)`, открывается `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES` с `Uri.parse("package:${packageName}")` (`FLAG_ACTIVITY_NEW_TASK`); `pendingInstallAfterSettings = true`. При возврате на экран подключения (`ConnectScreen` слушает `Lifecycle.Event.ON_RESUME` → `onConnectScreenResumed()` → `UpdateManager.onAppResumed()`) или повторном нажатии кнопки проверяется разрешение и установка повторяется (файл из кэша переиспользуется). Если разрешение так и не выдано — ошибка остаётся с инструкцией.
+- Запуск установщика: `FileProvider.getUriForFile(context, "${packageName}.fileprovider", apkFile)` (authority `com.micbridge.app.fileprovider`, путь `cache-path updates` → `cacheDir/updates/`), `Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK)`, `startActivity`. `ActivityNotFoundException`/любая ошибка запуска → `Error(NO_INSTALLER, available)`. После успешного запуска состояние возвращается в `ReadyToInstall` (пользователь подтверждает установку в системном диалоге; повторное нажатие «Установить» снова открывает установщик).
+- Ошибки загрузки/сети → `DOWNLOAD_FAILED` (файл удаляется), ошибки проверки → `NETWORK`/`INVALID_RESPONSE`/`NO_APK_ASSET`/`NO_CHECKSUM`/`CHECKSUM_MISMATCH`, установки — `INSTALL_PERMISSION_REQUIRED`/`NO_INSTALLER`; все тексты локализованы.
+
+### 7.4. UI обновлений на экране подключения
+
+- Внизу `ConnectScreen` (после подсказки, до нижнего отступа) — компактная карточка `UpdateCard` (`surfaceContainer`, скругление 18 dp, отступы 14×8 dp), не ломающая текущую вёрстку; экран по-прежнему прокручивается при необходимости, на типичном экране карточка помещается без прокрутки.
+- Состояния карточки: `Idle` — кнопка-текст `update_check` («Проверить обновления») с иконкой `SystemUpdate`; `Checking` — спиннер + `update_checking`; `UpToDate` — `update_up_to_date` + компактная кнопка `update_check`; `Available` — строка `update_available_title` («Доступно обновление v`<версия>`») и широкая кнопка `update_download_install` («Скачать и установить»); `Downloading` — `update_downloading` с процентом (`%1$d%%`), `LinearProgressIndicator` и кнопка `update_cancel` («Отмена»); `ReadyToInstall` — `update_ready_install` и кнопка `update_install` («Установить»); `Installing` — спиннер + `update_installing`; `Error` — иконка ошибки + локализованный текст (`update_error_*`), кнопка `update_download_install` (если известен доступный релиз) или `update_check`. Во время проверки/загрузки кнопки не дублируют действие.
+
+## 8. Локализация
+
+### 8.1. Языки и файлы
+
+- Базовый язык и fallback — английский: `android/app/src/main/res/values/strings.xml` (146 ключей).
+- Полные переводы (те же 146 ключей, без пустых значений): `values-ru`, `values-es`, `values-pt` (бразильский португальский), `values-de`, `values-fr`, `values-it`, `values-tr`, `values-zh` (упрощённый китайский), `values-ja`, `values-ko`, `values-hi`, `values-id` — в каждом `strings.xml`.
 - Traditional Chinese намеренно не переводится на упрощённый: `values-b+zh+Hant/strings.xml` содержит английские строки (fallback) для локалей `zh-TW`/`zh-HK`/`zh-Hant`.
-- Технические значения (`MicBridge`, `192.168.1.35`, `47800`), обозначения `IP`, `QR`, `AUDIO`, `PC_AUDIO`, `SPEAKER`, `SPEAKER_STATUS`, `Windows`, `MicBridge` не переводятся. «Push-to-talk» в большинстве языков оставлен как термин, в `zh`/`ja`/`ko`/`hi` переведён кратко.
-- Ключи v1.1 (27 новых): вкладка/страница/подписи/подсказки и `contentDescription` режима «Звук ПК» (`tab_pc_sound`, `pc_sound_*`), ошибки PC-звука (`error_pc_audio_unavailable/failed/timeout/playback`, `error_send_speaker`), серверный код `unsupported_feature` (`error_server_unsupported_feature`), ошибки протокола (`error_protocol_bad_speaker_size`, `error_protocol_bad_pc_audio_size`, `error_protocol_bad_speaker_status`, `error_protocol_feature_not_negotiated`), уведомление сервиса (`notification_channel_name`, `notification_connecting`, `notification_connected`); действие «Отключиться» использует существующий `connected_disconnect`.
+- Технические значения (`MicBridge`, `192.168.1.35`, `47800`), обозначения `IP`, `QR`, `AUDIO`, `PC_AUDIO`, `SPEAKER`, `SPEAKER_STATUS`, `GitHub`, `APK`, `vX.Y.Z`, `Windows` не переводятся. «Push-to-talk» в большинстве языков оставлен как термин, в `zh`/`ja`/`ko`/`hi` переведён кратко.
+- Ключи v1.1 (27): вкладка/страница/подписи/подсказки и `contentDescription` режима «Звук ПК» (`tab_pc_sound`, `pc_sound_*`), ошибки PC-звука (`error_pc_audio_unavailable/failed/timeout/playback`, `error_send_speaker`), серверный код `unsupported_feature` (`error_server_unsupported_feature`), ошибки протокола (`error_protocol_bad_speaker_size`, `error_protocol_bad_pc_audio_size`, `error_protocol_bad_speaker_status`, `error_protocol_feature_not_negotiated`), уведомление сервиса (`notification_channel_name`, `notification_connecting`, `notification_connected`); действие «Отключиться» использует существующий `connected_disconnect`.
+- Ключи v1.3 (19 новых): карточка обновлений (`update_check`, `update_checking`, `update_up_to_date`, `update_available_title` с `%1$s`, `update_download_install`, `update_downloading` с `%1$d%%`, `update_cancel`, `update_ready_install` с `%1$s`, `update_install`, `update_installing`) и ошибки (`update_error_network`, `update_error_invalid_response`, `update_error_no_apk`, `update_error_no_checksum`, `update_error_checksum_mismatch`, `update_error_download`, `update_error_install_permission`, `update_error_no_installer`, `update_error_unknown`). Слова `MicBridge`, `GitHub`, `APK`, `v1.3.0` и т. п. в переводах не изменяются.
 
-### 7.2. Выбор языка и приоритет сообщений
+### 8.2. Выбор языка и приоритет сообщений
 
 - Язык выбирает сама ОС по системной локали (стандартный механизм ресурсов Android): для поддерживаемого языка берётся `values-<код>`, иначе — базовый английский `values`. `pt-BR`/`pt-PT` → `values-pt`; `zh-CN`/`zh-Hans`/`zh-SG` → `values-zh`; `zh-TW`/`zh-HK`/`zh-Hant` → английский fallback (`values-b+zh+Hant`). Ручного переключателя языка в Android-приложении нет; смена языка системы применяется после пересоздания Activity.
-- Все строки экранов/статусов/ошибок/уведомлений/`contentDescription` вынесены в ресурсы; в Kotlin-коде (включая `protocol/`, `session/`, `MicBridgeController`, `MicBridgeService`) нет пользовательских литералов и кириллицы. Ошибки и причины передаются как коды (`ValidationReason`, `QrErrorReason`, `ProtocolErrorKind`, `ServerErrorCode`, `SessionFailure`, `PcSpeakerError`).
+- Все строки экранов/статусов/ошибок/уведомлений/`contentDescription` вынесены в ресурсы; в Kotlin-коде (включая `protocol/`, `session/`, `update/`, `MicBridgeController`, `MicBridgeService`) нет пользовательских литералов и кириллицы. Ошибки и причины передаются как коды (`ValidationReason`, `QrErrorReason`, `ProtocolErrorKind`, `ServerErrorCode`, `SessionFailure`, `PcSpeakerError`, `UpdateError`).
 - **Приоритет кодов ошибок сервера** (`ServerErrorResolver.resolve(error, message)`): известные коды `busy`, `unsupported_audio`, `virtual_mic_unavailable`, `bad_hello`, `protocol_error`, `timeout`, `internal_error`, `unsupported_feature`, `pc_audio_unavailable` всегда дают локализованный ресурс Android (`error_server_*` / `error_pc_audio_unavailable`), а `message` сервера игнорируется. Для неизвестного кода с непустым `message` показывается `message` сервера как `UiMessage.Raw`; без сообщения — fallback (`error_server_rejected` для `HELLO_ACK ok:false`, `error_server_generic` для кадра `ERROR`, `error_pc_audio_failed` для `SPEAKER_STATUS` с неизвестным кодом). Для `SPEAKER_STATUS` с `error: "pc_audio_unavailable"` показывается `error_pc_audio_unavailable` («Звук ПК недоступен: на компьютере нет устройства воспроизведения или не удалось захватить звук»).
 - Прочие ошибки PC-звука: `error_pc_audio_timeout` (нет `SPEAKER_STATUS` за 3 с), `error_pc_audio_playback` (ошибка `AudioTrack`), `error_pc_audio_failed` (неизвестная ошибка сервера), `error_send_speaker` (ошибка отправки `SPEAKER`).
 - Технические сообщения протокола не локализуются: в исходящем кадре `ERROR` клиент отправляет в JSON `message` ASCII-код причины (`bad_magic`, `short_header`, `unknown_type`, `unsupported_version`, `too_large_length`, `length_mismatch`, `payload_too_large`, `bad_audio_size`, `bad_speaker_size`, `bad_pc_audio_size`, `bad_speaker_status`, `feature_not_negotiated`, `unexpected_frame`), а пользователю показывает ресурс `error_protocol_*`.
 - Плейсхолдеры в переводах совпадают с английским оригиналом (`%1$s`, `%2$s`, `%1$d`, `%2$d`); апострофы в XML экранированы как `\'`, `&` — как `&amp;`.
 
-### 7.3. Проверка полноты и добавление языка
+### 8.3. Проверка полноты и добавление языка
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1
@@ -185,11 +229,11 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1
 
 Скрипт сравнивает набор ключей `values/strings.xml` с каждым локализованным файлом (включая `values-b+zh+Hant`), падает при отсутствующих/лишних ключах, пустых значениях, несовпадении плейсхолдеров, кириллице в не-русском переводе или базовом английском, отличии `zh-Hant` от английского fallback, кириллице в основных `.kt`, отсутствующих ссылках `R.string.*` и неиспользуемых ключах. `scripts/build-android.ps1` запускает проверку перед сборкой и останавливается при ошибке.
 
-Добавление языка: создать `android/app/src/main/res/values-<код>/strings.xml` с полным набором ключей (127) и теми же плейсхолдерами, выполнить `verify-android-localization.ps1` и `build-android.ps1 -WithTests`.
+Добавление языка: создать `android/app/src/main/res/values-<код>/strings.xml` с полным набором ключей (146) и теми же плейсхолдерами, выполнить `verify-android-localization.ps1` и `build-android.ps1 -WithTests`.
 
-## 8. Сеть, протокол и аудио
+## 9. Сеть, протокол и аудио
 
-### 8.1. Разбор QR и валидация (`protocol/Endpoint.kt`)
+### 9.1. Разбор QR и валидация (`protocol/Endpoint.kt`)
 
 - `EndpointValidator.validatePort`: строка из 1–5 цифр (пробелы по краям обрезаются), значение 1..65535; знаки, буквы и числа длиннее 5 цифр отклоняются (`"0047800"` — невалидно).
 - `EndpointValidator.isValidHost`: IPv4 (4 части 0..255, только цифры, длина части 1–3) либо имя хоста по RFC 1123 (метки `[A-Za-z0-9-]`, не начинаются/не заканчиваются дефисом, метка до 63, всего до 253 символов, без пробелов; строка только из цифр и точек должна быть корректным IPv4). Кириллица и подчёркивания отклоняются.
@@ -200,16 +244,16 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1
   - упрощённая строка `IP:PORT`: ровно одно двоеточие (`INVALID_HOST_PORT_FORMAT`), хост валиден (`MISSING_HOST`/`INVALID_HOST`), порт обязателен (`MISSING_PORT`) и валиден (`INVALID_PORT`);
   - другие схемы/хосты (`UNSUPPORTED_FORMAT`/`BAD_URI`), IPv6 в скобках, строки без двоеточия (`INVALID_FORMAT`) — ошибки; текст ресурса — `Localization.qrErrorReasonRes` (`qr_error_*`).
 
-### 8.2. Протокол (`protocol/Protocol.kt`, `protocol/Errors.kt`)
+### 9.2. Протокол (`protocol/Protocol.kt`, `protocol/Errors.kt`)
 
 - 12-байтовый заголовок: `MB` (`0x4D 0x42`), версия `1`, тип `1..11`, `Seq` uint32 LE, `Length` uint32 LE (максимум 16384), затем payload.
 - Типы: 1 `HELLO`, 2 `HELLO_ACK`, 3 `AUDIO`, 4 `STATE`, 5 `PING`, 6 `PONG`, 7 `ERROR`, 8 `BYE`, 9 `SPEAKER` (1 байт 0/1), 10 `PC_AUDIO` (1920 байт PCM16LE моно 48 кГц), 11 `SPEAKER_STATUS` (JSON, 1..1024 байт).
 - `encodeFrame`, `parseHeader`, `decodeFrame`, `encodeAudioFrame` (1920 байт), `encodeStateFrame` (1 байт), `encodeSpeakerFrame` (1 байт 0/1), `validateSpeakerPayload`, `validatePcAudioPayload`, `validateSpeakerStatusPayload`, `nextSeq` (переполнение по модулю 2^32), `pcm16LeRms`, `buildHelloJson`, `parseAckFeatures`, `supportsPcAudio`.
-- `buildHelloJson`: `app: "MicBridge"`, `version: "1.1.0"`, `device`, `sampleRate: 48000`, `channels: 1`, `bits: 16`, `frameSamples: 960`, `"features":["pcAudio"]` (всегда); строки экранируются.
+- `buildHelloJson`: `app: "MicBridge"`, `version: "1.3.0"`, `device`, `sampleRate: 48000`, `channels: 1`, `bits: 16`, `frameSamples: 960`, `"features":["pcAudio"]` (всегда); строки экранируются.
 - `parseAckFeatures(ackJson)`: чистый минимальный JSON-сканер верхнеуровневого поля `"features"`. Возвращает массив строк; при отсутствии поля, не-массиве, нестроковых элементах, обрыве или невалидном JSON — пустой список без исключения. `supportsPcAudio` проверяет наличие `"pcAudio"`.
 - Ошибки — `ProtocolException(kind: ProtocolErrorKind, value, secondValue)`: `SHORT_HEADER`, `BAD_MAGIC`, `UNSUPPORTED_VERSION`, `UNKNOWN_TYPE`, `PAYLOAD_TOO_LARGE`, `TOO_LARGE_LENGTH`, `LENGTH_MISMATCH`, `BAD_AUDIO_SIZE`, `BAD_SPEAKER_SIZE`, `BAD_PC_AUDIO_SIZE`, `BAD_SPEAKER_STATUS`, `FEATURE_NOT_NEGOTIATED`; у каждой `kind` есть `wire` (ASCII-код). `Localization.protocolErrorRes`/`sessionFailureMessage` сопоставляют вид с `error_protocol_*` и подставляют числа.
 
-### 8.3. Сессия (`session/MicBridgeSession.kt`)
+### 9.3. Сессия (`session/MicBridgeSession.kt`)
 
 Один экземпляр `MicBridgeSession` на подключение; все потоки — daemon:
 
@@ -259,7 +303,7 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1
 - Захват читает блокирующим `read` ровно 1920 байт (960 сэмплов = 20 мс); при выключенном микрофоне кадр отбрасывается. Ошибки чтения → `MicReadFailed(null)` / `MicReadFailed(code)`.
 - Уровень: `Protocol.pcm16LeRms` → `20·log10(rms/32768)`, отображение −60…0 дБ в 0..1; при активном микрофоне значение передаётся не чаще раза в 40 мс, при выключении — 0.
 
-### 8.4. Состояние и логика «Звук ПК» (`session/PcSpeaker.kt`)
+### 9.4. Состояние и логика «Звук ПК» (`session/PcSpeaker.kt`)
 
 - `SpeakerStatus(enabled, error: ResolvedServerError?)` — разобранный `SPEAKER_STATUS`.
 - `PcSpeakerState(supported, enabled, pending, pendingTarget, requestId, error: PcSpeakerError?)`; `PcSpeakerError` — `KnownCode(code)`, `ServerMessage(text)`, `Unknown`, `Timeout`, `PlayerError`.
@@ -273,7 +317,7 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1
 - Режим независим от микрофона: переключение страниц выключает только микрофон; звук ПК продолжает играть, а в шапке показывается чип. Выключается явной кнопкой, при отключении/«Назад»/действии уведомления, обрыве/ошибке сервера, а также при ошибке `AudioTrack` (с отправкой `SPEAKER 0`).
 - Уход приложения в фон (`onStop`) не выключает ни микрофон, ни звук ПК — сессия продолжается в foreground service.
 
-### 8.5. Воспроизведение PC-звука (`audio/PcAudioPlayer.kt`)
+### 9.5. Воспроизведение PC-звука (`audio/PcAudioPlayer.kt`)
 
 - `AudioTrack` создаётся и используется только в одном daemon-потоке `mb-pc-audio`; все вызовы `PcAudioPlayer` (`start`, `stop`, `enqueueFrame`, `release`) потокобезопасны и неблокирующие для вызывающего.
 - Параметры: `AudioAttributes` `USAGE_MEDIA` / `CONTENT_TYPE_MUSIC` (медиа-вывод по умолчанию: динамик/наушники/Bluetooth, системная медиа-громкость), формат PCM16, 48000 Гц, моно (`CHANNEL_OUT_MONO`), `MODE_STREAM`. Размер буфера — `max(minBufferSize, 12 × 1920 = 23040 байт ≈ 240 мс)`; драйвер `AudioTrack.Builder().setBufferSizeInBytes(...)`.
@@ -283,12 +327,12 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-android-localization.ps1
 - Ошибки инициализации (`getMinBufferSize <= 0`, `state != STATE_INITIALIZED`, `play()` не перешёл в `PLAYSTATE_PLAYING`, исключения) и записи (`write < 0`, исключение) не роняют приложение: трек освобождается, `playing=false`, очередь очищается, вызывается `onError(INIT_FAILED/PLAYBACK_FAILED)` → контроллер переводит режим в выключенный, показывает `error_pc_audio_playback` и при необходимости отправляет `SPEAKER 0`.
 - `release()` (вызывается при завершении процесса/очистке) останавливает поток и ждёт его завершения до 400 мс.
 
-## 9. Сохранение IP и порта
+## 10. Сохранение IP и порта
 
 - `SharedPreferences("micbridge_prefs", MODE_PRIVATE)`: `last_ip` (String, по умолчанию `""`), `last_port` (Int, по умолчанию `47800`).
 - Запись: при вводе IP (отфильтрованное значение), при вводе корректного порта (1..65535), при успешном подключении и при успешном разборе QR. Чтение — при создании контроллера; порт ограничивается 1..65535.
 
-## 10. Сборка
+## 11. Сборка
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-android.ps1
@@ -306,22 +350,23 @@ $env:JAVA_HOME='C:\Android\jdk21'; $env:ANDROID_HOME='C:\Android\Sdk'; $env:ANDR
 & 'C:\Android\gradle-8.9\bin\gradle.bat' -p android assembleDebug --no-daemon
 ```
 
-## 11. Фактические результаты проверки
+## 12. Фактические результаты проверки
 
-### 11.1. Сборка, unit-тесты и локализация
+### 12.1. Сборка, unit-тесты и локализация
 
-- `scripts\build-android.ps1 -WithTests` — **успешно**; `dist/android/MicBridge.apk` — 19 132 984 байт (debug), SHA-256 `70932CF2530C24E2AB28BD0074C7E582D78C84A6A1ED9F77FE085D6749CEF342`.
-- `aapt2 dump badging`: `package: name='com.micbridge.app' versionCode='2' versionName='1.1.0'`; разрешения `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `CAMERA`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`. `aapt2 dump xmltree AndroidManifest.xml`: application `com.micbridge.app.MicBridgeApplication`; service `com.micbridge.app.MicBridgeService` с `stopWithTask=false` и `foregroundServiceType=0x80` (`microphone`).
-- `testDebugUnitTest` — **71/71** тестов, 0 ошибок/падений/пропусков:
-  - `ProtocolTest` — 25: layout/Seq/все типы 1..11, отказ при типе 12, `SPEAKER` (1 байт 0/1, отказ при 0/2 байтах и значении 2), `PC_AUDIO` (ровно 1920 байт, отказ при 1919/1921), `SPEAKER_STATUS` (1..1024 байт), `HELLO` с версией `1.1.0` и `features:["pcAudio"]`, `parseAckFeatures` (наличие, отсутствие, не-массив, нестроковые элементы, пустой массив, вложенное поле, экранирование, битый JSON), `HELLO` JSON и экранирование, RMS.
+- `scripts\build-android.ps1 -WithTests` — **успешно**; `dist/android/MicBridge.apk` — 19 204 520 байт (debug), SHA-256 `207C26066F987F36974227530B5F0D9E30E3E07FCCA301B5F5CC73D445F18C56`.
+- `aapt2 dump badging`: `package: name='com.micbridge.app' versionCode='3' versionName='1.3.0'`; разрешения `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `CAMERA`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, `REQUEST_INSTALL_PACKAGES`. `aapt2 dump xmltree AndroidManifest.xml`: application `com.micbridge.app.MicBridgeApplication`; service `com.micbridge.app.MicBridgeService` (`stopWithTask=false`, `foregroundServiceType=0x80` — `microphone`); provider `androidx.core.content.FileProvider` с authority `com.micbridge.app.fileprovider`, `grantUriPermissions=true`, meta-data `android.support.FILE_PROVIDER_PATHS`; `res/xml/file_paths.xml` содержит `cache-path name="updates" path="updates/"`.
+- `testDebugUnitTest` — **91/91** тестов, 0 ошибок/падений/пропусков:
+  - `ProtocolTest` — 25: layout/Seq/все типы 1..11, отказ при типе 12, `SPEAKER` (1 байт 0/1, отказ при 0/2 байтах и значении 2), `PC_AUDIO` (ровно 1920 байт, отказ при 1919/1921), `SPEAKER_STATUS` (1..1024 байт), `HELLO` с версией `1.3.0` и `features:["pcAudio"]`, `parseAckFeatures` (наличие, отсутствие, не-массив, нестроковые элементы, пустой массив, вложенное поле, экранирование, битый JSON), `HELLO` JSON и экранирование, RMS.
   - `QrParserTest` — 17: разбор QR и валидация IP/хоста/порта с кодами причин.
-  - `LocalizationTest` — 13: 9 известных wire-кодов (включая `unsupported_feature`, `pc_audio_unavailable`), приоритет известного кода над `message`, неизвестный код/fallback, маппинг PC-ошибок (`pc_audio_unavailable`, `ServerMessage`, `Unknown`, `Timeout`, `PlayerError`), уникальность и ненулевость `R.string` для кодов сервера/валидации/QR/протокола.
+  - `LocalizationTest` — 14: 9 известных wire-кодов (включая `unsupported_feature`, `pc_audio_unavailable`), приоритет известного кода над `message`, неизвестный код/fallback, маппинг PC-ошибок (`pc_audio_unavailable`, `ServerMessage`, `Unknown`, `Timeout`, `PlayerError`), маппинг 9 ошибок обновления (`update_error_*`), уникальность и ненулевость `R.string` для кодов сервера/валидации/QR/протокола.
   - `PcSpeakerStateTest` — 16: неподдерживаемый режим, pending/повторные нажатия, подтверждение `enabled:true/false`, включение с панели Windows, ошибки сервера (известный код/сообщение/неизвестная), таймаут и устаревший таймаут, очистка ошибки новым запросом, ошибка плеера (включён/pending/выключен/неподдерживается), сохранение `PlayerError` при подтверждающем `enabled:false`.
-- `scripts\verify-android-localization.ps1` — **OK** (вывод — `artifacts/android/localization-verify.txt`): 14 файлов `strings.xml` (`values` + 12 переводов + `values-b+zh+Hant`) по **127 ключей**, наборы ключей и плейсхолдеры совпадают, пустых значений нет, `zh-Hant` совпадает с английским fallback; 20 основных `.kt` без кириллицы; 127 ссылок `R.string.*` разрешены, неиспользуемых ключей 0.
-- `aapt2 dump resources` подтверждает в APK новые строки во всех конфигурациях: например, `tab_pc_sound`: `()` «PC sound», `(ru)` «Звук ПК», `(de)` «PC-Ton», `(es)` «Sonido PC», `(pt)` «Som do PC», `(fr)` «Son PC», `(it)` «Audio PC», `(tr)` «PC Sesi», `(zh)` «电脑声音», `(ja)` «PCの音», `(ko)` «PC 소리», `(hi)` «PC ध्वनि», `(id)` «Suara PC», `(b+zh+Hant)` «PC sound»; `notification_connected` — «Connected: %1$s» / «Подключено: %1$s» и т. д.
-- Проверка выполнена **без запуска Android-эмулятора/устройства** (по требованию пользователя эмулятор не запускался).
+  - `UpdateModelsTest` — 19: semver (`v1.3.0`/суффиксы/числовое сравнение/невалидные строки), JSON релиза (ассеты, `draft`/`prerelease`, битый JSON, устойчивость к некорректным ассетам, экранирование/unicode), выбор APK-ассета (версия/android/fallback/регистр), `SHA256SUMS.txt`, `digest`, парсинг/поиск хэшей, имя кэш-файла, форматирование прогресса (0/42/100/NaN/clamp), whitelist HTTPS-доменов GitHub, переходы состояний (проверка/ошибки auto/manual, загрузка/прогресс/отмена/ошибка, установка/повтор), SHA-256 (векторы `abc`, пустая строка, длинная строка).
+- `scripts\verify-android-localization.ps1` — **OK** (вывод — `artifacts/android/localization-verify.txt`): 14 файлов `strings.xml` (`values` + 12 переводов + `values-b+zh+Hant`) по **146 ключей**, наборы ключей и плейсхолдеры совпадают, пустых значений нет, `zh-Hant` совпадает с английским fallback; 24 основных `.kt` без кириллицы; 146 ссылок `R.string.*` разрешены, неиспользуемых ключей 0.
+- `aapt2 dump resources` подтверждает в APK строки обновлений во всех конфигурациях: например, `update_available_title`: `()` «Update v%1$s available», `(ru)` «Доступно обновление v%1$s», `(de)` «Update v%1$s verfügbar», `(fr)` «Mise à jour v%1$s disponible», `(zh)` «有可用更新 v%1$s», `(ja)` «アップデート v%1$s が利用可能», `(b+zh+Hant)` «Update v%1$s available»; `update_downloading` — «Downloading… %1$d%%» / «Загрузка… %1$d%%» и т. д.
+- Проверка выполнена **без запуска Android-эмулятора/устройства** и без установки APK на устройство (по требованию пользователя).
 
-### 11.2. Эмулятор `wp_test` (Android 14, x86_64, headless, `-no-audio`)
+### 12.2. Эмулятор `wp_test` (Android 14, x86_64, headless, `-no-audio`)
 
 Проверки ниже относятся к сборке v1.0.0 (до локализации, адаптивного layout, PC-звука, foreground service и трёх страниц) и выполнены с локальным mock TCP-сервером на хосте (`10.0.2.2:47800`); скриншоты — в `artifacts/android/` (01–25). Сетевой/аудио-код для микрофона при развитии v1.1 не менялся, кроме расширения протокола и текстового представления ошибок.
 
@@ -334,35 +379,37 @@ $env:JAVA_HOME='C:\Android\jdk21'; $env:ANDROID_HOME='C:\Android\Sdk'; $env:ANDR
 | Сканер QR открывается, камера эмулятора (виртуальная сцена), отмена | пройдено (v1.0.0) | `07-camera-permission-dialog.png`, `08-scanner.png` |
 | Рукопожатие, `PING`→`PONG`, PTT (`STATE 1`, 142 кадра `AUDIO` по 1920 байт, `STATE 0`), переключатель | пройдено (v1.0.0) | `09-connected-ptt.png` … `13-connected-toggle-active.png`; лог mock-сервера |
 | Смена страницы при активном микрофоне → `STATE 0`; «Отключиться» при активном микрофоне → `STATE 0`, `BYE` | пройдено (v1.0.0) | `14-page-switched-mic-off.png`, `15-disconnected.png` |
-| «Назад» на подключённом экране; уход в фон (Home) — тогда отключал сессию | пройдено (v1.0.0) | в логе `BYE`; поведение onStop изменено в v1.1 (см. 11.3) |
+| «Назад» на подключённом экране; уход в фон (Home) — тогда отключал сессию | пройдено (v1.0.0) | в логе `BYE`; поведение onStop изменено в v1.1 (см. 12.3) |
 | Обрыв сервера, `busy`, `virtual_mic_unavailable`, таймауты, `BYE`/`ERROR`/битый кадр | пройдено (v1.0.0) | `16-server-dropped.png`, `17-busy-rejected.png`, `18-virtual-mic-unavailable.png`, `20-hello-timeout.png` … `24-protocol-error.png` |
 | Сохранение IP/порта | пройдено (v1.0.0) | поля содержат `10.0.2.2` и `47800` |
 
-### 11.3. Ограничения проверок и особенности
+### 12.3. Ограничения проверок и особенности
 
-- После реализации v1.1 (PC-звук, foreground service, три страницы, защита PTT, новые переводы) эмулятор и реальное устройство **не запускались**. Не проверялось на устройстве:
+- После реализации v1.1 и v1.3 (PC-звук, foreground service, три страницы, защита PTT, апдейтер, новые переводы) эмулятор и реальное устройство **не запускались**. Не проверялось на устройстве:
+  - обновления из GitHub Releases: реальный запрос к `api.github.com` и разбор живого ответа, скачивание APK по HTTPS с редиректами GitHub, прогресс/отмена загрузки, совпадение и несовпадение SHA-256, fallback на `SHA256SUMS.txt`, переиспользование файла из `cacheDir/updates/`, открытие системного установщика через `FileProvider`, диалог подтверждения установки, `REQUEST_INSTALL_PACKAGES`/`canRequestPackageInstalls()`, переход в `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES` и повторная установка после возврата, ошибки отсутствия установщика/сети/ассета, поведение при активной сессии и сохранение состояния обновления при переходе на экран «Подключено» и обратно, внешний вид карточки обновлений и её вписывание в экран подключения (включая длинные переводы);
   - `AudioTrack`: инициализация/воспроизведение `PC_AUDIO`, маршрутизация на медиа-устройство по умолчанию (динамик/наушники/Bluetooth), системная громкость, тишина при отсутствии данных, задержка/переполнение очереди, обработка ошибок `AudioTrack`;
   - протокол `pcAudio` вживую: согласование `features`, `SPEAKER 1/0`, `SPEAKER_STATUS` (включая включение с панели Windows и `pc_audio_unavailable`), таймаут 3 с, приём `PC_AUDIO`, `PING`→`PONG` при активном PC-звуке, совместимость со старым сервером без `pcAudio` (недоступная кнопка);
   - foreground service на Android 13/14: запуск FGS типа `microphone` с переднего плана, запрос/отказ `POST_NOTIFICATIONS`, постоянное уведомление и действие «Отключиться», продолжение сессии/микрофона/звука ПК в фоне и при выключенном экране, поведение при свайпе задачи (`stopWithTask=false`), корректная остановка сервиса при отключении/ошибке;
   - UI трёх страниц и вкладок: отсутствие обрезки подписей вкладок и длинных строк (de/fr/es/pt/id/hi и др.), вписывание кнопки/баннеров без вертикального скролла на реальных размерах экрана, чип «Звук ПК вкл» в шапке, вид pending/unsupported/error состояний;
   - защита PTT от перехвата свайпом в реальном касании (что pager не забирает жест при удержании и снова свайпается после отпускания/отмены);
   - повторный вход в Activity при активной сессии (сохранение экрана/страницы).
-- Проверены только компиляция, 71 unit-тест, полнота/плейсхолдеры 127 ключей × 14 файлов, наличие разрешений/сервиса/строк в APK. Визуальная и функциональная приёмка v1.1 — на реальном телефоне.
-- Скриншоты 01–25 отражают UI v1.0.0 (две страницы, русские строки в коде, старая кнопка без адаптива) и не показывают v1.1.
+- Проверены только компиляция, 91 unit-тест, полнота/плейсхолдеры 146 ключей × 14 файлов, наличие разрешений/сервиса/провайдера/строк в APK. Визуальная и функциональная приёмка v1.1/v1.3 — на реальном телефоне.
+- Скриншоты 01–25 отражают UI v1.0.0 (две страницы, русские строки в коде, старая кнопка без адаптива) и не показывают v1.1/v1.3.
 - Эмулятор с `-no-audio` давал тишину при записи; реальный звук микрофона и PC-звука проверяется на телефоне.
 - Android 14+ разрешает FGS типа `microphone` только при выданном `RECORD_AUDIO` и запуске из foreground; при отказе в `POST_NOTIFICATIONS` уведомление сервиса может быть не видно в шторке (сервис продолжает работать). Если `startForegroundService` бросит исключение (например, запуск не из foreground), оно перехватывается: сессия работает, пока приложение видимо, но без фонового удержания.
 - На Android 12+ системный индикатор использования микрофона горит всё время сессии (поток захвата непрерывно читает и отбрасывает данные при выключенном микрофоне); в фоне это ожидаемо для foreground service типа `microphone`.
 - Экран подключения прокручивается и учитывает IME; подключённый экран — без вертикального скролла с адаптивными кнопками.
 - Сквозная проверка с Windows-сервером (включая `pcAudio`) выполняется на реальном телефоне отдельно.
 
-## 12. Критерии готовности
+## 13. Критерии готовности
 
-- `assembleDebug` проходит без ошибок; APK лежит в `dist/android/MicBridge.apk` — выполнено (v1.1.0, versionCode 2).
-- APK устанавливается на устройство, приложение запускается, показывает экран подключения — выполнено ранее; сборка v1.1 на устройстве не перепроверялась (эмулятор не запускался).
+- `assembleDebug` проходит без ошибок; APK лежит в `dist/android/MicBridge.apk` — выполнено (v1.3.0, versionCode 3).
+- APK устанавливается на устройство, приложение запускается, показывает экран подключения — выполнено ранее на v1.0.0; сборки v1.1/v1.3 на устройстве не перепроверялись (эмулятор не запускался).
 - Ручной ввод IP/порта и разбор строки QR работают; ошибки ввода и подключения показываются понятно — логика покрыта unit-тестами.
 - Протокол MicBridge v1 с расширением `pcAudio`: `HELLO` с `features:["pcAudio"]`, разбор `HELLO_ACK.features`, кадры `SPEAKER`/`PC_AUDIO`/`SPEAKER_STATUS`, приоритет кодов ошибок, отказ при кадрах 10/11 без согласования — покрыто unit-тестами; живой обмен с Windows-сервером — на реальном телефоне.
 - «Динамик ПК»: страница с адаптивной кнопкой, pending/on/off/error/unsupported, таймаут 3 с, чип в шапке, независимость от микрофона, `PC_AUDIO` в `PcAudioPlayer` (AudioTrack, очередь с отбрасыванием старых, тишина, stop/flush/release, ошибки не роняют приложение) — реализовано, чистая логика покрыта тестами, `AudioTrack` на устройстве не проверялся.
 - Фоновый режим: сессия принадлежит app-scoped `MicBridgeController`; `MicBridgeService` (foreground, type `microphone`) запускается при подключении, обновляет уведомление и останавливается при отключении/ошибке; `MainActivity.onStop` не отключает сессию; `onTaskRemoved` не завершает сервис; `onDestroy` освобождает ресурсы — реализовано, на устройстве не проверялось.
 - PTT: микрофон активен только при удержании; пока палец на кнопке, pager не перехватывает свайп (`userScrollEnabled = !pttHolding`); свайп между страницами вне удержания и вкладки работают; при смене страницы/отключении/обрыве микрофон выключается — реализовано, на устройстве не проверялось.
-- Локализация: 13 языков (`en` + 12) + `zh-Hant` fallback, по 127 ключей, одинаковый набор и плейсхолдеры; `verify-android-localization.ps1` проходит; известные коды ошибок и `pc_audio_unavailable` показывают локализованный текст Android.
+- Обновления из GitHub Releases: `UpdateManager`/`UpdateClient`/`UpdateModels` проверяют последний релиз (таймаут 10 с, `User-Agent: MicBridge/1.3.0`, только HTTPS-домены GitHub), сравнивают semver, выбирают APK-ассет, берут SHA-256 из `digest` или `SHA256SUMS.txt` (без контрольной суммы установка не выполняется), скачивают в `cacheDir/updates/MicBridge-<версия>.apk` с прогрессом/отменой и проверкой SHA-256, переиспользуют проверенный кэш, запрашивают разрешение неизвестных источников через `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES` и запускают установщик через `FileProvider` (`ACTION_VIEW`, `application/vnd.android.package-archive`, `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`); автопроверка один раз при показе экрана подключения (ошибки тихо), ручная — с локализованными статусами/ошибками, установка не запускается во время активной сессии — реализовано; чистые функции и состояния покрыты 19 тестами, на устройстве загрузка/установка не проверялись.
+- Локализация: 13 языков (`en` + 12) + `zh-Hant` fallback, по 146 ключей, одинаковый набор и плейсхолдеры; `verify-android-localization.ps1` проходит; известные коды ошибок, `pc_audio_unavailable` и ошибки обновлений показывают локализованный текст Android.
 - `docs/android.md` отражает фактическую реализацию и результаты проверки.

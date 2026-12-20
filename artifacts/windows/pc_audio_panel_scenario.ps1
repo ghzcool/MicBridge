@@ -135,7 +135,7 @@ try {
     if ($InstanceSuffix) { $env:MICBRIDGE_INSTANCE_SUFFIX = $InstanceSuffix } else { Remove-Item Env:\MICBRIDGE_INSTANCE_SUFFIX -ErrorAction SilentlyContinue }
 
     Log ("Запуск приложения: {0}, порт {1}, устройство pcAudio «{2}», suffix='{3}', settings='{4}'" -f $Exe, $Port, $Device, $InstanceSuffix, $SettingsDir)
-    $app = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden
+    $app = Start-Process -FilePath $Exe -ArgumentList '--show' -PassThru -WindowStyle Hidden
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     while (-not (Test-Listening $Port) -and $sw.ElapsedMilliseconds -lt 12000) { Start-Sleep -Milliseconds 200 }
     if (-not (Test-Listening $Port)) { throw "Сервер не начал слушать порт $Port" }
@@ -163,7 +163,7 @@ try {
 
     # --- клик по тумблеру «Звук на телефон» (вкл) ---
     $toggleX = 341.0
-    $toggleY = $pr.LogicalH - 581.0
+    $toggleY = 230.5
     $okOn = $false
     for ($attempt = 0; $attempt -lt 4 -and -not $okOn; $attempt++) {
         [void](Click-Logical $app.Id $toggleX $toggleY)

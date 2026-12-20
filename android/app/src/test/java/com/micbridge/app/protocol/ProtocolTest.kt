@@ -202,7 +202,7 @@ class ProtocolTest {
     fun helloJsonContainsRequiredFields() {
         val json = Protocol.buildHelloJson("Pixel 8")
         assertTrue(json.contains("\"app\":\"MicBridge\""))
-        assertTrue(json.contains("\"version\":\"1.1.0\""))
+        assertTrue(json.contains("\"version\":\"1.3.0\""))
         assertTrue(json.contains("\"device\":\"Pixel 8\""))
         assertTrue(json.contains("\"sampleRate\":48000"))
         assertTrue(json.contains("\"channels\":1"))
@@ -212,8 +212,8 @@ class ProtocolTest {
     }
 
     @Test
-    fun appVersionIs110() {
-        assertEquals("1.1.0", Protocol.APP_VERSION)
+    fun appVersionIs130() {
+        assertEquals("1.3.0", Protocol.APP_VERSION)
         assertEquals("pcAudio", Protocol.FEATURE_PC_AUDIO)
     }
 

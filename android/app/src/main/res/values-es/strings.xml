@@ -127,4 +127,23 @@
     <string name="notification_channel_name">Sesión activa</string>
     <string name="notification_connecting">Conectando…</string>
     <string name="notification_connected">Conectado: %1$s</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_checking">Buscando actualizaciones…</string>
+    <string name="update_up_to_date">Tienes la última versión</string>
+    <string name="update_available_title">Actualización v%1$s disponible</string>
+    <string name="update_download_install">Descargar e instalar</string>
+    <string name="update_downloading">Descargando… %1$d%%</string>
+    <string name="update_cancel">Cancelar</string>
+    <string name="update_ready_install">Actualización v%1$s descargada</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_installing">Abriendo instalador…</string>
+    <string name="update_error_network">No se pudieron buscar actualizaciones: error de red</string>
+    <string name="update_error_invalid_response">Respuesta del servidor no válida</string>
+    <string name="update_error_no_apk">La versión no contiene ningún APK</string>
+    <string name="update_error_no_checksum">No se pudo verificar la suma de comprobación</string>
+    <string name="update_error_checksum_mismatch">La suma de comprobación no coincide; archivo eliminado</string>
+    <string name="update_error_download">No se pudo descargar la actualización</string>
+    <string name="update_error_install_permission">Permite instalar desde fuentes desconocidas en Ajustes y vuelve a la aplicación</string>
+    <string name="update_error_no_installer">No se encontró instalador en este dispositivo</string>
+    <string name="update_error_unknown">Error de actualización</string>
 </resources>

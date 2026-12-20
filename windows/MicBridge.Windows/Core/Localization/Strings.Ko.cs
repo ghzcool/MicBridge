@@ -102,6 +102,23 @@ internal static partial class Strings
         [L.QrErrVersion] = "지원하지 않는 QR 코드 버전입니다",
         [L.QrErrNoIp] = "QR 코드에 IP 주소가 없습니다",
 
+        [L.UpdateTitle] = "업데이트",
+        [L.UpdateCheck] = "업데이트 확인",
+        [L.UpdateChecking] = "확인 중…",
+        [L.UpdateUpToDate] = "최신 버전이 설치되어 있습니다",
+        [L.UpdateAvailable] = "업데이트 v{0} 사용 가능",
+        [L.UpdateInstall] = "설치",
+        [L.UpdateDownloading] = "다운로드 중… {0}%",
+        [L.UpdateRestarting] = "업데이트를 위해 다시 시작 중…",
+        [L.UpdateIdle] = "현재 버전 v{0}",
+        [L.UpdateOpenRelease] = "릴리스 열기",
+        [L.UpdateErrorCheck] = "업데이트를 확인할 수 없습니다",
+        [L.UpdateErrorMissingAsset] = "릴리스에 MicBridge.exe가 없습니다",
+        [L.UpdateErrorChecksum] = "업데이트 체크섬을 확인할 수 없습니다",
+        [L.UpdateErrorDownload] = "업데이트를 다운로드할 수 없습니다",
+        [L.UpdateErrorNotWritable] = "프로그램 폴더에 쓸 수 없습니다. 릴리스 페이지에서 수동으로 다운로드하세요.",
+        [L.UpdateErrorInstall] = "업데이트 설치 프로그램을 시작할 수 없습니다",
+
         [L.HelpText] =
             "MicBridge — Windows용 무선 마이크(Android 휴대폰의 소리를 수신).\n" +
             "\n" +

@@ -8,11 +8,11 @@
 Тестовый запуск для C:\fun\btmic\windows\MicBridge.Tests\bin\Release\net8.0-windows\MicBridge.Tests.dll (.NETCoreApp,Version=v8.0)
 Общее количество тестовых файлов (1), соответствующих указанному шаблону.
 
-Пройден!   : не пройдено     0, пройдено   271, пропущено     0, всего   271, длительность 222 ms. - MicBridge.Tests.dll (net8.0)
+Пройден!   : не пройдено     0, пройдено   379, пропущено     0, всего   379, длительность 277 ms. - MicBridge.Tests.dll (net8.0)
 --- Публикация self-contained single-file win-x64 ---
   Определение проектов для восстановления...
-  Восстановлен C:\fun\btmic\windows\MicBridge.Windows\MicBridge.Windows.csproj (за 249 мс).
+  Восстановлен C:\fun\btmic\windows\MicBridge.Windows\MicBridge.Windows.csproj (за 281 мс).
   MicBridge.Windows -> C:\fun\btmic\windows\MicBridge.Windows\bin\Release\net8.0-windows\win-x64\MicBridge.dll
-  MicBridge.Windows -> C:\fun\btmic\dist\windows\
-Готово: C:\fun\btmic\dist\windows\MicBridge.exe (63,2 МБ)
+  MicBridge.Windows -> C:\fun\btmic\dist\windows-next\
+Готово: C:\fun\btmic\dist\windows-next\MicBridge.exe (63,2 МБ)
 

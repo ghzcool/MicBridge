@@ -102,6 +102,23 @@ internal static partial class Strings
         [L.QrErrVersion] = "असमर्थित QR कोड संस्करण",
         [L.QrErrNoIp] = "QR कोड में IP पता नहीं है",
 
+        [L.UpdateTitle] = "अपडेट",
+        [L.UpdateCheck] = "अपडेट जांचें",
+        [L.UpdateChecking] = "जाँच हो रही है…",
+        [L.UpdateUpToDate] = "नवीनतम संस्करण स्थापित है",
+        [L.UpdateAvailable] = "अपडेट v{0} उपलब्ध है",
+        [L.UpdateInstall] = "इंस्टॉल करें",
+        [L.UpdateDownloading] = "डाउनलोड हो रहा है… {0}%",
+        [L.UpdateRestarting] = "अपडेट के लिए पुनः आरंभ…",
+        [L.UpdateIdle] = "वर्तमान संस्करण v{0}",
+        [L.UpdateOpenRelease] = "रिलीज़ खोलें",
+        [L.UpdateErrorCheck] = "अपडेट जांचे नहीं जा सके",
+        [L.UpdateErrorMissingAsset] = "रिलीज़ में MicBridge.exe नहीं है",
+        [L.UpdateErrorChecksum] = "अपडेट चेकसम सत्यापित नहीं हो सका",
+        [L.UpdateErrorDownload] = "अपडेट डाउनलोड नहीं हो सका",
+        [L.UpdateErrorNotWritable] = "प्रोग्राम फ़ोल्डर में लिखा नहीं जा सकता। रिलीज़ पृष्ठ से मैन्युअल रूप से डाउनलोड करें।",
+        [L.UpdateErrorInstall] = "अपडेट इंस्टॉलर प्रारंभ नहीं हो सका",
+
         [L.HelpText] =
             "MicBridge — Windows के लिए वायरलेस माइक्रोफ़ोन (Android फ़ोन से ध्वनि प्राप्त करता है)।\n" +
             "\n" +

@@ -102,6 +102,23 @@ internal static partial class Strings
         [L.QrErrVersion] = "Versión de código QR no compatible",
         [L.QrErrNoIp] = "El código QR no contiene una dirección IP",
 
+        [L.UpdateTitle] = "Actualizaciones",
+        [L.UpdateCheck] = "Buscar actualizaciones",
+        [L.UpdateChecking] = "Comprobando…",
+        [L.UpdateUpToDate] = "Tienes la última versión",
+        [L.UpdateAvailable] = "Actualización v{0} disponible",
+        [L.UpdateInstall] = "Instalar",
+        [L.UpdateDownloading] = "Descargando… {0}%",
+        [L.UpdateRestarting] = "Reiniciando para actualizar…",
+        [L.UpdateIdle] = "Versión actual v{0}",
+        [L.UpdateOpenRelease] = "Abrir publicación",
+        [L.UpdateErrorCheck] = "No se pudieron comprobar las actualizaciones",
+        [L.UpdateErrorMissingAsset] = "La versión no contiene MicBridge.exe",
+        [L.UpdateErrorChecksum] = "No se pudo verificar la suma de comprobación",
+        [L.UpdateErrorDownload] = "No se pudo descargar la actualización",
+        [L.UpdateErrorNotWritable] = "La carpeta del programa no permite escritura. Descarga la versión manualmente desde la página de la versión.",
+        [L.UpdateErrorInstall] = "No se pudo iniciar el instalador de la actualización",
+
         [L.HelpText] =
             "MicBridge — micrófono inalámbrico para Windows (recibe sonido de un teléfono Android).\n" +
             "\n" +

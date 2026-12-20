@@ -1,49 +1,49 @@
 {
   "label": "panel",
-  "timestamp": "2026-12-20 00:56:38",
+  "timestamp": "2026-12-20 10:48:39",
   "statuses": [
     {
-      "tick": 5.0763571,
+      "tick": 2.6191067,
       "enabled": true,
       "error": null,
       "pcAudioCount": 0,
-      "seq": 2
+      "seq": 1
     },
     {
-      "tick": 6.8955621,
+      "tick": 4.4354865,
       "enabled": false,
       "error": null,
-      "pcAudioCount": 91,
-      "seq": 95
+      "pcAudioCount": 90,
+      "seq": 93
     },
     {
-      "tick": 12.2120035,
+      "tick": 12.4019301,
       "enabled": true,
       "error": null,
-      "pcAudioCount": 91,
-      "seq": 99
+      "pcAudioCount": 90,
+      "seq": 98
     },
     {
-      "tick": 19.0843858,
+      "tick": 19.1093233,
       "enabled": false,
       "error": null,
-      "pcAudioCount": 433,
-      "seq": 445
+      "pcAudioCount": 423,
+      "seq": 435
     }
   ],
   "sends": [
     {
-      "tick": 12.0001592,
+      "tick": 12.0031954,
       "value": true
     },
     {
-      "tick": 19.0000646,
+      "tick": 19.0045995,
       "value": false
     }
   ],
-  "pcAudioTotal": 433,
+  "pcAudioTotal": 423,
   "pingCount": 11,
-  "lastPcAudioTick": 19.0320276,
+  "lastPcAudioTick": 19.0421556,
   "aliveAtEnd": true,
   "closedAfterBye": true
 }

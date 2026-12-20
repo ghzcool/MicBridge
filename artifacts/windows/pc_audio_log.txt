@@ -1,28 +1,28 @@
-01:00:39.986 PcAudio harness (main): сервер 127.0.0.1:47803, воспроизведение тона в «Steam Streaming Microphone»
-01:00:40.047 PASS  hello_features_negotiated: ok=True, version=1.2.0, features_present=True, features=[pcAudio], virtualMic=MicBridge Virtual Microphone, seq=0
-01:00:40.204 PASS  speaker_on_status: json={"enabled":true}
-01:00:40.205 PASS  status_before_pc_audio: PC_AUDIO до STATUS: False; порядок кадров соблюдён=True
-01:00:41.015 PASS  pc_audio_zeros_before_tone: кадров=41, все нулевые=True, макс. пик=0,000000
-01:00:44.958 PASS  speaker_repeat_on_status: json={"enabled":true}
-01:00:45.410 PASS  pc_audio_continues_after_repeat: после повторного SPEAKER 1 получено 23 кадров PC_AUDIO за 0.45 с
-01:00:45.461 PASS  speaker_off_status: json={"enabled":false}
-01:00:46.462 PASS  no_pc_audio_after_off_status: PC_AUDIO после STATUS false: False; кадров после выключения: 0
-01:00:47.320 PASS  speaker_re_enable: STATUS={"enabled":true}, PC_AUDIO за 0.7 с=36
-01:00:48.034 PASS  speaker_off_again: json={"enabled":false}, PC_AUDIO после=0
-01:00:48.050 PASS  session_alive_over_6s_and_bye: сессия жива перед BYE=True (PING/PONG работали > 6 с), закрыта после BYE=True
-01:00:48.079 PC_AUDIO gap: {"index":261,"tick":6.6198948,"gapMs":1214.2603999999997}
-01:00:48.080 PASS  pc_audio_frames_1920: кадров=297, все по 1920 байт=True
-01:00:48.080 PASS  tone_440_detected: кадров тона=106 (ожидается ~100), выпадений в устойчивой части тона=0, стартовых переходных кадров=6, первый=53, последний=158
-01:00:48.080 PASS  tone_440_amplitude_rms_freq: громкость устройства: scalar=1,000, усиление=1,000; RMS=0,3536 (ожидается ~0,3536), пик=0,5000 (ожидается ~0,5000), нормализовано: RMS=0,3536, пик=0,5000; частота=440,2 Гц, Гёрцель 440=0,5000, 660=0,0003, 1000=0,0002, отсчётов=78720
-01:00:48.080 PASS  silence_before_tone: кадров до тона=53, все нулевые=True
-01:00:48.081 PASS  silence_after_tone: окно тишины=63 кадров [198..260], макс. пик=0,000000
-01:00:48.082 PASS  pc_audio_cadence_20ms: средний интервал=20,00 мс, частота=50,00 кадр/с, макс. интервал=21,1 мс, пауз >50 мс=0
-01:00:48.082 PASS  ping_pong_during_pc_audio: PING получено 3, интервалы=[2.00, 2.01] с, PC_AUDIO до/после первого PING=True/True
-01:00:48.083 PASS  server_seq_unified: кадров после HELLO_ACK=305, ожидался Seq 0..304 по порядку; ок=True
-01:00:48.086 PASS  legacy_client_ack_without_features: json={"ok":true,"server":"MicBridge","version":"1.2.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960}
-01:00:50.390 PASS  legacy_client_no_pc_audio_frames: типы полученных кадров=[5], PING=True
-01:00:50.394 PASS  legacy_client_speaker_rejected: error=unsupported_feature, message=Возможность pcAudio не согласована, closed=True
-01:00:50.411 PASS  unknown_features_no_pc_audio_and_speaker_rejected: ACK features present=True [], ERROR=unsupported_feature, closed=True
-01:00:50.413 PASS  invalid_features_type_bad_hello: error=bad_hello, message=Поле features в HELLO должно быть массивом строк, closed=True
-01:00:50.430 PASS  bad_speaker_payload_protocol_error: error=protocol_error, message=Кадр SPEAKER должен содержать 1 байт: 0x00 или 0x01, closed=True
-01:00:50.430 === ИТОГ: проверок 25, не пройдено 0 ===
+10:47:03.805 PcAudio harness (main): сервер 127.0.0.1:47803, воспроизведение тона в «Steam Streaming Microphone»
+10:47:03.863 PASS  hello_features_negotiated: ok=True, version=1.3.0, features_present=True, features=[pcAudio], virtualMic=MicBridge Virtual Microphone, seq=0
+10:47:04.195 PASS  speaker_on_status: json={"enabled":true}
+10:47:04.197 PASS  status_before_pc_audio: PC_AUDIO до STATUS: False; порядок кадров соблюдён=True
+10:47:05.006 PASS  pc_audio_zeros_before_tone: кадров=41, все нулевые=True, макс. пик=0,000000
+10:47:09.009 PASS  speaker_repeat_on_status: json={"enabled":true}
+10:47:09.461 PASS  pc_audio_continues_after_repeat: после повторного SPEAKER 1 получено 23 кадров PC_AUDIO за 0.45 с
+10:47:09.500 PASS  speaker_off_status: json={"enabled":false}
+10:47:10.501 PASS  no_pc_audio_after_off_status: PC_AUDIO после STATUS false: False; кадров после выключения: 0
+10:47:11.509 PASS  speaker_re_enable: STATUS={"enabled":true}, PC_AUDIO за 0.7 с=36
+10:47:12.218 PASS  speaker_off_again: json={"enabled":false}, PC_AUDIO после=0
+10:47:12.234 PASS  session_alive_over_6s_and_bye: сессия жива перед BYE=True (PING/PONG работали > 6 с), закрыта после BYE=True
+10:47:12.269 PC_AUDIO gap: {"index":264,"tick":6.989562,"gapMs":1351.3058000000005}
+10:47:12.269 PASS  pc_audio_frames_1920: кадров=300, все по 1920 байт=True
+10:47:12.270 PASS  tone_440_detected: кадров тона=106 (ожидается ~100), выпадений в устойчивой части тона=0, стартовых переходных кадров=6, первый=57, последний=162
+10:47:12.270 PASS  tone_440_amplitude_rms_freq: громкость устройства: scalar=1,000, усиление=1,000; RMS=0,3536 (ожидается ~0,3536), пик=0,5000 (ожидается ~0,5000), нормализовано: RMS=0,3536, пик=0,5000; частота=440,2 Гц, Гёрцель 440=0,5000, 660=0,0003, 1000=0,0002, отсчётов=78720
+10:47:12.270 PASS  silence_before_tone: кадров до тона=57, все нулевые=True
+10:47:12.272 PASS  silence_after_tone: окно тишины=62 кадров [202..263], макс. пик=0,000000
+10:47:12.272 PASS  pc_audio_cadence_20ms: средний интервал=20,00 мс, частота=50,01 кадр/с, макс. интервал=21,0 мс, пауз >50 мс=0
+10:47:12.273 PASS  ping_pong_during_pc_audio: PING получено 4, интервалы=[2.00, 2.00, 2.01] с, PC_AUDIO до/после первого PING=True/True
+10:47:12.274 PASS  server_seq_unified: кадров после HELLO_ACK=309, ожидался Seq 0..308 по порядку; ок=True
+10:47:12.278 PASS  legacy_client_ack_without_features: json={"ok":true,"server":"MicBridge","version":"1.3.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960}
+10:47:14.582 PASS  legacy_client_no_pc_audio_frames: типы полученных кадров=[5], PING=True
+10:47:14.585 PASS  legacy_client_speaker_rejected: error=unsupported_feature, message=Возможность pcAudio не согласована, closed=True
+10:47:14.603 PASS  unknown_features_no_pc_audio_and_speaker_rejected: ACK features present=True [], ERROR=unsupported_feature, closed=True
+10:47:14.605 PASS  invalid_features_type_bad_hello: error=bad_hello, message=Поле features в HELLO должно быть массивом строк, closed=True
+10:47:14.622 PASS  bad_speaker_payload_protocol_error: error=protocol_error, message=Кадр SPEAKER должен содержать 1 байт: 0x00 или 0x01, closed=True
+10:47:14.623 === ИТОГ: проверок 25, не пройдено 0 ===

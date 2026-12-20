@@ -1,0 +1,66 @@
+{
+  "timestamp": "2026-12-20 10:44:18",
+  "server": "127.0.0.1:47806",
+  "forceDefaultBeforeSpeaker": "",
+  "defaultBefore": "Mi TV (NVIDIA High Definition Audio)",
+  "defaultAfterEnable": "Mi TV (NVIDIA High Definition Audio)",
+  "defaultAfterTest": "Mi TV (NVIDIA High Definition Audio)",
+  "toneFramesSent": 125,
+  "toneDurationMs": 2500,
+  "pcAudioFrames": 182,
+  "measurements": {
+    "maxPeak": 0,
+    "stats": {
+      "Rms": 0,
+      "Peak": 0,
+      "Freq": 0,
+      "AmpExpected": 0,
+      "AmpOff1": 0,
+      "AmpOff2": 0,
+      "Count": 174720
+    }
+  },
+  "checks": [
+    {
+      "Name": "default_before_is_physical",
+      "Passed": true,
+      "Details": "default=«Mi TV (NVIDIA High Definition Audio)»"
+    },
+    {
+      "Name": "hello_ack_pc_audio",
+      "Passed": true,
+      "Details": "ok=True, features_present=True, features=[pcAudio], version=1.3.0"
+    },
+    {
+      "Name": "speaker_enabled_status",
+      "Passed": true,
+      "Details": "json={\"enabled\":true}"
+    },
+    {
+      "Name": "default_after_pc_audio_enable_is_physical",
+      "Passed": true,
+      "Details": "default=«Mi TV (NVIDIA High Definition Audio)»"
+    },
+    {
+      "Name": "pc_audio_stream_received",
+      "Passed": true,
+      "Details": "кадров PC_AUDIO=182 (ожидается >= 87)"
+    },
+    {
+      "Name": "no_440_feedback_tone",
+      "Passed": true,
+      "Details": "peak=0,000000, RMS=0,000000, Гёрцель 440=0,000000, 660=0,000000, 1000=0,000000, отсчётов=174720"
+    },
+    {
+      "Name": "speaker_disabled_status",
+      "Passed": true,
+      "Details": "json={\"enabled\":false}"
+    },
+    {
+      "Name": "default_after_test_is_physical",
+      "Passed": true,
+      "Details": "default=«Mi TV (NVIDIA High Definition Audio)»"
+    }
+  ],
+  "allPassed": true
+}

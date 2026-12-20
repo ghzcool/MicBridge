@@ -1,7 +1,9 @@
 ﻿param(
     [string]$Exe = "C:\fun\btmic\dist\windows\MicBridge.exe",
     [string]$OutDir = "C:\fun\btmic\artifacts\windows",
-    [int]$Port = 47800
+    [int]$Port = 47800,
+    [string]$SettingsDir = "",
+    [int]$TestPid = 0
 )
 # Сценарии проверки интерфейса Windows-приложения MicBridge (W2, W3, W5-статусы, W10, ввод порта, копирование, скрытие панели).
 # Панель скрывается при потере фокуса (клик вне панели), поэтому перед каждым действием она при необходимости показывается заново (--show).
@@ -49,8 +51,9 @@ $logPath = Join-Path $OutDir "ui_scenarios.log"
 $results = New-Object System.Collections.ArrayList
 Set-Content -Path $logPath -Value "" -Encoding UTF8
 $script:showTries = 0
+$script:testPid = $TestPid
 $script:logPathFile = Join-Path $env:LOCALAPPDATA "MicBridge\logs\micbridge.log"
-$script:settingsPath = Join-Path $env:APPDATA "MicBridge\settings.json"
+if ($SettingsDir) { $script:settingsPath = Join-Path $SettingsDir "settings.json" } else { $script:settingsPath = Join-Path $env:APPDATA "MicBridge\settings.json" }
 
 function Log([string]$msg) {
     $line = "{0:HH:mm:ss.fff} {1}" -f (Get-Date), $msg
@@ -61,7 +64,15 @@ function Check([string]$name, [bool]$ok, [string]$details) {
     [void]$results.Add([pscustomobject]@{ name = $name; passed = $ok; details = $details })
     Log ("{0}  {1}: {2}" -f $(if ($ok) { "PASS" } else { "FAIL" }), $name, $details)
 }
-function Get-AppProc { Get-Process -Name MicBridge -ErrorAction SilentlyContinue | Select-Object -First 1 }
+function Get-AppProcs {
+    if ($script:testPid -gt 0) {
+        $one = Get-Process -Id $script:testPid -ErrorAction SilentlyContinue
+        if ($one) { return @($one) }
+        return @()
+    }
+    return @(Get-Process -Name MicBridge -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Exe })
+}
+function Get-AppProc { Get-AppProcs | Select-Object -First 1 }
 function Is-Listening([int]$p) {
     $lines = & netstat -ano -p tcp | Select-String -Pattern (":{0}\s+.*LISTENING" -f $p)
     return [bool]$lines
@@ -213,7 +224,7 @@ try {
         Start-Sleep -Milliseconds 500
         $prErr = Get-PanelRect
         # при ошибке высота панели увеличивается на строку ошибки (~18 логических px)
-        $baseH = 811.4
+        $baseH = 885.7
         if ($prErr) { $errOk = ($prErr.H / $prErr.Scale) -gt ($baseH + 5) -and (Is-Listening $Port) }
     }
     $prErr = Ensure-Panel
@@ -269,7 +280,7 @@ try {
     # ---------- Один экземпляр ----------
     $second = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden
     $second.WaitForExit(8000) | Out-Null
-    $count = @(Get-Process -Name MicBridge -ErrorAction SilentlyContinue).Count
+    $count = @(Get-AppProcs).Count
     Check "single_instance" ($second.HasExited -and $count -eq 1) ("второй процесс завершился={0} (код {1}), число процессов MicBridge={2}" -f $second.HasExited, $(if ($second.HasExited) { $second.ExitCode } else { "n/a" }), $count)
 
     # ---------- W10: выход ----------

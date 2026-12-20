@@ -1,6 +1,13 @@
-﻿param([string]$Exe = "C:\fun\btmic\dist\windows\MicBridge.exe")
+﻿param([string]$Exe = "C:\fun\btmic\dist\windows\MicBridge.exe", [int]$ProcessId = 0)
 # Показывает панель работающего экземпляра (--show) и нажимает «Выход» (для корректного завершения без ghost-иконки).
 $ErrorActionPreference = "Stop"
+function Get-TargetProc {
+    if ($ProcessId -gt 0) { return Get-Process -Id $ProcessId -ErrorAction SilentlyContinue }
+    $all = @(Get-Process -Name MicBridge -ErrorAction SilentlyContinue)
+    $byPath = $all | Where-Object { $_.Path -eq $Exe } | Select-Object -First 1
+    if ($byPath) { return $byPath }
+    return $all | Select-Object -First 1
+}
 Add-Type -TypeDefinition @'
 using System; using System.Text; using System.Runtime.InteropServices;
 public static class ExitWin {
@@ -24,13 +31,13 @@ public static class ExitWin {
 '@
 try { [ExitWin]::SetProcessDpiAwarenessContext([IntPtr]::new(-4)) | Out-Null } catch { }
 for ($attempt = 0; $attempt -lt 5; $attempt++) {
-    $proc = Get-Process -Name MicBridge -ErrorAction SilentlyContinue | Select-Object -First 1
+    $proc = Get-TargetProc
     if (-not $proc) { break }
     $h = [ExitWin]::Find([uint32]$proc.Id, "MicBridge")
     if ($h -eq [IntPtr]::Zero) {
         Start-Process -FilePath $Exe -ArgumentList '--show' -WindowStyle Hidden
         Start-Sleep -Milliseconds 2600
-        $proc = Get-Process -Name MicBridge -ErrorAction SilentlyContinue | Select-Object -First 1
+        $proc = Get-TargetProc
         if (-not $proc) { break }
         $h = [ExitWin]::Find([uint32]$proc.Id, "MicBridge")
         if ($h -eq [IntPtr]::Zero) { continue }

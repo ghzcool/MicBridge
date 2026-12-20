@@ -139,7 +139,7 @@ public class LocalizationTests
     public void AllLanguages_HaveSameCompleteKeySet_WithNonEmptyValues()
     {
         var en = Loc.GetDictionary("en");
-        Assert.True(en.Count >= 87, $"Ожидалось не менее 87 ключей, есть {en.Count}");
+        Assert.True(en.Count == 103, $"Ожидается ровно 103 ключа, есть {en.Count}");
         Assert.Equal(en.Count, Loc.Keys.Count);
 
         foreach (string lang in Loc.SupportedLanguages)
@@ -342,6 +342,52 @@ public class LocalizationTests
         Assert.Equal("Подключите телефон", Loc.TFor("ru", L.PcAudioConnectPhone));
         Assert.Equal("Not supported by this phone", Loc.TFor("en", L.PcAudioUnsupported));
         Assert.Equal("Недоступно для этого телефона", Loc.TFor("ru", L.PcAudioUnsupported));
+    }
+
+    [Theory]
+    [InlineData(L.UpdateTitle)]
+    [InlineData(L.UpdateCheck)]
+    [InlineData(L.UpdateChecking)]
+    [InlineData(L.UpdateUpToDate)]
+    [InlineData(L.UpdateAvailable)]
+    [InlineData(L.UpdateInstall)]
+    [InlineData(L.UpdateDownloading)]
+    [InlineData(L.UpdateRestarting)]
+    [InlineData(L.UpdateIdle)]
+    [InlineData(L.UpdateOpenRelease)]
+    [InlineData(L.UpdateErrorCheck)]
+    [InlineData(L.UpdateErrorMissingAsset)]
+    [InlineData(L.UpdateErrorChecksum)]
+    [InlineData(L.UpdateErrorDownload)]
+    [InlineData(L.UpdateErrorNotWritable)]
+    [InlineData(L.UpdateErrorInstall)]
+    public void UpdateKeys_AreTranslatedInEveryLanguage(string key)
+    {
+        var en = Loc.GetDictionary("en");
+        string english = en[key];
+        Assert.False(string.IsNullOrWhiteSpace(english), $"en:{key}");
+        foreach (string lang in Loc.SupportedLanguages)
+        {
+            string value = Loc.GetDictionary(lang)[key];
+            Assert.False(string.IsNullOrWhiteSpace(value), $"{lang}:{key}");
+            if (lang != "en")
+                Assert.NotEqual(english, value);
+        }
+    }
+
+    [Fact]
+    public void UpdateLabels_RussianAndEnglish()
+    {
+        Assert.Equal("Updates", Loc.TFor("en", L.UpdateTitle));
+        Assert.Equal("Обновления", Loc.TFor("ru", L.UpdateTitle));
+        Assert.Equal("You have the latest version", Loc.TFor("en", L.UpdateUpToDate));
+        Assert.Equal("Установлена последняя версия", Loc.TFor("ru", L.UpdateUpToDate));
+        Assert.Equal("Update v{0} is available", Loc.TFor("en", L.UpdateAvailable));
+        Assert.Equal("Update v1.4.0 is available", Loc.TFor("en", L.UpdateAvailable, "1.4.0"));
+        Assert.Equal("Доступно обновление v1.4.0", Loc.TFor("ru", L.UpdateAvailable, "1.4.0"));
+        Assert.Equal("Downloading… 42%", Loc.TFor("en", L.UpdateDownloading, 42));
+        Assert.Equal("Загрузка… 42%", Loc.TFor("ru", L.UpdateDownloading, 42));
+        Assert.Contains("MicBridge.exe", Loc.TFor("ru", L.UpdateErrorMissingAsset));
     }
 
     [Fact]

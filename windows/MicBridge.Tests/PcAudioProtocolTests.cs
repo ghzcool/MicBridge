@@ -14,14 +14,14 @@ public class PcAudioProtocolTests
 
     private static byte[] HelloWithExtra(string extraJson)
     {
-        string json = $"{{\"app\":\"MicBridge\",\"version\":\"1.2.0\",\"device\":\"Pixel 8\",{Encoding.UTF8.GetString(AudioFields)},{extraJson}}}";
+        string json = $"{{\"app\":\"MicBridge\",\"version\":\"1.3.0\",\"device\":\"Pixel 8\",{Encoding.UTF8.GetString(AudioFields)},{extraJson}}}";
         return Encoding.UTF8.GetBytes(json);
     }
 
     [Fact]
-    public void AppVersion_Is_1_2_0()
+    public void AppVersion_Is_1_3_0()
     {
-        Assert.Equal("1.2.0", AppInfo.Version);
+        Assert.Equal("1.3.0", AppInfo.Version);
     }
 
     [Theory]
@@ -78,7 +78,7 @@ public class PcAudioProtocolTests
     [Fact]
     public void Hello_WithoutFeatures_IsValidAndNotSpecified()
     {
-        string json = "{\"app\":\"MicBridge\",\"version\":\"1.2.0\",\"device\":\"Pixel 8\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960}";
+        string json = "{\"app\":\"MicBridge\",\"version\":\"1.3.0\",\"device\":\"Pixel 8\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960}";
         var result = HelloParser.Parse(Encoding.UTF8.GetBytes(json), out var info, out _);
 
         Assert.Equal(HelloParseResult.Ok, result);
@@ -142,14 +142,14 @@ public class PcAudioProtocolTests
     }
 
     [Fact]
-    public void HelloAckOk_WithoutFeatures_HasNoFeaturesProperty_AndUsesVersion_1_2_0()
+    public void HelloAckOk_WithoutFeatures_HasNoFeaturesProperty_AndUsesVersion_1_3_0()
     {
         var payload = ProtocolMessages.HelloAckOk("Steam Streaming Microphone", "DESKTOP-ABC");
         using var doc = JsonDocument.Parse(payload);
         var root = doc.RootElement;
 
         Assert.True(root.GetProperty("ok").GetBoolean());
-        Assert.Equal("1.2.0", root.GetProperty("version").GetString());
+        Assert.Equal("1.3.0", root.GetProperty("version").GetString());
         Assert.False(root.TryGetProperty("features", out _));
     }
 
@@ -161,7 +161,7 @@ public class PcAudioProtocolTests
         var features = doc.RootElement.GetProperty("features");
         Assert.Equal(JsonValueKind.Array, features.ValueKind);
         Assert.Equal(new[] { "pcAudio" }, features.EnumerateArray().Select(e => e.GetString()).ToArray());
-        Assert.Equal("1.2.0", doc.RootElement.GetProperty("version").GetString());
+        Assert.Equal("1.3.0", doc.RootElement.GetProperty("version").GetString());
 
         var emptyPayload = ProtocolMessages.HelloAckOk("Steam Streaming Microphone", features: Array.Empty<string>());
         using var emptyDoc = JsonDocument.Parse(emptyPayload);

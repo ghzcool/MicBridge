@@ -127,4 +127,23 @@
     <string name="notification_channel_name">Etkin oturum</string>
     <string name="notification_connecting">Bağlanıyor…</string>
     <string name="notification_connected">Bağlandı: %1$s</string>
+    <string name="update_check">Güncellemeleri denetle</string>
+    <string name="update_checking">Güncellemeler denetleniyor…</string>
+    <string name="update_up_to_date">En son sürüm yüklü</string>
+    <string name="update_available_title">v%1$s güncellemesi mevcut</string>
+    <string name="update_download_install">İndir ve yükle</string>
+    <string name="update_downloading">İndiriliyor… %1$d%%</string>
+    <string name="update_cancel">İptal</string>
+    <string name="update_ready_install">v%1$s güncellemesi indirildi</string>
+    <string name="update_install">Yükle</string>
+    <string name="update_installing">Yükleyici açılıyor…</string>
+    <string name="update_error_network">Güncellemeler denetlenemedi: ağ hatası</string>
+    <string name="update_error_invalid_response">Geçersiz sunucu yanıtı</string>
+    <string name="update_error_no_apk">Sürümde APK dosyası yok</string>
+    <string name="update_error_no_checksum">Sağlama toplamı doğrulanamadı</string>
+    <string name="update_error_checksum_mismatch">Sağlama toplamı eşleşmedi; dosya silindi</string>
+    <string name="update_error_download">Güncelleme indirilemedi</string>
+    <string name="update_error_install_permission">Ayarlarda bilinmeyen kaynaklardan yüklemeye izin verin ve uygulamaya dönün</string>
+    <string name="update_error_no_installer">Bu cihazda yükleyici bulunamadı</string>
+    <string name="update_error_unknown">Güncelleme hatası</string>
 </resources>

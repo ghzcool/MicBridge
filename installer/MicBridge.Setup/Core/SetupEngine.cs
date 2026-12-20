@@ -34,6 +34,8 @@ public sealed class SetupEngine
                 return Finish(SetupOutcome.Create(OutcomeKind.ResourceError, error), progress);
             }
 
+            AudioDeviceInfo? previousDefault = DefaultAudioDevices.CapturePreviousDefault();
+
             Report(progress, Loc.T("step.status"));
             DriverStatusSnapshot status = EvaluateCurrentStatus(verifySignature: true, resources);
             SetupLog.Info(
@@ -51,6 +53,7 @@ public sealed class SetupEngine
                     return Finish(SetupOutcome.Create(OutcomeKind.Conflict), progress);
                 case InstallDecision.AlreadyInstalled:
                     Report(progress, Loc.T("step.alreadyInstalled"));
+                    ApplyDefaultPlaybackGuard(previousDefault, progress);
                     return Finish(SetupOutcome.Create(OutcomeKind.AlreadyInstalled), progress);
             }
 
@@ -83,7 +86,7 @@ public sealed class SetupEngine
                         package.SignatureDetail);
                 }
 
-                SetupOutcome outcome = InstallStaged(package, status, forceReinstall, progress);
+                SetupOutcome outcome = InstallStaged(package, status, forceReinstall, previousDefault, progress);
                 return Finish(outcome, progress);
             }
         }
@@ -237,6 +240,7 @@ public sealed class SetupEngine
         StagedPackage package,
         DriverStatusSnapshot before,
         bool forceReinstall,
+        AudioDeviceInfo? previousDefault,
         IProgress<string>? progress)
     {
         Report(progress, Loc.T("step.copyInf"));
@@ -334,6 +338,7 @@ public sealed class SetupEngine
             SetupLog.Info(
                 $"Installation verified: {SetupConstants.SpeakerFriendlyName} and " +
                 $"{SetupConstants.MicrophoneFriendlyName} are active");
+            ApplyDefaultPlaybackGuard(previousDefault, progress);
             return SetupOutcome.Create(before.Installed && forceReinstall
                 ? OutcomeKind.AlreadyInstalled
                 : OutcomeKind.Success);
@@ -350,6 +355,7 @@ public sealed class SetupEngine
         if (reboot)
         {
             SetupLog.Warn("Endpoints are not active yet; Windows requested a reboot. " + deviceInfo);
+            ApplyDefaultPlaybackGuard(previousDefault, progress);
             return SetupOutcome.Create(OutcomeKind.RebootRequired);
         }
 
@@ -628,6 +634,42 @@ public sealed class SetupEngine
         if (parts.Count == 0)
             parts.Add("driver remnants are still present");
         return string.Join("; ", parts);
+    }
+
+    private static void ApplyDefaultPlaybackGuard(AudioDeviceInfo? previousDefault, IProgress<string>? progress)
+    {
+        try
+        {
+            Report(progress, Loc.T("step.defaultGuard"));
+            DefaultGuardResult result = DefaultAudioDevices.ApplyGuard(previousDefault);
+            string oldName = result.OldDefault ?? "<none>";
+            string newName = result.NewDefault ?? result.Target?.FriendlyName ?? "<none>";
+
+            switch (result.Decision)
+            {
+                case DefaultPlaybackDecision.KeepCurrent:
+                    progress?.Report(Loc.Format("step.defaultKept", newName));
+                    break;
+                case DefaultPlaybackDecision.SwitchToPrevious:
+                case DefaultPlaybackDecision.SwitchToPhysical:
+                    progress?.Report(Loc.Format("step.defaultSwitched", oldName, newName));
+                    break;
+                case DefaultPlaybackDecision.NoPhysicalCandidate:
+                    progress?.Report(Loc.Format("step.defaultNoCandidate", oldName));
+                    break;
+                case DefaultPlaybackDecision.NoCurrentDevice:
+                    SetupLog.Warn("Default playback guard: no default render device");
+                    break;
+            }
+
+            SetupLog.Info(
+                $"Default playback guard outcome: decision={result.Decision}, old='{oldName}', new='{newName}', " +
+                $"applied={result.Applied}, verified={result.Verified}, error={result.Error ?? "<none>"}");
+        }
+        catch (Exception ex)
+        {
+            SetupLog.Warn("Default playback guard wrapper failed: " + ex.Message);
+        }
     }
 
     private static void Report(IProgress<string>? progress, string message)

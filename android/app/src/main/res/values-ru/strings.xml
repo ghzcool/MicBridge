@@ -127,4 +127,23 @@
     <string name="notification_channel_name">Активная сессия</string>
     <string name="notification_connecting">Подключение…</string>
     <string name="notification_connected">Подключено: %1$s</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_up_to_date">Установлена последняя версия</string>
+    <string name="update_available_title">Доступно обновление v%1$s</string>
+    <string name="update_download_install">Скачать и установить</string>
+    <string name="update_downloading">Загрузка… %1$d%%</string>
+    <string name="update_cancel">Отмена</string>
+    <string name="update_ready_install">Обновление v%1$s загружено</string>
+    <string name="update_install">Установить</string>
+    <string name="update_installing">Запуск установщика…</string>
+    <string name="update_error_network">Не удалось проверить обновления: ошибка сети</string>
+    <string name="update_error_invalid_response">Некорректный ответ сервера</string>
+    <string name="update_error_no_apk">В релизе нет APK-файла</string>
+    <string name="update_error_no_checksum">Не удалось проверить контрольную сумму</string>
+    <string name="update_error_checksum_mismatch">Контрольная сумма не совпала, файл удалён</string>
+    <string name="update_error_download">Не удалось скачать обновление</string>
+    <string name="update_error_install_permission">Разрешите установку из неизвестных источников в настройках и вернитесь в приложение</string>
+    <string name="update_error_no_installer">На устройстве не найден установщик</string>
+    <string name="update_error_unknown">Ошибка обновления</string>
 </resources>

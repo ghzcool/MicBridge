@@ -17,6 +17,8 @@ import com.micbridge.app.session.PcSpeakerMachine
 import com.micbridge.app.session.PcSpeakerState
 import com.micbridge.app.session.SessionFailure
 import com.micbridge.app.session.SpeakerStatus
+import com.micbridge.app.update.UpdateManager
+import com.micbridge.app.update.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,6 +57,25 @@ class MicBridgeController(context: Context) {
 
     @Volatile
     private var speakerTimeoutRunnable: Runnable? = null
+
+    // GitHub Releases updater (app-scoped; available update persists across session/Activity changes)
+    private val updateManager = UpdateManager(appContext) { isSessionActive() }
+    val updateState: StateFlow<UpdateState> = updateManager.state
+
+    // ---------------------------------------------------------------- updates
+
+    /** Called once when the connection screen is shown; runs the silent automatic check. */
+    fun onConnectScreenShown() = updateManager.checkAutomatically()
+
+    /** Called on connection screen ON_RESUME (return from unknown-sources Settings). */
+    fun onConnectScreenResumed() = updateManager.onAppResumed()
+
+    fun checkForUpdates() = updateManager.checkManually()
+    fun downloadAndInstallUpdate() = updateManager.downloadAndInstall()
+    fun cancelUpdateDownload() = updateManager.cancelDownload()
+
+    private fun isSessionActive(): Boolean =
+        session != null || _state.value.connecting || _state.value.connected
 
     // ---------------------------------------------------------------- input fields
 

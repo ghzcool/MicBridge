@@ -127,4 +127,23 @@
     <string name="notification_channel_name">सक्रिय सत्र</string>
     <string name="notification_connecting">कनेक्ट हो रहा है…</string>
     <string name="notification_connected">कनेक्टेड: %1$s</string>
+    <string name="update_check">अपडेट जाँचें</string>
+    <string name="update_checking">अपडेट जाँचे जा रहे हैं…</string>
+    <string name="update_up_to_date">नवीनतम संस्करण इंस्टॉल है</string>
+    <string name="update_available_title">अपडेट v%1$s उपलब्ध है</string>
+    <string name="update_download_install">डाउनलोड और इंस्टॉल करें</string>
+    <string name="update_downloading">डाउनलोड हो रहा है… %1$d%%</string>
+    <string name="update_cancel">रद्द करें</string>
+    <string name="update_ready_install">अपडेट v%1$s डाउनलोड हो गया</string>
+    <string name="update_install">इंस्टॉल करें</string>
+    <string name="update_installing">इंस्टॉलर खोला जा रहा है…</string>
+    <string name="update_error_network">अपडेट जाँचे नहीं जा सके: नेटवर्क त्रुटि</string>
+    <string name="update_error_invalid_response">अमान्य सर्वर प्रतिक्रिया</string>
+    <string name="update_error_no_apk">रिलीज़ में कोई APK फ़ाइल नहीं है</string>
+    <string name="update_error_no_checksum">चेकसम सत्यापित नहीं हो सका</string>
+    <string name="update_error_checksum_mismatch">चेकसम मेल नहीं खाया, फ़ाइल हटा दी गई</string>
+    <string name="update_error_download">अपडेट डाउनलोड नहीं हो सका</string>
+    <string name="update_error_install_permission">सेटिंग्स में अज्ञात स्रोतों से इंस्टॉल की अनुमति दें और ऐप पर लौटें</string>
+    <string name="update_error_no_installer">इस डिवाइस पर इंस्टॉलर नहीं मिला</string>
+    <string name="update_error_unknown">अपडेट त्रुटि</string>
 </resources>

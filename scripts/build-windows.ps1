@@ -1,7 +1,8 @@
 ﻿param(
     [string]$Configuration = "Release",
     [switch]$SkipTests,
-    [switch]$SkipPublish
+    [switch]$SkipPublish,
+    [string]$OutDir = ""
 )
 # Сборка Windows-приложения MicBridge: unit-тесты + публикация self-contained single-file win-x64 в dist\windows\MicBridge.exe.
 $ErrorActionPreference = "Stop"
@@ -35,7 +36,11 @@ Write-Host "Используется .NET SDK 8: $dotnet"
 
 $appProject = Join-Path $root "windows\MicBridge.Windows\MicBridge.Windows.csproj"
 $testProject = Join-Path $root "windows\MicBridge.Tests\MicBridge.Tests.csproj"
-$outDir = Join-Path $root "dist\windows"
+if ($OutDir) {
+    $outDir = if ([IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $root $OutDir }
+} else {
+    $outDir = Join-Path $root "dist\windows"
+}
 
 if (-not $SkipTests) {
     Write-Host "--- Unit-тесты ---"

@@ -68,6 +68,10 @@ public static class Loc
         ["step.createDevice"] = "Creating root device ROOT\\VirtualAudioDriver...",
         ["step.bindDriver"] = "Binding driver to ROOT\\VirtualAudioDriver...",
         ["step.waitDevices"] = "Waiting for Speakers (Unitra Virtual Audio Cable) and Microphone Array (Unitra Virtual Audio Cable) endpoints (up to {0} s)...",
+        ["step.defaultGuard"] = "Checking default playback device...",
+        ["step.defaultKept"] = "Default playback device is {0}",
+        ["step.defaultSwitched"] = "Default playback device switched: {0} → {1}",
+        ["step.defaultNoCandidate"] = "Warning: default playback device is {0}, but no physical playback device was found to switch to.",
         ["step.removeDevice"] = "Removing device {0}...",
         ["step.deletePackage"] = "Removing driver package {0}...",
         ["step.done"] = "Operation finished (exit code {0}).",
@@ -89,7 +93,7 @@ public static class Loc
         ["cli.status.no"] = "no",
         ["cli.invalidArgs"] = "Invalid arguments: {0}",
         ["cli.help"] =
-            "MicBridge.Setup 1.2.0 — MicBridge Virtual Microphone Setup\n" +
+            "MicBridge.Setup 1.3.0 — MicBridge Virtual Microphone Setup\n" +
             "\n" +
             "Usage:\n" +
             "  MicBridge.Setup.exe                     Open the setup window (requires administrator, UAC).\n" +
@@ -177,6 +181,10 @@ public static class Loc
         ["step.createDevice"] = "Создание корневого устройства ROOT\\VirtualAudioDriver...",
         ["step.bindDriver"] = "Привязка драйвера к ROOT\\VirtualAudioDriver...",
         ["step.waitDevices"] = "Ожидание устройств Speakers (Unitra Virtual Audio Cable) и Microphone Array (Unitra Virtual Audio Cable) (до {0} с)...",
+        ["step.defaultGuard"] = "Проверка устройства воспроизведения по умолчанию...",
+        ["step.defaultKept"] = "Устройство воспроизведения по умолчанию: {0}",
+        ["step.defaultSwitched"] = "Устройство воспроизведения по умолчанию переключено: {0} → {1}",
+        ["step.defaultNoCandidate"] = "Предупреждение: устройство воспроизведения по умолчанию — {0}, но физическое устройство для переключения не найдено.",
         ["step.removeDevice"] = "Удаление устройства {0}...",
         ["step.deletePackage"] = "Удаление пакета драйвера {0}...",
         ["step.done"] = "Операция завершена (код возврата {0}).",
@@ -198,7 +206,7 @@ public static class Loc
         ["cli.status.no"] = "нет",
         ["cli.invalidArgs"] = "Неверные аргументы: {0}",
         ["cli.help"] =
-            "MicBridge.Setup 1.2.0 — установка MicBridge Virtual Microphone\n" +
+            "MicBridge.Setup 1.3.0 — установка MicBridge Virtual Microphone\n" +
             "\n" +
             "Использование:\n" +
             "  MicBridge.Setup.exe                     Открыть окно установщика (требуются права администратора, UAC).\n" +

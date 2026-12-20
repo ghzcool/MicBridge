@@ -111,6 +111,24 @@ public static class L
     public const string QrErrVersion = "qr.err.version";
     public const string QrErrNoIp = "qr.err.noIp";
 
+    // Обновления из GitHub Releases
+    public const string UpdateTitle = "update.title";
+    public const string UpdateCheck = "update.check";
+    public const string UpdateChecking = "update.checking";
+    public const string UpdateUpToDate = "update.upToDate";
+    public const string UpdateAvailable = "update.available";
+    public const string UpdateInstall = "update.install";
+    public const string UpdateDownloading = "update.downloading";
+    public const string UpdateRestarting = "update.restarting";
+    public const string UpdateIdle = "update.idle";
+    public const string UpdateOpenRelease = "update.openRelease";
+    public const string UpdateErrorCheck = "update.error.check";
+    public const string UpdateErrorMissingAsset = "update.error.missingAsset";
+    public const string UpdateErrorChecksum = "update.error.checksum";
+    public const string UpdateErrorDownload = "update.error.download";
+    public const string UpdateErrorNotWritable = "update.error.notWritable";
+    public const string UpdateErrorInstall = "update.error.install";
+
     // Справка командной строки
     public const string HelpText = "help.text";
 }

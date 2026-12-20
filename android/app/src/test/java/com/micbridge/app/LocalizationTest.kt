@@ -8,6 +8,7 @@ import com.micbridge.app.protocol.ServerErrorFallback
 import com.micbridge.app.protocol.ServerErrorResolver
 import com.micbridge.app.protocol.ValidationReason
 import com.micbridge.app.session.PcSpeakerError
+import com.micbridge.app.update.UpdateError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -200,5 +201,26 @@ class LocalizationTest {
             R.string.error_server_unsupported_feature,
             Localization.serverErrorCodeRes(ServerErrorCode.UNSUPPORTED_FEATURE)
         )
+    }
+
+    @Test
+    fun updateErrorsAreLocalized() {
+        val expected = mapOf(
+            UpdateError.NETWORK to R.string.update_error_network,
+            UpdateError.INVALID_RESPONSE to R.string.update_error_invalid_response,
+            UpdateError.NO_APK_ASSET to R.string.update_error_no_apk,
+            UpdateError.NO_CHECKSUM to R.string.update_error_no_checksum,
+            UpdateError.CHECKSUM_MISMATCH to R.string.update_error_checksum_mismatch,
+            UpdateError.DOWNLOAD_FAILED to R.string.update_error_download,
+            UpdateError.INSTALL_PERMISSION_REQUIRED to R.string.update_error_install_permission,
+            UpdateError.NO_INSTALLER to R.string.update_error_no_installer,
+            UpdateError.UNKNOWN to R.string.update_error_unknown
+        )
+        assertEquals(UpdateError.entries.size, expected.size)
+        for ((error, res) in expected) {
+            assertEquals(UiMessage.Res(res), Localization.updateErrorMessage(error))
+        }
+        assertEquals(UpdateError.entries.size, expected.values.toSet().size)
+        assertTrue(expected.values.all { it != 0 })
     }
 }

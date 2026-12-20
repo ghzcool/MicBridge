@@ -10,6 +10,7 @@ import com.micbridge.app.protocol.ServerErrorFallback
 import com.micbridge.app.protocol.ValidationReason
 import com.micbridge.app.session.PcSpeakerError
 import com.micbridge.app.session.SessionFailure
+import com.micbridge.app.update.UpdateError
 
 /**
  * User-visible message stored in UI state. Resource messages are resolved at render time
@@ -68,6 +69,19 @@ object Localization {
         ProtocolErrorKind.BAD_PC_AUDIO_SIZE -> R.string.error_protocol_bad_pc_audio_size
         ProtocolErrorKind.BAD_SPEAKER_STATUS -> R.string.error_protocol_bad_speaker_status
         ProtocolErrorKind.FEATURE_NOT_NEGOTIATED -> R.string.error_protocol_feature_not_negotiated
+    }
+
+    /** Localized message for an update check/download/install failure. */
+    fun updateErrorMessage(error: UpdateError): UiMessage = when (error) {
+        UpdateError.NETWORK -> UiMessage.Res(R.string.update_error_network)
+        UpdateError.INVALID_RESPONSE -> UiMessage.Res(R.string.update_error_invalid_response)
+        UpdateError.NO_APK_ASSET -> UiMessage.Res(R.string.update_error_no_apk)
+        UpdateError.NO_CHECKSUM -> UiMessage.Res(R.string.update_error_no_checksum)
+        UpdateError.CHECKSUM_MISMATCH -> UiMessage.Res(R.string.update_error_checksum_mismatch)
+        UpdateError.DOWNLOAD_FAILED -> UiMessage.Res(R.string.update_error_download)
+        UpdateError.INSTALL_PERMISSION_REQUIRED -> UiMessage.Res(R.string.update_error_install_permission)
+        UpdateError.NO_INSTALLER -> UiMessage.Res(R.string.update_error_no_installer)
+        UpdateError.UNKNOWN -> UiMessage.Res(R.string.update_error_unknown)
     }
 
     /** Localized message for a PC sound (speaker) failure. */

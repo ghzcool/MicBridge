@@ -127,4 +127,23 @@
     <string name="notification_channel_name">Active session</string>
     <string name="notification_connecting">Connecting…</string>
     <string name="notification_connected">Connected: %1$s</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_available_title">Update v%1$s available</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_ready_install">Update v%1$s downloaded</string>
+    <string name="update_install">Install</string>
+    <string name="update_installing">Opening installer…</string>
+    <string name="update_error_network">Could not check for updates: network error</string>
+    <string name="update_error_invalid_response">Invalid server response</string>
+    <string name="update_error_no_apk">The release has no APK file</string>
+    <string name="update_error_no_checksum">Could not verify the checksum</string>
+    <string name="update_error_checksum_mismatch">Checksum mismatch: the file was deleted</string>
+    <string name="update_error_download">Could not download the update</string>
+    <string name="update_error_install_permission">Allow installing from unknown sources in Settings, then return to the app</string>
+    <string name="update_error_no_installer">No installer found on this device</string>
+    <string name="update_error_unknown">Update error</string>
 </resources>

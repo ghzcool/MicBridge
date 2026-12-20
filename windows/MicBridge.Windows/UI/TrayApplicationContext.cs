@@ -2,6 +2,7 @@ using MicBridge.Core;
 using MicBridge.Core.Audio;
 using MicBridge.Core.Localization;
 using MicBridge.Core.Server;
+using MicBridge.Core.Updates;
 
 namespace MicBridge.UI;
 
@@ -14,6 +15,7 @@ public sealed class TrayApplicationContext : ApplicationContext
     private readonly PopupPanel _panel;
     private readonly NotifyIcon _notifyIcon;
     private readonly MicServer _server;
+    private readonly UpdateService _updateService;
     private readonly SemaphoreSlim _ops = new(1, 1);
     private readonly System.Windows.Forms.Timer _watchdog;
     private readonly RegisteredWaitHandle? _showRegistration;
@@ -40,6 +42,9 @@ public sealed class TrayApplicationContext : ApplicationContext
     private string? _backendCaptureName;
     private string? _backendError = Loc.T(L.BackendChecking);
     private TrayStatus _status = (TrayStatus)(-1);
+    private UpdateUiState _updateState = UpdateStateMachine.Initial();
+    private UpdatePlan? _availableUpdate;
+    private bool _updateBusy;
 
     public TrayApplicationContext(bool showPanelInitially, EventWaitHandle? showEvent)
     {
@@ -55,6 +60,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         _server.MicActiveChanged += OnMicActiveChanged;
         _server.LevelChanged += OnLevelChanged;
         _server.PcAudioChanged += OnPcAudioChanged;
+        _updateService = new UpdateService();
 
         _panel = new PopupPanel();
         _ = _panel.Handle; // создаём handle заранее, чтобы BeginInvoke работал с самого начала
@@ -65,7 +71,9 @@ public sealed class TrayApplicationContext : ApplicationContext
         _panel.ConnectionApplyRequested += OnConnectionApplyRequested;
         _panel.CopyRequested += OnCopyRequested;
         _panel.ExitRequested += OnExitRequested;
+        _panel.UpdateActionRequested += OnUpdateActionRequested;
         _panel.PanelHidden += () => _lastPanelHiddenTick = Environment.TickCount64;
+        _panel.SetUpdateState(_updateState);
 
         _notifyIcon = new NotifyIcon
         {
@@ -102,6 +110,9 @@ public sealed class TrayApplicationContext : ApplicationContext
             // Показываем панель после старта цикла сообщений, чтобы активация окна сработала корректно
             _panel.BeginInvoke(new Action(ShowPanelFromTray));
         }
+
+        // Автопроверка обновлений в фоне после старта трея; ошибки сети не показываются.
+        _panel.BeginInvoke(new Action(() => _ = CheckForUpdatesAsync(manual: false)));
     }
 
     // ------------------------------------------------------------------ Потоки/события
@@ -291,6 +302,9 @@ public sealed class TrayApplicationContext : ApplicationContext
     private void OpenBackendUi()
     {
         DisposeBackend();
+        // Защита от цифрового эха: при старте сервера/открытии бэкенда возвращаем физический вывод по умолчанию,
+        // если Windows назначила им виртуальный микрофон (например, Speakers (Unitra Virtual Audio Cable)).
+        DefaultPlaybackGuard.EnsurePhysicalDefault("запуск сервера");
         try
         {
             var backend = VirtualMicBackend.Open();
@@ -423,6 +437,136 @@ public sealed class TrayApplicationContext : ApplicationContext
         ApplyPhase(ServerPhase.Error, Loc.T(L.PhaseBackendUnavailable));
     }
 
+    // ------------------------------------------------------------------ Обновления
+
+    private void OnUpdateActionRequested()
+    {
+        if (_exiting || _updateBusy)
+            return;
+        if (_updateState.Phase == UpdateUiPhase.Available && _availableUpdate != null)
+        {
+            _ = InstallUpdateAsync(_availableUpdate);
+            return;
+        }
+        if (UpdatePresentation.OffersReleasePage(_updateState) && !string.IsNullOrWhiteSpace(_updateState.ReleaseUrl))
+        {
+            OpenReleasePage(_updateState.ReleaseUrl!);
+            return;
+        }
+        _ = CheckForUpdatesAsync(manual: true);
+    }
+
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (_exiting || _updateBusy)
+            return;
+        _updateBusy = true;
+        _availableUpdate = null;
+        _updateState = UpdateStateMachine.BeginCheck();
+        _panel.SetUpdateState(_updateState);
+        try
+        {
+            var result = await _updateService.CheckAsync();
+            if (_exiting)
+                return;
+            if (result.Kind == UpdateCheckKind.Available)
+                _availableUpdate = result.Plan;
+            _updateState = UpdateStateMachine.ApplyCheckResult(result, manual);
+            _panel.SetUpdateState(_updateState);
+            if (result.Kind == UpdateCheckKind.Error)
+                AppLog.Warn($"Проверка обновлений: {result.ErrorKind} ({result.Detail})");
+            else if (result.Kind == UpdateCheckKind.Available)
+                AppLog.Info($"Доступно обновление v{result.Plan?.VersionText}");
+            else
+                AppLog.Info($"Обновления: установлена последняя версия (v{AppInfo.Version})");
+        }
+        catch (Exception ex)
+        {
+            if (!_exiting)
+            {
+                AppLog.Warn($"Ошибка проверки обновлений: {ex.GetType().Name}: {ex.Message}");
+                _updateState = UpdateStateMachine.ApplyCheckResult(
+                    new UpdateCheckResult(UpdateCheckKind.Error, null, ErrorKind: UpdateErrorKind.Network, Detail: ex.Message),
+                    manual);
+                _panel.SetUpdateState(_updateState);
+            }
+        }
+        finally
+        {
+            _updateBusy = false;
+        }
+    }
+
+    private async Task InstallUpdateAsync(UpdatePlan plan)
+    {
+        if (_exiting || _updateBusy)
+            return;
+        _updateBusy = true;
+        string version = plan.VersionText;
+        _updateState = UpdateStateMachine.BeginDownload(plan);
+        _panel.SetUpdateState(_updateState);
+        AppLog.Info($"Начата загрузка обновления v{version}");
+        try
+        {
+            var progress = new Progress<int>(percent =>
+            {
+                if (_exiting || _updateState.Phase != UpdateUiPhase.Downloading)
+                    return;
+                _updateState = UpdateStateMachine.WithDownloadProgress(_updateState, percent);
+                _panel.SetUpdateState(_updateState);
+            });
+            var download = await _updateService.DownloadAsync(plan, progress);
+            if (_exiting)
+                return;
+
+            string exePath = Environment.ProcessPath ?? Application.ExecutablePath;
+            string logPath = Path.Combine(Path.GetDirectoryName(AppLog.DefaultLogPath) ?? Path.GetTempPath(), "update-error.log");
+            string script = _updateService.PrepareAndLaunchInstaller(plan, download, exePath, Environment.ProcessId, logPath);
+            AppLog.Info($"Обновление v{version} загружено и проверено; запущен помощник: {script}");
+            _updateState = UpdateStateMachine.Restarting(version);
+            _panel.SetUpdateState(_updateState);
+            await Task.Delay(250);
+            _updateBusy = false;
+            await ExitAsync();
+        }
+        catch (UpdateException ex)
+        {
+            _updateBusy = false;
+            if (_exiting)
+                return;
+            AppLog.Warn($"Ошибка установки обновления ({ex.Kind}): {ex.Message}");
+            _updateState = UpdateStateMachine.Fail(ex.Kind, version, plan.ReleaseUrl);
+            _panel.SetUpdateState(_updateState);
+        }
+        catch (Exception ex)
+        {
+            _updateBusy = false;
+            if (_exiting)
+                return;
+            AppLog.Warn($"Ошибка установки обновления: {ex.GetType().Name}: {ex.Message}");
+            _updateState = UpdateStateMachine.Fail(UpdateErrorKind.Install, version, plan.ReleaseUrl);
+            _panel.SetUpdateState(_updateState);
+        }
+    }
+
+    private void OpenReleasePage(string url)
+    {
+        if (!UpdateSecurity.IsAllowedHttpsUrl(url))
+        {
+            AppLog.Warn($"Ссылка на релиз отклонена: {url}");
+            return;
+        }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            AppLog.Info($"Открыта страница релиза: {url}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"Не удалось открыть страницу релиза: {ex.Message}");
+        }
+    }
+
     // ------------------------------------------------------------------ Обработчики UI
 
     private void OnConnectionApplyRequested(string ip, int port)
@@ -547,6 +691,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         {
             try { _watchdog.Dispose(); } catch { }
             try { _notifyIcon.Dispose(); } catch { }
+            try { _updateService.Dispose(); } catch { }
             _trayIcon?.Dispose();
             _ops.Dispose();
         }

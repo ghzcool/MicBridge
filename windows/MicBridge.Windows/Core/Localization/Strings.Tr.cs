@@ -102,6 +102,23 @@ internal static partial class Strings
         [L.QrErrVersion] = "Desteklenmeyen QR kod sürümü",
         [L.QrErrNoIp] = "QR kodda IP adresi yok",
 
+        [L.UpdateTitle] = "Güncellemeler",
+        [L.UpdateCheck] = "Güncellemeleri denetle",
+        [L.UpdateChecking] = "Denetleniyor…",
+        [L.UpdateUpToDate] = "En son sürüm yüklü",
+        [L.UpdateAvailable] = "v{0} güncellemesi mevcut",
+        [L.UpdateInstall] = "Yükle",
+        [L.UpdateDownloading] = "İndiriliyor… {0}%",
+        [L.UpdateRestarting] = "Güncelleme için yeniden başlatılıyor…",
+        [L.UpdateIdle] = "Geçerli sürüm v{0}",
+        [L.UpdateOpenRelease] = "Sürümü aç",
+        [L.UpdateErrorCheck] = "Güncellemeler denetlenemedi",
+        [L.UpdateErrorMissingAsset] = "Sürümde MicBridge.exe yok",
+        [L.UpdateErrorChecksum] = "Güncelleme sağlama toplamı doğrulanamadı",
+        [L.UpdateErrorDownload] = "Güncelleme indirilemedi",
+        [L.UpdateErrorNotWritable] = "Program klasörü yazılabilir değil. Sürümü sürüm sayfasından el ile indirin.",
+        [L.UpdateErrorInstall] = "Güncelleme yükleyicisi başlatılamadı",
+
         [L.HelpText] =
             "MicBridge — Windows için kablosuz mikrofon (Android telefondan ses alır).\n" +
             "\n" +

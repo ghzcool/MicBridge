@@ -1,20 +1,20 @@
 ﻿
-00:56:13.103 Запуск приложения: C:\fun\btmic\dist\windows\MicBridge.exe, порт 47803, устройство pcAudio «Steam Streaming Microphone», suffix='-regpanel', settings='C:\Users\Family\AppData\Local\Temp\mb_reg_panel'
-00:56:14.518 Клиент panelClient запущен: 00:56:14.432 HELLO_ACK ok=True legacy=False features=[pcAudio]
-00:56:19.019 Снимок pc_audio_panel_off.png: окно 700x1420, логическая высота 811,4
-00:56:19.516 После клика по тумблеру (вкл): STATUS получен=True
-00:56:21.353 После повторного клика по тумблеру (выкл): STATUS получен=True
-00:56:29.122 Снимок pc_audio_panel_phone_on.png (включение с телефона): окно 700x1420
-00:56:38.549 Клиент завершён: статусов=4, PC_AUDIO всего=433, PING=11, aliveAtEnd=True, closedAfterBye=True
-00:56:38.555   STATUS tick=5,08 enabled=True error= pcAudioCount=0 seq=2
-00:56:38.556   STATUS tick=6,90 enabled=False error= pcAudioCount=91 seq=95
-00:56:38.557   STATUS tick=12,21 enabled=True error= pcAudioCount=91 seq=99
-00:56:38.559   STATUS tick=19,08 enabled=False error= pcAudioCount=433 seq=445
-00:56:38.567 PASS  panel_toggle_on_status: panel click 1 -> STATUS enabled=True, pcAudioCount=0
-00:56:38.569 PASS  panel_toggle_starts_pc_audio: panel click 2 -> STATUS enabled=False, PC_AUDIO before off=91 (ожидается >= 40 за ~1.2+ с)
-00:56:38.572 PASS  panel_toggle_stops_pc_audio: PC_AUDIO при включённом тумблере=91
-00:56:38.575 PASS  phone_speaker_on_status: phone SPEAKER 1 -> STATUS enabled=True, PC_AUDIO пока выключено=91 (не выросло с 91)
-00:56:38.576 PASS  phone_speaker_starts_and_stops_pc_audio: phone SPEAKER 0 -> STATUS enabled=False; PC_AUDIO за время phone-on=342 (ожидается >=150); после последнего STATUS false=0
-00:56:38.577 PASS  panel_client_alive_and_bye: aliveAtEnd=True, closedAfterBye=True, PING=11 (ожидается ~12 за 24 с)
-00:56:40.454 PASS  panel_app_exit_and_port_free: процесс завершён=True, порт 47803 свободен=True
-00:56:40.463 === ИТОГ: проверок 7, не пройдено 0 ===
+10:48:13.736 Запуск приложения: C:\fun\btmic\dist\windows-next\MicBridge.exe, порт 47803, устройство pcAudio «Steam Streaming Microphone», suffix='-pcpanel', settings='C:\Users\Family\AppData\Local\Temp\mb_pc13_panel'
+10:48:15.422 Клиент panelClient запущен: 10:48:15.322 HELLO_ACK ok=True legacy=False features=[pcAudio]
+10:48:17.280 Снимок pc_audio_panel_off.png: окно 700x1550, логическая высота 885,7
+10:48:17.920 После клика по тумблеру (вкл): STATUS получен=True
+10:48:19.772 После повторного клика по тумблеру (выкл): STATUS получен=True
+10:48:30.008 Снимок pc_audio_panel_phone_on.png (включение с телефона): окно 700x1550
+10:48:39.448 Клиент завершён: статусов=4, PC_AUDIO всего=423, PING=11, aliveAtEnd=True, closedAfterBye=True
+10:48:39.453   STATUS tick=2,62 enabled=True error= pcAudioCount=0 seq=1
+10:48:39.454   STATUS tick=4,44 enabled=False error= pcAudioCount=90 seq=93
+10:48:39.456   STATUS tick=12,40 enabled=True error= pcAudioCount=90 seq=98
+10:48:39.457   STATUS tick=19,11 enabled=False error= pcAudioCount=423 seq=435
+10:48:39.466 PASS  panel_toggle_on_status: panel click 1 -> STATUS enabled=True, pcAudioCount=0
+10:48:39.467 PASS  panel_toggle_starts_pc_audio: panel click 2 -> STATUS enabled=False, PC_AUDIO before off=90 (ожидается >= 40 за ~1.2+ с)
+10:48:39.469 PASS  panel_toggle_stops_pc_audio: PC_AUDIO при включённом тумблере=90
+10:48:39.471 PASS  phone_speaker_on_status: phone SPEAKER 1 -> STATUS enabled=True, PC_AUDIO пока выключено=90 (не выросло с 90)
+10:48:39.472 PASS  phone_speaker_starts_and_stops_pc_audio: phone SPEAKER 0 -> STATUS enabled=False; PC_AUDIO за время phone-on=333 (ожидается >=150); после последнего STATUS false=0
+10:48:39.474 PASS  panel_client_alive_and_bye: aliveAtEnd=True, closedAfterBye=True, PING=11 (ожидается ~12 за 24 с)
+10:48:41.363 PASS  panel_app_exit_and_port_free: процесс завершён=True, порт 47803 свободен=True
+10:48:41.369 === ИТОГ: проверок 7, не пройдено 0 ===

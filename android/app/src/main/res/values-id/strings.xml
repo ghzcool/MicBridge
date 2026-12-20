@@ -127,4 +127,23 @@
     <string name="notification_channel_name">Sesi aktif</string>
     <string name="notification_connecting">Menghubungkan…</string>
     <string name="notification_connected">Terhubung: %1$s</string>
+    <string name="update_check">Periksa pembaruan</string>
+    <string name="update_checking">Memeriksa pembaruan…</string>
+    <string name="update_up_to_date">Versi terbaru sudah terpasang</string>
+    <string name="update_available_title">Pembaruan v%1$s tersedia</string>
+    <string name="update_download_install">Unduh dan pasang</string>
+    <string name="update_downloading">Mengunduh… %1$d%%</string>
+    <string name="update_cancel">Batal</string>
+    <string name="update_ready_install">Pembaruan v%1$s sudah diunduh</string>
+    <string name="update_install">Pasang</string>
+    <string name="update_installing">Membuka penginstal…</string>
+    <string name="update_error_network">Tidak dapat memeriksa pembaruan: kesalahan jaringan</string>
+    <string name="update_error_invalid_response">Respons server tidak valid</string>
+    <string name="update_error_no_apk">Rilis tidak berisi file APK</string>
+    <string name="update_error_no_checksum">Tidak dapat memverifikasi checksum</string>
+    <string name="update_error_checksum_mismatch">Checksum tidak cocok; file dihapus</string>
+    <string name="update_error_download">Tidak dapat mengunduh pembaruan</string>
+    <string name="update_error_install_permission">Izinkan pemasangan dari sumber tidak dikenal di Setelan, lalu kembali ke aplikasi</string>
+    <string name="update_error_no_installer">Penginstal tidak ditemukan di perangkat ini</string>
+    <string name="update_error_unknown">Kesalahan pembaruan</string>
 </resources>

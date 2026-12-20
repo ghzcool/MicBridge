@@ -102,6 +102,23 @@ internal static partial class Strings
         [L.QrErrVersion] = "不支持的二维码版本",
         [L.QrErrNoIp] = "二维码中没有 IP 地址",
 
+        [L.UpdateTitle] = "更新",
+        [L.UpdateCheck] = "检查更新",
+        [L.UpdateChecking] = "检查中…",
+        [L.UpdateUpToDate] = "已安装最新版本",
+        [L.UpdateAvailable] = "有可用更新 v{0}",
+        [L.UpdateInstall] = "安装",
+        [L.UpdateDownloading] = "下载中… {0}%",
+        [L.UpdateRestarting] = "正在重启以更新…",
+        [L.UpdateIdle] = "当前版本 v{0}",
+        [L.UpdateOpenRelease] = "打开发布页",
+        [L.UpdateErrorCheck] = "无法检查更新",
+        [L.UpdateErrorMissingAsset] = "发布中缺少 MicBridge.exe",
+        [L.UpdateErrorChecksum] = "无法验证更新校验和",
+        [L.UpdateErrorDownload] = "无法下载更新",
+        [L.UpdateErrorNotWritable] = "程序文件夹不可写。请从发布页面手动下载版本。",
+        [L.UpdateErrorInstall] = "无法启动更新安装程序",
+
         [L.HelpText] =
             "MicBridge — Windows 无线麦克风（接收 Android 手机的声音）。\n" +
             "\n" +

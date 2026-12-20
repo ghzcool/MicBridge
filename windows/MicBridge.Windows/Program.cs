@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using MicBridge.Core;
 using MicBridge.Core.Localization;
+using MicBridge.Core.Updates;
 using MicBridge.UI;
 
 namespace MicBridge;
@@ -34,6 +35,8 @@ internal static class Program
             WriteConsole(Loc.T(L.HelpText));
             return 0;
         }
+        if (HasArg(args, "--check-updates"))
+            return CheckUpdatesCli();
 
         // Диагностическое переопределение имён объектов одного экземпляра (для параллельного тестового запуска).
         string instanceSuffix = NormalizeInstanceSuffix(Environment.GetEnvironmentVariable("MICBRIDGE_INSTANCE_SUFFIX"));
@@ -110,6 +113,32 @@ internal static class Program
 
     private static bool HasArg(string[] args, string name) =>
         args.Any(a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
+
+    private static int CheckUpdatesCli()
+    {
+        try
+        {
+            using var service = new UpdateService();
+            var result = service.CheckAsync().GetAwaiter().GetResult();
+            switch (result.Kind)
+            {
+                case UpdateCheckKind.UpToDate:
+                    WriteConsole($"{AppInfo.Name} {AppInfo.Version}: {Loc.T(L.UpdateUpToDate)}");
+                    return 0;
+                case UpdateCheckKind.Available:
+                    WriteConsole(Loc.T(L.UpdateAvailable, result.Plan?.VersionText ?? result.Version ?? "?"));
+                    return 0;
+                default:
+                    WriteConsole(Loc.T(L.UpdateErrorCheck));
+                    return 1;
+            }
+        }
+        catch (Exception ex)
+        {
+            WriteConsole(Loc.T(L.UpdateErrorCheck) + ": " + ex.Message);
+            return 1;
+        }
+    }
 
     private static string NormalizeInstanceSuffix(string? value)
     {

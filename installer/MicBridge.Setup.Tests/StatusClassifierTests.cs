@@ -206,7 +206,7 @@ public sealed class StatusClassifierTests
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
             Assert.Equal("MicBridge.Setup", root.GetProperty("app").GetString());
-            Assert.Equal("1.2.0", root.GetProperty("version").GetString());
+            Assert.Equal("1.3.0", root.GetProperty("version").GetString());
             Assert.True(root.GetProperty("installed").GetBoolean());
             Assert.False(root.GetProperty("conflict").GetBoolean());
             Assert.True(root.GetProperty("resourcesValid").GetBoolean());

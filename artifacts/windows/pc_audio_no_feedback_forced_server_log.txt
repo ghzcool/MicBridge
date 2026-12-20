@@ -1,0 +1,20 @@
+2026-12-20 10:44:32.570 [INFO] --- Запуск MicBridge 1.3.0 (аргументы: нет) ---
+2026-12-20 10:44:32.859 [INFO] Найдено адресов для подключения: 1 (192.168.1.35)
+2026-12-20 10:44:32.859 [INFO] IP для QR: 192.168.1.35, порт: 47806
+2026-12-20 10:44:33.371 [INFO] Подготовлено устройство (capture) «Microphone Array (Unitra Virtual Audio Cable)»: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=1,000
+2026-12-20 10:44:33.396 [INFO] Подготовлено устройство (render) «Speakers (Unitra Virtual Audio Cable)»: Mute=False, MasterVolumeLevel=0,00 дБ, Scalar=1,000
+2026-12-20 10:44:33.446 [INFO] Выбран встроенный виртуальный микрофон MicBridge (драйвер UnitraMic: Unitra Virtual Audio Cable)
+2026-12-20 10:44:33.446 [INFO] Аудиобэкенд запущен: MicBridge Virtual Microphone | вывод: «Speakers (Unitra Virtual Audio Cable)» | захват: «Microphone Array (Unitra Virtual Audio Cable)»
+2026-12-20 10:44:33.458 [INFO] Сервер слушает 0.0.0.0:47806 (IPv4)
+2026-12-20 10:44:33.627 [INFO] Обновления: установлена последняя версия (v1.3.0)
+2026-12-20 10:44:34.234 [INFO] Клиент подключён: «NoFeedback-Harness» (127.0.0.1:52762), приложение MicBridgeHarness 1.3.0, pcAudio согласован
+2026-12-20 10:44:34.242 [INFO] SPEAKER 1 от клиента «NoFeedback-Harness»
+2026-12-20 10:44:34.397 [INFO] Защита от цифрового эха (включение звука на телефон): устройство по умолчанию «Speakers (Unitra Virtual Audio Cable)» является виртуальным микрофоном; переключаю на «Mi TV (NVIDIA High Definition Audio)»
+2026-12-20 10:44:34.457 [INFO] Устройство воспроизведения по умолчанию переключено: «Speakers (Unitra Virtual Audio Cable)» → «Mi TV (NVIDIA High Definition Audio)»
+2026-12-20 10:44:34.629 [INFO] Захват звука ПК: устройство «Mi TV (NVIDIA High Definition Audio)», формат 48000 Гц / 2 канал(ов) / 32 бит (IeeeFloat)
+2026-12-20 10:44:34.657 [INFO] Звук на телефон включён (клиент «NoFeedback-Harness», телефон)
+2026-12-20 10:44:34.992 [INFO] Микрофон телефона включён (клиент «NoFeedback-Harness»)
+2026-12-20 10:44:37.493 [INFO] Микрофон телефона выключен (клиент «NoFeedback-Harness»)
+2026-12-20 10:44:38.307 [INFO] SPEAKER 0 от клиента «NoFeedback-Harness»
+2026-12-20 10:44:38.357 [INFO] Звук на телефон выключен (клиент «NoFeedback-Harness», телефон)
+2026-12-20 10:44:38.359 [INFO] Клиент отключён: «NoFeedback-Harness» (127.0.0.1:52762) — клиент отправил BYE

@@ -127,4 +127,23 @@
     <string name="notification_channel_name">Aktive Sitzung</string>
     <string name="notification_connecting">Verbinden…</string>
     <string name="notification_connected">Verbunden: %1$s</string>
+    <string name="update_check">Nach Updates suchen</string>
+    <string name="update_checking">Suche nach Updates…</string>
+    <string name="update_up_to_date">Die neueste Version ist installiert</string>
+    <string name="update_available_title">Update v%1$s verfügbar</string>
+    <string name="update_download_install">Herunterladen und installieren</string>
+    <string name="update_downloading">Wird heruntergeladen… %1$d%%</string>
+    <string name="update_cancel">Abbrechen</string>
+    <string name="update_ready_install">Update v%1$s heruntergeladen</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_installing">Installationsprogramm wird geöffnet…</string>
+    <string name="update_error_network">Updates konnten nicht geprüft werden: Netzwerkfehler</string>
+    <string name="update_error_invalid_response">Ungültige Serverantwort</string>
+    <string name="update_error_no_apk">Das Release enthält keine APK-Datei</string>
+    <string name="update_error_no_checksum">Prüfsumme konnte nicht überprüft werden</string>
+    <string name="update_error_checksum_mismatch">Prüfsumme stimmt nicht überein; Datei wurde gelöscht</string>
+    <string name="update_error_download">Update konnte nicht heruntergeladen werden</string>
+    <string name="update_error_install_permission">Erlaube die Installation aus unbekannten Quellen in den Einstellungen und kehre zur App zurück</string>
+    <string name="update_error_no_installer">Kein Installationsprogramm auf diesem Gerät gefunden</string>
+    <string name="update_error_unknown">Updatefehler</string>
 </resources>

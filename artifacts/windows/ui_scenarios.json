@@ -2,22 +2,22 @@
     {
         "name":  "w2_panel_visible_after_show",
         "passed":  true,
-        "details":  "окно 700x1420 в (3122,638), масштаб 1,75"
+        "details":  "окно 700x1550 в (3122,508), масштаб 1,75"
     },
     {
         "name":  "port_listening_initial",
         "passed":  true,
-        "details":  "порт 47800 слушается=True"
+        "details":  "порт 47808 слушается=True"
     },
     {
         "name":  "w3_server_toggle_off",
         "passed":  true,
-        "details":  "после клика по переключателю порт 47800 слушается=False; снимок panel_server_off.png"
+        "details":  "после клика по переключателю порт 47808 слушается=False; снимок panel_server_off.png"
     },
     {
         "name":  "w3_server_toggle_on",
         "passed":  true,
-        "details":  "после повторного клика порт 47800 слушается=True; снимок panel_server_on.png"
+        "details":  "после повторного клика порт 47808 слушается=True; снимок panel_server_on.png"
     },
     {
         "name":  "w5_ui_connected_and_disconnected",
@@ -27,7 +27,7 @@
     {
         "name":  "copy_ip_port",
         "passed":  true,
-        "details":  "буфер обмена: \u0027192.168.1.35:47800\u0027 (ожидалось 192.168.1.35:47800)"
+        "details":  "буфер обмена: \u0027192.168.1.35:47808\u0027 (ожидалось 192.168.1.35:47808)"
     },
     {
         "name":  "ip_dropdown_opens_and_selects",
@@ -37,7 +37,7 @@
     {
         "name":  "invalid_port_rejected",
         "passed":  true,
-        "details":  "порт 80 отклонён: сервер слушает 47800=True, высота панели 1448px (с ошибкой выше обычной); снимок panel_port_error.png"
+        "details":  "порт 80 отклонён: сервер слушает 47808=True, высота панели 1578px (с ошибкой выше обычной); снимок panel_port_error.png"
     },
     {
         "name":  "port_change_restarts_server",
@@ -52,7 +52,7 @@
     {
         "name":  "port_change_back_to_default",
         "passed":  true,
-        "details":  "47800 слушается=True, 47802 слушается=False, settings.json={   \"port\": 47800,   \"preferredIp\": \"192.168.1.35\" }"
+        "details":  "47800 слушается=True, 47802 слушается=False, settings.json={   \"port\": 47808,   \"preferredIp\": \"192.168.1.35\" }"
     },
     {
         "name":  "escape_hides_panel",
@@ -72,6 +72,6 @@
     {
         "name":  "w10_exit_button",
         "passed":  true,
-        "details":  "процесс завершён=True, порт 47800 свободен=True, запись в журнале=True"
+        "details":  "процесс завершён=True, порт 47808 свободен=True, запись в журнале=True"
     }
 ]

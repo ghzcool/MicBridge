@@ -7,22 +7,22 @@
     {
         "name":  "panel_toggle_starts_pc_audio",
         "passed":  true,
-        "details":  "panel click 2 -\u003e STATUS enabled=False, PC_AUDIO before off=91 (ожидается \u003e= 40 за ~1.2+ с)"
+        "details":  "panel click 2 -\u003e STATUS enabled=False, PC_AUDIO before off=90 (ожидается \u003e= 40 за ~1.2+ с)"
     },
     {
         "name":  "panel_toggle_stops_pc_audio",
         "passed":  true,
-        "details":  "PC_AUDIO при включённом тумблере=91"
+        "details":  "PC_AUDIO при включённом тумблере=90"
     },
     {
         "name":  "phone_speaker_on_status",
         "passed":  true,
-        "details":  "phone SPEAKER 1 -\u003e STATUS enabled=True, PC_AUDIO пока выключено=91 (не выросло с 91)"
+        "details":  "phone SPEAKER 1 -\u003e STATUS enabled=True, PC_AUDIO пока выключено=90 (не выросло с 90)"
     },
     {
         "name":  "phone_speaker_starts_and_stops_pc_audio",
         "passed":  true,
-        "details":  "phone SPEAKER 0 -\u003e STATUS enabled=False; PC_AUDIO за время phone-on=342 (ожидается \u003e=150); после последнего STATUS false=0"
+        "details":  "phone SPEAKER 0 -\u003e STATUS enabled=False; PC_AUDIO за время phone-on=333 (ожидается \u003e=150); после последнего STATUS false=0"
     },
     {
         "name":  "panel_client_alive_and_bye",
