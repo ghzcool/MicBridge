@@ -1,9 +1,9 @@
-10:48:15.322 HELLO_ACK ok=True legacy=False features=[pcAudio]
-10:48:15.333 START hold=24 schedule=12:1,19:0
-10:48:17.898 STATUS enabled=True error=- pcAudioCount=0 seq=1 tick=2,62
-10:48:19.714 STATUS enabled=False error=- pcAudioCount=90 seq=93 tick=4,44
-10:48:27.335 SENT SPEAKER 1 tick=12,00 pcAudioBefore=90
-10:48:27.680 STATUS enabled=True error=- pcAudioCount=90 seq=98 tick=12,40
-10:48:34.337 SENT SPEAKER 0 tick=19,00 pcAudioBefore=423
-10:48:34.388 STATUS enabled=False error=- pcAudioCount=423 seq=435 tick=19,11
-10:48:39.369 END pcAudioCount=423 pings=11 alive=True closedBye=True
+11:40:15.519 HELLO_ACK ok=True legacy=False features=[pcAudio]
+11:40:15.530 START hold=24 schedule=12:1,19:0
+11:40:18.088 STATUS enabled=True error=- pcAudioCount=0 seq=1 tick=2,61
+11:40:21.850 STATUS enabled=False error=- pcAudioCount=88 seq=92 tick=6,38
+11:40:27.528 SENT SPEAKER 1 tick=12,00 pcAudioBefore=88
+11:40:27.876 STATUS enabled=True error=- pcAudioCount=88 seq=96 tick=12,40
+11:40:34.532 SENT SPEAKER 0 tick=19,00 pcAudioBefore=421
+11:40:34.541 STATUS enabled=False error=- pcAudioCount=421 seq=433 tick=19,07
+11:40:39.571 END pcAudioCount=421 pings=12 alive=True closedBye=True

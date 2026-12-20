@@ -11,39 +11,51 @@ public sealed class EmbeddedResourceTests
 
         Assert.True(report.IsValid, report.FirstError);
         Assert.True(report.DriverFilesValid);
-        Assert.Equal(5, report.Checks.Count);
+        Assert.True(report.PinnedFilesValid);
+        Assert.Equal(6, report.Checks.Count);
 
         ResourceCheck sys = report.Checks.Single(c => c.FileName == SetupConstants.SysFileName);
         ResourceCheck inf = report.Checks.Single(c => c.FileName == SetupConstants.InfFileName);
         ResourceCheck cat = report.Checks.Single(c => c.FileName == SetupConstants.CatFileName);
+        ResourceCheck camera = report.Checks.Single(c => c.FileName == SetupConstants.VirtualCameraDllFileName);
 
         Assert.Equal(SetupConstants.SysSha256, sys.ActualSha256);
         Assert.Equal(SetupConstants.InfSha256, inf.ActualSha256);
         Assert.Equal(SetupConstants.CatSha256, cat.ActualSha256);
+        Assert.Equal(SetupConstants.VirtualCameraDllSha256, camera.ActualSha256);
         Assert.Equal(70336, sys.Length);
+        Assert.Equal(4344832, camera.Length);
     }
 
     [Fact]
     public void EmbeddedResources_MatchThirdPartyFiles()
     {
         Assert.True(Directory.Exists(TestPaths.DriverDir), "third_party driver directory not found: " + TestPaths.DriverDir);
+        Assert.True(File.Exists(TestPaths.VcamDll), "virtual camera DLL not found: " + TestPaths.VcamDll);
 
         foreach (ResourceSpec spec in ResourceCatalog.All)
         {
             byte[]? embedded = EmbeddedResources.TryLoad(spec.ResourceName);
             Assert.NotNull(embedded);
-            string sourcePath = Path.Combine(TestPaths.DriverDir, spec.FileName);
+            string sourcePath = spec == ResourceCatalog.CameraDll
+                ? TestPaths.VcamDll
+                : Path.Combine(TestPaths.DriverDir, spec.FileName);
             Assert.True(File.Exists(sourcePath), "missing source file: " + sourcePath);
             byte[] source = File.ReadAllBytes(sourcePath);
             Assert.Equal(source, embedded);
         }
 
-        foreach (ResourceSpec spec in ResourceCatalog.DriverFiles)
+        foreach (ResourceSpec spec in ResourceCatalog.PinnedFiles)
         {
-            string sourcePath = Path.Combine(TestPaths.DriverDir, spec.FileName);
+            string sourcePath = spec == ResourceCatalog.CameraDll
+                ? TestPaths.VcamDll
+                : Path.Combine(TestPaths.DriverDir, spec.FileName);
             string hash = ResourceVerifier.ComputeFileSha256(sourcePath);
             Assert.Equal(spec.ExpectedSha256, hash);
         }
+
+        Assert.Equal(SetupConstants.VirtualCameraDllSha256, ResourceVerifier.ComputeFileSha256(TestPaths.VcamDll));
+        Assert.Equal(4344832L, new FileInfo(TestPaths.VcamDll).Length);
     }
 
     [Fact]
@@ -98,6 +110,9 @@ public sealed class EmbeddedResourceTests
         Assert.Equal(SetupConstants.SysSha256, ResourceCatalog.Sys.ExpectedSha256);
         Assert.Equal(SetupConstants.InfSha256, ResourceCatalog.Inf.ExpectedSha256);
         Assert.Equal(SetupConstants.CatSha256, ResourceCatalog.Cat.ExpectedSha256);
+        Assert.Equal(SetupConstants.VirtualCameraDllSha256, ResourceCatalog.CameraDll.ExpectedSha256);
+        Assert.Equal(4, ResourceCatalog.PinnedFiles.Count);
+        Assert.Equal(6, ResourceCatalog.All.Count);
     }
 
     [Fact]
@@ -117,9 +132,11 @@ public sealed class EmbeddedResourceTests
         Assert.Equal(SetupConstants.InfSha256, package.ActualHashes[SetupConstants.InfFileName]);
         Assert.Equal(SetupConstants.SysSha256, package.ActualHashes[SetupConstants.SysFileName]);
         Assert.Equal(SetupConstants.CatSha256, package.ActualHashes[SetupConstants.CatFileName]);
+        Assert.Equal(SetupConstants.VirtualCameraDllSha256, package.ActualHashes[SetupConstants.VirtualCameraDllFileName]);
         Assert.Equal(SetupConstants.InfSha256, ResourceVerifier.ComputeFileSha256(package.InfPath));
         Assert.Equal(SetupConstants.SysSha256, ResourceVerifier.ComputeFileSha256(package.SysPath));
         Assert.Equal(SetupConstants.CatSha256, ResourceVerifier.ComputeFileSha256(package.CatPath));
+        Assert.Equal(SetupConstants.VirtualCameraDllSha256, ResourceVerifier.ComputeFileSha256(package.CameraDllPath));
         Assert.False(string.IsNullOrWhiteSpace(package.SignatureDetail));
 
         package.Dispose();

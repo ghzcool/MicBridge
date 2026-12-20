@@ -202,19 +202,56 @@ class ProtocolTest {
     fun helloJsonContainsRequiredFields() {
         val json = Protocol.buildHelloJson("Pixel 8")
         assertTrue(json.contains("\"app\":\"MicBridge\""))
-        assertTrue(json.contains("\"version\":\"1.3.0\""))
+        assertTrue(json.contains("\"version\":\"2.0.0\""))
         assertTrue(json.contains("\"device\":\"Pixel 8\""))
         assertTrue(json.contains("\"sampleRate\":48000"))
         assertTrue(json.contains("\"channels\":1"))
         assertTrue(json.contains("\"bits\":16"))
         assertTrue(json.contains("\"frameSamples\":960"))
-        assertTrue(json.contains("\"features\":[\"pcAudio\"]"))
+        assertTrue(json.contains("\"features\":[\"pcAudio\",\"video\"]"))
     }
 
     @Test
-    fun appVersionIs130() {
-        assertEquals("1.3.0", Protocol.APP_VERSION)
+    fun appVersionIs200() {
+        assertEquals("2.0.0", Protocol.APP_VERSION)
         assertEquals("pcAudio", Protocol.FEATURE_PC_AUDIO)
+        assertEquals("video", Protocol.FEATURE_VIDEO)
+    }
+
+    @Test
+    fun ackVideoPortRequiresFeatureAndValidPort() {
+        val withVideo = "{\"ok\":true,\"features\":[\"pcAudio\",\"video\"],\"videoPort\":47801}"
+        assertEquals(47801, Protocol.parseAckVideoPort(withVideo))
+        assertEquals(47801, Protocol.videoPortFromAck(withVideo))
+        assertEquals(listOf("pcAudio", "video"), Protocol.parseAckFeatures(withVideo))
+
+        // Old server without video feature/port: audio still works, video unavailable (0).
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"pcAudio\"]}"))
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true}"))
+        // Feature without port or port without feature means video unavailable.
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"pcAudio\",\"video\"]}"))
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"pcAudio\"],\"videoPort\":47801}"))
+        // Invalid ports are rejected and yield 0.
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"video\"],\"videoPort\":0}"))
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"video\"],\"videoPort\":65536}"))
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"video\"],\"videoPort\":-1}"))
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"video\"],\"videoPort\":\"47801\"}"))
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"video\"],\"videoPort\":47801.5}"))
+        assertEquals(0, Protocol.videoPortFromAck("{\"ok\":true,\"features\":[\"video\"],\"videoPort\":true}"))
+        assertEquals(0, Protocol.videoPortFromAck("not json"))
+        assertEquals(0, Protocol.videoPortFromAck(""))
+        // Only the top-level videoPort counts.
+        assertEquals(
+            0,
+            Protocol.videoPortFromAck("{\"nested\":{\"videoPort\":47801},\"features\":[\"video\"]}")
+        )
+        assertEquals(
+            47801,
+            Protocol.videoPortFromAck("{\"note\":\"x}\",\"features\":[\"video\"],\"videoPort\":47801}")
+        )
+        // Boundary values.
+        assertEquals(1, Protocol.videoPortFromAck("{\"features\":[\"video\"],\"videoPort\":1}"))
+        assertEquals(65535, Protocol.videoPortFromAck("{\"features\":[\"video\"],\"videoPort\":65535}"))
     }
 
     @Test

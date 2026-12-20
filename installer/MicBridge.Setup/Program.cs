@@ -105,6 +105,8 @@ internal static class Program
         {
             text += Environment.NewLine + outcome.Detail;
         }
+        if (!string.IsNullOrWhiteSpace(outcome.Warning))
+            text += Environment.NewLine + outcome.Warning;
         WriteOut(text);
     }
 

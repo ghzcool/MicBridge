@@ -11,6 +11,8 @@ import com.micbridge.app.protocol.ValidationReason
 import com.micbridge.app.session.PcSpeakerError
 import com.micbridge.app.session.SessionFailure
 import com.micbridge.app.update.UpdateError
+import com.micbridge.app.video.VideoError
+import com.micbridge.app.video.VideoServerErrorCode
 
 /**
  * User-visible message stored in UI state. Resource messages are resolved at render time
@@ -91,6 +93,29 @@ object Localization {
         PcSpeakerError.Unknown -> UiMessage.Res(R.string.error_pc_audio_failed)
         PcSpeakerError.Timeout -> UiMessage.Res(R.string.error_pc_audio_timeout)
         PcSpeakerError.PlayerError -> UiMessage.Res(R.string.error_pc_audio_playback)
+    }
+
+    /** Localized message for a camera/video failure. */
+    fun videoErrorMessage(error: VideoError): UiMessage = when (error) {
+        is VideoError.ServerCode -> when (error.code) {
+            VideoServerErrorCode.BUSY -> UiMessage.Res(R.string.error_video_busy)
+            VideoServerErrorCode.NOT_CONNECTED -> UiMessage.Res(R.string.error_video_not_connected)
+            VideoServerErrorCode.UNSUPPORTED_VIDEO -> UiMessage.Res(R.string.error_video_unsupported)
+            VideoServerErrorCode.PROTOCOL_ERROR -> UiMessage.Res(R.string.error_video_protocol)
+        }
+        is VideoError.ServerMessage -> UiMessage.Raw(error.text)
+        VideoError.Protocol -> UiMessage.Res(R.string.error_video_protocol)
+        VideoError.ConnectFailed -> UiMessage.Res(R.string.error_video_connect)
+        VideoError.ConnectTimeout -> UiMessage.Res(R.string.error_video_connect_timeout)
+        VideoError.HandshakeTimeout -> UiMessage.Res(R.string.error_video_handshake_timeout)
+        VideoError.ConnectionLost -> UiMessage.Res(R.string.error_video_connection_lost)
+        VideoError.ServerClosed -> UiMessage.Res(R.string.error_video_server_closed)
+        VideoError.ReadTimeout -> UiMessage.Res(R.string.error_video_read_timeout)
+        VideoError.SendFailed -> UiMessage.Res(R.string.error_video_send)
+        VideoError.CameraPermission -> UiMessage.Res(R.string.error_video_permission_denied)
+        VideoError.CameraUnavailable -> UiMessage.Res(R.string.error_video_camera_unavailable)
+        VideoError.CameraFailed -> UiMessage.Res(R.string.error_video_camera_failed)
+        VideoError.Unknown -> UiMessage.Res(R.string.error_video_unknown)
     }
 
     fun validationMessage(reason: ValidationReason): UiMessage =

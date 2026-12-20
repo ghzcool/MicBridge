@@ -4,47 +4,49 @@
 
 ## Текущее состояние
 
-Версия **1.3.0** (Windows-приложение, установщик, Android-приложение).
+Версия **2.0.0** (Windows-приложение, установщик, media source виртуальной камеры, Android-приложение).
 
 | Область | Состояние |
 |---|---|
-| Документация, протокол v1 (+ `pcAudio`), контракт обновлений | зафиксированы (`docs/protocol.md`, `docs/updates.md`) |
-| Свой виртуальный микрофон MicBridge (UnitraMic v0.1.0, MIT, подпись Microsoft) | установлен и проверен: endpoints `Speakers (Unitra Virtual Audio Cable)` → `Microphone Array (Unitra Virtual Audio Cable)`, звук через него проходит; установщик 1.3.0 (130 тестов) с guard default playback проверен с UAC |
-| Windows-приложение 1.3.0 | 379 unit-тестов; no-feedback 8/8 × 3 сценария (в `PC_AUDIO` нет тона микрофона), E2E через UnitraMic 15/15, `pcAudio` 25/25, ошибки 6/6, панель 7/7, UI 15/15, локализация 13/13 (103 ключа); `--check-updates` — реальный API |
-| Android-приложение 1.3.0 | 91 unit-тест, локализация 146 ключей × 14 файлов; апдейтер из GitHub (APK, SHA-256, FileProvider, unknown sources); на реальном устройстве не проверялось |
-| Обновления из GitHub Releases | реализованы в обоих приложениях; Windows — 72 unit-теста + реальный API-чек, фактическая замена exe будет проверена на v1.4.0+; Android — 19 unit-тестов, установка на устройстве не проверялась |
-| Защита от цифрового эха | реализована: установщик возвращает физический default playback, `DefaultPlaybackGuard` в приложении, `PcAudioDeviceSelector` исключает виртуальные микрофонные рендеры; проверено 3 сценариями no-feedback |
-| Сборки в `dist/` | `MicBridge.exe` — 66 313 342 байта, SHA-256 `CEC29DE671BE7AA08E80FB5BE29120D463ABFECFD017305D809A6A88E153F05C`; `MicBridge.Setup.exe` — 66 220 418 байт, SHA-256 `70A276C18289C6DEE6B6DC223AB605C46F8FDF04BFDB797480DC88E9F86CB939`; `MicBridge.apk` — 19 204 520 байт, SHA-256 `207C26066F987F36974227530B5F0D9E30E3E07FCCA301B5F5CC73D445F18C56` |
-| Публикация | репозиторий https://github.com/ghzcool/MicBridge; релиз `v1.3.0` https://github.com/ghzcool/MicBridge/releases/tag/v1.3.0 (ассеты: `MicBridge.exe`, `MicBridge.Setup.exe`, zip, APK, `SHA256SUMS.txt`); предыдущие — `v1.2.0`, `v1.1.0`, `v1.0.0` |
+| Документация, протокол v1 (+ `pcAudio` и видео MBV1), контракт обновлений | зафиксированы (`docs/protocol.md`, `docs/updates.md`, `docs/webcam.md`) |
+| Свой виртуальный микрофон MicBridge (UnitraMic v0.1.0, MIT, подпись Microsoft) | установлен и проверен: endpoints `Speakers (Unitra Virtual Audio Cable)` → `Microphone Array (Unitra Virtual Audio Cable)`, звук через него проходит; установщик 2.0.0 (152 теста) с guard default playback и регистрацией камеры проверен с UAC |
+| Виртуальная веб-камера `MicBridge Virtual Camera` (Media Foundation Virtual Camera, user-mode) | реализовано и проверено на Windows 11 22000 x64: media source `MicBridge.VCam.Source.dll` (RGB32/NV12, shared memory), регистрация COM установщиком 2.0.0, `--vcam-status` → `Available`, перечисление и захват через WinRT `MediaCapture` (заглушка → тестовый кадр через mock-клиент → заглушка), цикл удаления/переустановки с UAC; реальный телефон не проверялся (`docs/webcam.md`) |
+| Windows-приложение 2.0.0 | 431 unit-тест; mock-видео harness 9/9; E2E через UnitraMic 15/15 (в т.ч. после переустановки); `pcAudio` 25/25, ошибки 6/6, панель 7/7, UI 15/15, локализация 13/13 (112 ключей × 13); `--check-updates` — реальный API; живой тракт камеры проверен |
+| Android-приложение 2.0.0 | 117 unit-тестов, локализация 171 ключ × 14 файлов; экран «Камера» (CameraX, MJPEG q70 ~15 fps, MBV1), `features:["pcAudio","video"]`, `videoPort`; апдейтер из GitHub (APK, SHA-256, FileProvider, unknown sources); на реальном устройстве/эмуляторе не проверялось |
+| Обновления из GitHub Releases | реализованы в обоих приложениях; Windows — 56 unit-тестов + реальный API-чек, живая замена exe/Setup и переход 1.3.0 → 2.0.0 не выполнялись; Android — 19 unit-тестов, установка на устройстве не проверялась |
+| Защита от цифрового эха | реализована: установщик возвращает физический default playback, `DefaultPlaybackGuard` в приложении, `PcAudioDeviceSelector` исключает виртуальные микрофонные рендеры; проверено 3 сценариями no-feedback 8/8 (v1.3.0; код в 2.0.0 не менялся) |
+| Сборки в `dist/` | `MicBridge.exe` — 66 339 578 байт, SHA-256 `3F91CAB3F37BD67E61EC674674537C7DAD6492E008A0EB2D6DB17CB26E21B395`; `MicBridge.Setup.exe` — 68 075 135 байт, SHA-256 `8162728CE36C2B1423303EC109DE03DA518DB8FCDE8456740E662D02F737947D`; `MicBridge.VCam.Source.dll` — 4 344 832 байта, SHA-256 `536C0B8B495A5A349F32CD09F3EC9FE26DA2F8F8BBCC65A3248A19CE636FEE89`; `MicBridge.apk` — 19 300 330 байт, SHA-256 `D8162DA2BAC43CF2CF73445AA563922CC09B4E9FE9E6759E2343352209794C72` |
+| Публикация | репозиторий https://github.com/ghzcool/MicBridge; релиз `v2.0.0` https://github.com/ghzcool/MicBridge/releases/tag/v2.0.0 (ассеты: `MicBridge.exe`, `MicBridge.Setup.exe`, `MicBridge-2.0.0-windows-x64.zip`, `MicBridge-2.0.0-android.apk`, `SHA256SUMS.txt`); предыдущие — `v1.3.0`, `v1.2.0`, `v1.1.0`, `v1.0.0` |
 
-## Реализовано в версии 1.3.0
+## Реализовано в версии 2.0.0
 
-- **Исправлено цифровое эхо «микрофон → звук ПК → телефон»**: guard default playback в установщике и приложении, исключение виртуальных микрофонных рендеров из loopback-захвата; при отсутствии физического устройства — `pc_audio_unavailable`.
-- **Обновления из GitHub Releases** в обоих приложениях (`docs/updates.md`): проверка `releases/latest`, semver, SHA-256 (digest или `SHA256SUMS.txt`), загрузка/установка; Windows — helper-замена exe и перезапуск, Android — APK через FileProvider и обработка «неизвестных источников».
-- Контракт релизных ассетов: `MicBridge.exe`, `MicBridge.Setup.exe`, `MicBridge-<ver>-windows-x64.zip`, `MicBridge-<ver>-android.apk`, `SHA256SUMS.txt`.
+- **Виртуальная веб-камера** (`docs/webcam.md`): Android-экран «Камера» (CameraX front camera, `YUV_420_888` → NV21 → JPEG q70 ~15 fps, MBV1 на `audioPort + 1`); Windows `VideoServer` (MBV1, одно видео-подключение при активной аудиосессии), `JpegFrameDecoder` (GDI+/`System.Drawing`, BGRA32 1280×720, letterbox), `SharedFramePublisher` (`Global\MicBridge.VCam.Frame`), `VirtualCameraHost` (`MFCreateVirtualCamera`, `Session`/`CurrentUser`, `MicBridge Virtual Camera`); media source `MicBridge.VCam.Source.dll` (.NET 10 NativeAOT, RGB32/NV12, заглушка); установщик регистрирует/удаляет COM-компонент и показывает его статус; строка «Виртуальная камера» в панели.
+- **Согласование `video`** в аудио-`HELLO`/`HELLO_ACK` (`features:["pcAudio","video"]`, `videoPort`), обратная совместимость со старыми клиентами/серверами.
+- **Локализация**: Windows — 112 ключей × 13 языков (добавлены строка камеры и 9 ключей `video.*`); Android — 171 ключ × 14 файлов (25 ключей камеры/видео); установщик — en/ru (строки камеры).
+- **Совместимость обновления 1.3.0 → 2.0.0**: автообновление заменяет exe и `MicBridge.Setup.exe`; для регистрации камеры требуется один раз запустить `MicBridge.Setup.exe` 2.0.0 (UAC).
 
-## Реализовано ранее
+## Реализовано ранее (сохраняется в 2.0.0)
 
-- **1.2.0**: собственный виртуальный микрофон MicBridge (встроенный подписанный UnitraMic), приоритет Unitra → Steam → VB-Cable, установщик с UAC, статусом и удалением.
-- **1.1.0**: `pcAudio` (звук ПК на телефон), фоновая работа Android (foreground service), защита PTT от свайпа, журнал переключений микрофона.
-- **1.0.0**: базовые приложения, протокол v1, локализация на 13 языков.
+- **Виртуальный микрофон MicBridge** (UnitraMic v0.1.0, MIT, подпись Microsoft), приоритет Unitra → Steam → VB-Cable, установщик с UAC, статусом и удалением; защита default playback от назначения виртуального микрофонного рендера.
+- **«Звук ПК» (`pcAudio`)**: WASAPI loopback физического устройства по умолчанию → PCM16 моно 48 кГц → `PC_AUDIO`; независимый режим, синхронизация `SPEAKER_STATUS`, исключение цифрового эха «микрофон → звук ПК → телефон».
+- **Android**: три страницы (Push-to-talk, Микрофон, Звук ПК), защита PTT от свайпа, foreground service (тип `microphone`), локализация, апдейтер из GitHub Releases.
+- **Обновления из GitHub Releases** в обоих приложениях, контракт ассетов `MicBridge.exe`, `MicBridge.Setup.exe`, `MicBridge-<ver>-windows-x64.zip`, `MicBridge-<ver>-android.apk`, `SHA256SUMS.txt`.
 
 ## Ближайшая проверка на реальном телефоне
 
-- Установить Android 1.3.0; проверить обновление из приложения (кнопка «Проверить обновления» / карточка обновления), системный установщик и разрешение «неизвестных источников».
-- Проверить связку Android 1.3.0 ↔ Windows 1.3.0: голос в `Microphone Array (Unitra Virtual Audio Cable)`, одновременный микрофон и «Звук ПК» (эха нет), PTT, фон/уведомление, три страницы, локализацию.
-- На следующем релизе (v1.4.0+) проверить фактическое самообновление Windows (загрузка → helper → замена exe → перезапуск).
-- Проверить на ПК без Steam (если доступен).
+- Установить Android 2.0.0; проверить подключение к Windows 2.0.0 (`HELLO_ACK` с `features:["pcAudio","video"]` и `videoPort`), голос в `Microphone Array (Unitra Virtual Audio Cable)`, «Звук ПК» без эха, PTT, фон/уведомление, локализацию.
+- Проверить экран «Камера»: разрешение `CAMERA`, предпросмотр фронтальной камеры, включение/выключение, передачу MJPEG в `MicBridge Virtual Camera` (Zoom/Discord/OBS/браузер/Windows Camera), остановку камеры при «Назад»/уходе с экрана/`onStop`/обрыве при живой аудиосессии.
+- Проверить обновление APK из приложения (реальный GitHub API, скачивание, SHA-256, системный установщик, «неизвестные источники»).
+- На следующем релизе проверить живое Windows-самообновление (загрузка → helper → замена exe/Setup → перезапуск), включая переход 1.3.0 → 2.0.0 с ручным запуском `MicBridge.Setup.exe` 2.0.0.
+- Проверить на ПК без Steam и на Windows 10/других сборках Windows 11 (камера недоступна, аудио работает).
 
 ## Планы следующих версий
 
-### v2 — виртуальная веб-камера через MicBridge (следующий этап)
+### Виртуальная камера: постоянное присутствие и фон
 
-Цель: передавать изображение с фронтальной камеры телефона на Windows-ПК и публиковать его как виртуальную веб-камеру для Zoom/Discord/браузера/OBS.
-
-- **Android**: CameraX, фронтальная камера, предпросмотр, захват кадров (720p/1080p, 30 fps), кодирование (H.264/MediaCodec или JPEG-кадры для прототипа), отдельный TCP-порт или расширение протокола MicBridge, переключатель «Камера вкл/выкл», выбор разрешения; фоновая работа через существующий foreground service (тип `camera`).
-- **Windows**: приём и декодирование видеопотока; публикация как виртуальная камера. Варианты: Media Foundation Virtual Camera (Windows 11 22H2+, user-mode COM-компонент), DirectShow-фильтр либо интеграция с существующим драйвером виртуальной камеры (например, OBS Virtual Camera). Решение по драйверу и подписи — до начала реализации; проверить применимость на Windows 11 22000.
-- **Синхронизация/ограничения**: аудио и видео раздельными потоками; задержка < 250 мс желательна; один клиент; только локальная сеть.
+- Постоянная камера (`MFVirtualCameraLifetime_System`/`CurrentUser` и регистрация в установщике), чтобы `MicBridge Virtual Camera` присутствовала в системе без запущенного `MicBridge.exe`; потребует проверки прав/доступа и поведения FrameServer.
+- Фоновая передача камеры на Android (отдельный foreground service с типом `camera`) и работа при заблокированном экране; выбор камеры/разрешения и частоты кадров в UI.
+- Качество и совместимость: H.264/аппаратное кодирование или снижение трафика MJPEG, несколько видео-клиентов при необходимости, проверка на Windows 10 (пока камера только Windows 11 build 22000+), обработка смены/отключения камеры и разрешений на реальных устройствах.
 
 ### Собственный драйвер MicBridge под аттестационной подписью Microsoft
 

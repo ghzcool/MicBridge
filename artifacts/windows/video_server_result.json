@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-12-20 11:39:17",
+  "audioPort": 47810,
+  "videoPort": 47811,
+  "section": "Local\\MicBridge.VCAM.Harness.632157094",
+  "jpegBytes": 28893,
+  "jpegFile": "video_test_frame.jpg",
+  "publishedPng": "video_server_published.png",
+  "header": {
+    "activeSlot": 0,
+    "sequence": 2,
+    "generation": 1,
+    "heartbeatMs": 105434718,
+    "frameTimestampMs": 105434718,
+    "publishedSha256": "409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c"
+  },
+  "checks": [
+    {
+      "Name": "video_unsupported_codec",
+      "Passed": true,
+      "Details": "ACK={\"ok\":false,\"error\":\"unsupported_video\",\"message\":\"Неподдерживаемые параметры видео\"}"
+    },
+    {
+      "Name": "video_without_audio_not_connected",
+      "Passed": true,
+      "Details": "ACK={\"ok\":false,\"error\":\"not_connected\",\"message\":\"Аудиосессия не подключена\"}"
+    },
+    {
+      "Name": "audio_ack_video_and_port",
+      "Passed": true,
+      "Details": "ACK={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"2.0.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"MicBridge Virtual Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960,\"features\":[\"pcAudio\",\"video\"],\"videoPort\":47811}"
+    },
+    {
+      "Name": "video_hello_ack_ok",
+      "Passed": true,
+      "Details": "ACK={\"ok\":true,\"codec\":\"mjpeg\",\"width\":1280,\"height\":720,\"fps\":15}"
+    },
+    {
+      "Name": "second_video_busy",
+      "Passed": true,
+      "Details": "ACK={\"ok\":false,\"error\":\"busy\",\"message\":\"К серверу уже подключён другой телефон\"}"
+    },
+    {
+      "Name": "ping_received_after_frame",
+      "Passed": true,
+      "Details": "PING seq=1"
+    },
+    {
+      "Name": "shared_frame_published",
+      "Passed": true,
+      "Details": "activeSlot=0, sequence=2, heartbeat=105434718, generation=1, alphaBad=0, nonZero=921474, sha256=409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c"
+    },
+    {
+      "Name": "audio_alive_after_video_bye",
+      "Passed": true,
+      "Details": "audioAlive=True"
+    },
+    {
+      "Name": "audio_bye_closes_video",
+      "Passed": true,
+      "Details": "ack2Ok=True, videoClosed=True"
+    }
+  ],
+  "allPassed": true
+}

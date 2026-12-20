@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -119,6 +119,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "프로그램 폴더에 쓸 수 없습니다. 릴리스 페이지에서 수동으로 다운로드하세요.",
         [L.UpdateErrorInstall] = "업데이트 설치 프로그램을 시작할 수 없습니다",
 
+        [L.VideoTitle] = "가상 카메라",
+        [L.VideoWaiting] = "휴대폰 대기 중",
+        [L.VideoStreaming] = "휴대폰 영상",
+        [L.VideoUnavailableSetup] = "사용 불가(MicBridge.Setup.exe 실행)",
+        [L.VideoUnsupported] = "Windows에서 지원되지 않음",
+        [L.VideoCameraUnavailable] = "카메라 사용 불가",
+        [L.VideoErrorNotConnected] = "오디오 세션이 연결되지 않았습니다",
+        [L.VideoErrorUnsupported] = "지원되지 않는 비디오 매개변수",
+        [L.VideoErrorProtocol] = "잘못된 비디오 프레임",
         [L.HelpText] =
             "MicBridge — Windows용 무선 마이크(Android 휴대폰의 소리를 수신).\n" +
             "\n" +

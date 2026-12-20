@@ -53,7 +53,8 @@ public static class StatusClassifier
         SystemProbe probe,
         ResourceReport resources,
         bool? signatureValid = null,
-        string? signatureDetail = null)
+        string? signatureDetail = null,
+        VirtualCameraSnapshot? virtualCamera = null)
     {
         bool endpointsPair = probe.SpeakerEndpoint && probe.MicrophoneEndpoint;
         bool unitraPackagePresent = probe.DeviceIsUnitra || probe.ServiceIsUnitra || probe.UnitraOemInfs.Count > 0;
@@ -81,7 +82,8 @@ public static class StatusClassifier
             SignatureDetail: signatureDetail,
             PackageName: SetupConstants.PackageName,
             PackageVersion: SetupConstants.PackageVersion,
-            Signer: SetupConstants.SignerDisplayName);
+            Signer: SetupConstants.SignerDisplayName,
+            VirtualCamera: virtualCamera ?? VirtualCameraClassifier.NotFound());
     }
 
     public static InstallDecision DecideInstall(DriverStatusSnapshot status, bool forceReinstall)

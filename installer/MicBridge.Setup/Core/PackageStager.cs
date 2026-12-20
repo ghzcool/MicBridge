@@ -22,6 +22,7 @@ public sealed class StagedPackage : IDisposable
     public string CatPath => Path.Combine(DirectoryPath, SetupConstants.CatFileName);
     public string LicensePath => Path.Combine(DirectoryPath, SetupConstants.LicenseFileName);
     public string NoticesPath => Path.Combine(DirectoryPath, SetupConstants.NoticesFileName);
+    public string CameraDllPath => Path.Combine(DirectoryPath, SetupConstants.VirtualCameraDllFileName);
     public IReadOnlyDictionary<string, string> ActualHashes { get; }
     public bool SignatureValid { get; }
     public string SignatureDetail { get; }
@@ -69,7 +70,7 @@ public static class PackageStager
             }
 
             var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (ResourceSpec spec in ResourceCatalog.DriverFiles)
+            foreach (ResourceSpec spec in ResourceCatalog.PinnedFiles)
             {
                 string path = Path.Combine(directory, spec.FileName);
                 string actual = ResourceVerifier.ComputeFileSha256(path);

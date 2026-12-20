@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -120,6 +120,16 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "Папка программы недоступна для записи. Скачайте релиз вручную со страницы релиза.",
         [L.UpdateErrorInstall] = "Не удалось запустить установку обновления",
 
+        // Виртуальная камера
+        [L.VideoTitle] = "Виртуальная камера",
+        [L.VideoWaiting] = "Ожидание телефона",
+        [L.VideoStreaming] = "Видео с телефона",
+        [L.VideoUnavailableSetup] = "Недоступна (запустите MicBridge.Setup.exe)",
+        [L.VideoUnsupported] = "Не поддерживается Windows",
+        [L.VideoCameraUnavailable] = "Камера недоступна",
+        [L.VideoErrorNotConnected] = "Аудиосессия не подключена",
+        [L.VideoErrorUnsupported] = "Неподдерживаемые параметры видео",
+        [L.VideoErrorProtocol] = "Некорректный видеокадр",
         [L.HelpText] =
             "MicBridge — беспроводной микрофон для Windows (приём звука с телефона Android).\n" +
             "\n" +

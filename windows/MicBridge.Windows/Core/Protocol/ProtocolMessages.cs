@@ -20,8 +20,9 @@ public sealed record HelloInfo(
 public static class ProtocolFeatures
 {
     public const string PcAudio = "pcAudio";
+    public const string Video = "video";
 
-    public static readonly IReadOnlyList<string> ServerSupported = new[] { PcAudio };
+    public static readonly IReadOnlyList<string> ServerSupported = new[] { PcAudio, Video };
 
     /// <summary>Пересечение запрошенных клиентом и поддерживаемых сервером возможностей (без дублей, в порядке сервера).</summary>
     public static IReadOnlyList<string> Negotiate(IEnumerable<string>? requested)
@@ -45,6 +46,13 @@ public static class ProtocolFeatures
 
     public static bool ContainsPcAudio(IEnumerable<string>? features) =>
         features != null && features.Any(f => string.Equals(f, PcAudio, StringComparison.Ordinal));
+
+    public static bool ContainsVideo(IEnumerable<string>? features) =>
+        features != null && features.Any(f => string.Equals(f, Video, StringComparison.Ordinal));
+
+    /// <summary>Видеопорт = audioPort + 1, если он не выходит за 65535; иначе null (видео недоступно).</summary>
+    public static int? ComputeVideoPort(int audioPort) =>
+        audioPort >= AppInfo.MinPort && audioPort < AppInfo.MaxPort ? audioPort + 1 : null;
 }
 
 public enum HelloParseResult
@@ -189,8 +197,27 @@ public static class ProtocolMessages
     /// HELLO_ACK ok:true. features = null — поле features отсутствует в ответе (старый клиент без features);
     /// непустой или пустой список — поле features с согласованными возможностями.
     /// </summary>
-    public static byte[] HelloAckOk(string virtualMic, string? machineName = null, string? appVersion = null, IReadOnlyList<string>? features = null)
+    public static byte[] HelloAckOk(string virtualMic, string? machineName = null, string? appVersion = null, IReadOnlyList<string>? features = null, int? videoPort = null)
     {
+        if (videoPort.HasValue)
+        {
+            var messageWithVideo = new
+            {
+                ok = true,
+                server = AppInfo.Name,
+                version = appVersion ?? AppInfo.Version,
+                name = machineName ?? Environment.MachineName,
+                virtualMic,
+                sampleRate = ProtocolConstants.SampleRate,
+                channels = ProtocolConstants.Channels,
+                bits = ProtocolConstants.Bits,
+                frameSamples = ProtocolConstants.FrameSamples,
+                features,
+                videoPort = videoPort.Value,
+            };
+            return JsonSerializer.SerializeToUtf8Bytes(messageWithVideo, JsonOptions);
+        }
+
         var message = new
         {
             ok = true,

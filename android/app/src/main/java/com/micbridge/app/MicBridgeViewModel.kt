@@ -38,4 +38,16 @@ class MicBridgeViewModel(application: Application) : AndroidViewModel(applicatio
     fun openScanner() = controller.openScanner()
     fun cancelScanner() = controller.cancelScanner()
     fun onQrScanned(raw: String) = controller.onQrScanned(raw)
+
+    fun openCameraScreen() = controller.openCameraScreen()
+    fun closeCameraScreen() = controller.closeCameraScreen()
+    fun onCameraScreenLeft() = controller.onCameraScreenLeft()
+    fun onAppStopped() = controller.onAppStopped()
+    fun startCamera() = controller.startCamera()
+    fun stopCamera() = controller.stopCamera()
+    fun onVideoFrame(jpeg: ByteArray, width: Int, height: Int, ptsMs: Long) =
+        controller.onVideoFrame(jpeg, width, height, ptsMs)
+    fun onVideoCameraPermissionDenied() = controller.onVideoCameraPermissionDenied()
+    fun onVideoCameraUnavailable() = controller.onVideoCameraUnavailable()
+    fun onVideoCameraFailed() = controller.onVideoCameraFailed()
 }

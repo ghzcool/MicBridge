@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -119,6 +119,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "Program klasörü yazılabilir değil. Sürümü sürüm sayfasından el ile indirin.",
         [L.UpdateErrorInstall] = "Güncelleme yükleyicisi başlatılamadı",
 
+        [L.VideoTitle] = "Sanal kamera",
+        [L.VideoWaiting] = "Telefon bekleniyor",
+        [L.VideoStreaming] = "Telefondan video",
+        [L.VideoUnavailableSetup] = "Kullanılamıyor (MicBridge.Setup.exe çalıştırın)",
+        [L.VideoUnsupported] = "Windows tarafından desteklenmiyor",
+        [L.VideoCameraUnavailable] = "Kamera kullanılamıyor",
+        [L.VideoErrorNotConnected] = "Ses oturumu bağlı değil",
+        [L.VideoErrorUnsupported] = "Desteklenmeyen video parametreleri",
+        [L.VideoErrorProtocol] = "Geçersiz video karesi",
         [L.HelpText] =
             "MicBridge — Windows için kablosuz mikrofon (Android telefondan ses alır).\n" +
             "\n" +

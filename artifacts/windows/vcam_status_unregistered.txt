@@ -1,0 +1,1 @@
+Виртуальная камера: Недоступна (запустите MicBridge.Setup.exe) [NeedsSetup, 0x80040154] IMFVirtualCamera.Start failed: 0x80040154

@@ -1,12 +1,12 @@
 {
-  "timestamp": "2026-12-20 10:47:17",
+  "timestamp": "2026-12-20 11:40:05",
   "mode": "pcAudioError",
   "allPassed": true,
   "checks": [
     {
       "Name": "error_mode_hello_ack",
       "Passed": true,
-      "Details": "json={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"1.3.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"MicBridge Virtual Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960,\"features\":[\"pcAudio\"]}"
+      "Details": "json={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"2.0.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"MicBridge Virtual Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960,\"features\":[\"pcAudio\"]}"
     },
     {
       "Name": "pc_audio_unavailable_status",

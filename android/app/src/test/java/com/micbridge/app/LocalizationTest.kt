@@ -9,6 +9,8 @@ import com.micbridge.app.protocol.ServerErrorResolver
 import com.micbridge.app.protocol.ValidationReason
 import com.micbridge.app.session.PcSpeakerError
 import com.micbridge.app.update.UpdateError
+import com.micbridge.app.video.VideoError
+import com.micbridge.app.video.VideoServerErrorCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -222,5 +224,47 @@ class LocalizationTest {
         }
         assertEquals(UpdateError.entries.size, expected.values.toSet().size)
         assertTrue(expected.values.all { it != 0 })
+    }
+
+    @Test
+    fun videoErrorsAreLocalized() {
+        val serverCodes = mapOf(
+            VideoServerErrorCode.BUSY to R.string.error_video_busy,
+            VideoServerErrorCode.NOT_CONNECTED to R.string.error_video_not_connected,
+            VideoServerErrorCode.UNSUPPORTED_VIDEO to R.string.error_video_unsupported,
+            VideoServerErrorCode.PROTOCOL_ERROR to R.string.error_video_protocol
+        )
+        assertEquals(VideoServerErrorCode.entries.size, serverCodes.size)
+        for ((code, res) in serverCodes) {
+            assertEquals(
+                UiMessage.Res(res),
+                Localization.videoErrorMessage(VideoError.ServerCode(code))
+            )
+        }
+        assertEquals(
+            UiMessage.Raw("Server says no video"),
+            Localization.videoErrorMessage(VideoError.ServerMessage("Server says no video"))
+        )
+        val errors = listOf(
+            VideoError.Protocol to R.string.error_video_protocol,
+            VideoError.ConnectFailed to R.string.error_video_connect,
+            VideoError.ConnectTimeout to R.string.error_video_connect_timeout,
+            VideoError.HandshakeTimeout to R.string.error_video_handshake_timeout,
+            VideoError.ConnectionLost to R.string.error_video_connection_lost,
+            VideoError.ServerClosed to R.string.error_video_server_closed,
+            VideoError.ReadTimeout to R.string.error_video_read_timeout,
+            VideoError.SendFailed to R.string.error_video_send,
+            VideoError.CameraPermission to R.string.error_video_permission_denied,
+            VideoError.CameraUnavailable to R.string.error_video_camera_unavailable,
+            VideoError.CameraFailed to R.string.error_video_camera_failed,
+            VideoError.Unknown to R.string.error_video_unknown
+        )
+        for ((error, res) in errors) {
+            assertEquals(UiMessage.Res(res), Localization.videoErrorMessage(error))
+        }
+        val allRes = serverCodes.values + errors.map { it.second }
+        // error_video_protocol is shared by ServerCode(PROTOCOL_ERROR) and VideoError.Protocol.
+        assertEquals(allRes.size - 1, allRes.toSet().size)
+        assertTrue(allRes.all { it != 0 })
     }
 }

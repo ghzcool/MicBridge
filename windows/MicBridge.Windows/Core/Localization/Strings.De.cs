@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -120,6 +120,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "Der Programmordner ist nicht beschreibbar. Lade das Release manuell über die Release-Seite herunter.",
         [L.UpdateErrorInstall] = "Update-Installer konnte nicht gestartet werden",
 
+        [L.VideoTitle] = "Virtuelle Kamera",
+        [L.VideoWaiting] = "Warte auf Telefon",
+        [L.VideoStreaming] = "Video vom Telefon",
+        [L.VideoUnavailableSetup] = "Nicht verfügbar (MicBridge.Setup.exe ausführen)",
+        [L.VideoUnsupported] = "Von Windows nicht unterstützt",
+        [L.VideoCameraUnavailable] = "Kamera nicht verfügbar",
+        [L.VideoErrorNotConnected] = "Audiositzung ist nicht verbunden",
+        [L.VideoErrorUnsupported] = "Nicht unterstützte Videoparameter",
+        [L.VideoErrorProtocol] = "Ungültiger Videorahmen",
         [L.HelpText] =
             "MicBridge — Funkmikrofon für Windows (empfängt Ton von einem Android-Telefon).\n" +
             "\n" +

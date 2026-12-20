@@ -6,6 +6,7 @@ using MicBridge.Core.Audio;
 using MicBridge.Core.Localization;
 using MicBridge.Core.Server;
 using MicBridge.Core.Updates;
+using MicBridge.Core.Video;
 
 namespace MicBridge.UI;
 
@@ -82,6 +83,7 @@ public sealed class PopupPanel : Form
     private string? _portError;
     private string _ipPortText = string.Empty;
     private UpdateUiState _updateState = UpdateStateMachine.Initial();
+    private VirtualCameraPanelState _cameraState = VirtualCameraPanelState.Waiting;
     private Bitmap? _qrBitmap;
     private bool _updatingUi;
     private bool _copyFeedbackShowing;
@@ -262,6 +264,33 @@ public sealed class PopupPanel : Form
     public bool PcAudioToggleChecked => _speakerToggle.Checked;
     public bool PcAudioToggleEnabled => _speakerToggle.AllowToggle;
     public UpdateUiState UpdateState => _updateState;
+    public VirtualCameraPanelState VirtualCameraState => _cameraState;
+
+    public void SetVirtualCameraState(VirtualCameraPanelState state)
+    {
+        if (_cameraState == state)
+            return;
+        _cameraState = state;
+        Relayout();
+    }
+
+    private string VirtualCameraStatusText() => _cameraState switch
+    {
+        VirtualCameraPanelState.Streaming => Loc.T(L.VideoStreaming),
+        VirtualCameraPanelState.SetupRequired => Loc.T(L.VideoUnavailableSetup),
+        VirtualCameraPanelState.Unsupported => Loc.T(L.VideoUnsupported),
+        VirtualCameraPanelState.CameraUnavailable => Loc.T(L.VideoCameraUnavailable),
+        _ => Loc.T(L.VideoWaiting),
+    };
+
+    private Color VirtualCameraStatusColor() => _cameraState switch
+    {
+        VirtualCameraPanelState.Streaming => Theme.Success,
+        VirtualCameraPanelState.SetupRequired => Theme.Danger,
+        VirtualCameraPanelState.CameraUnavailable => Theme.Danger,
+        VirtualCameraPanelState.Unsupported => Theme.TextMuted,
+        _ => Theme.TextMuted,
+    };
 
     /// <summary>Состояние блока «Обновления» (статус + действие).</summary>
     public void SetUpdateState(UpdateUiState state)
@@ -816,7 +845,19 @@ public sealed class PopupPanel : Form
             virtContentH = Sx(27) + errH;
         }
         int virtRowH = virtContentH + Sx(10);
-        int card1H = serverRowH + 1 + phoneRowH + 1 + speakerRowH + 1 + virtRowH;
+        int div4 = virtTop + virtRowH;
+        l.Div4Y = div4 + 0.5f;
+
+        // Виртуальная камера (v2.0.0)
+        int cameraTop = div4 + 1;
+        l.CameraLabelRect = new RectangleF(innerX, cameraTop + Rx(9), Rx(240), Rx(14));
+        string cameraText = VirtualCameraStatusText();
+        int cameraTextH = MeasureWrappedHeight(cameraText, _smallFont, innerW - Sx(14));
+        float cameraLineH = MeasureWrappedHeight("Ag", _smallFont, 200);
+        l.CameraStatusRect = new RectangleF(innerX + Rx(14), cameraTop + Rx(22), innerW - Rx(14), cameraTextH);
+        l.CameraDotCenter = new PointF(innerX + Rx(4), cameraTop + Rx(22) + cameraLineH / 2f);
+        int cameraRowH = Sx(22) + cameraTextH + Sx(10);
+        int card1H = serverRowH + 1 + phoneRowH + 1 + speakerRowH + 1 + virtRowH + 1 + cameraRowH;
         l.Card1 = new RectangleF(margin, top, contentW, card1H);
 
         // ---- Карточка 2: подключение ----
@@ -918,6 +959,7 @@ public sealed class PopupPanel : Form
             g.DrawLine(dividerPen, card1Left, l.Div1Y, card1Right, l.Div1Y);
             g.DrawLine(dividerPen, card1Left, l.Div2Y, card1Right, l.Div2Y);
             g.DrawLine(dividerPen, card1Left, l.Div3Y, card1Right, l.Div3Y);
+            g.DrawLine(dividerPen, card1Left, l.Div4Y, card1Right, l.Div4Y);
         }
 
         // Телефон
@@ -986,6 +1028,13 @@ public sealed class PopupPanel : Form
         {
             TextRenderer.DrawText(g, _backendError ?? VirtualMicBackend.NotFoundMessage, _smallFont, Rectangle.Round(l.VirtErrorRect), Theme.Danger, WrapFlags);
         }
+
+        // Виртуальная камера
+        TextRenderer.DrawText(g, Loc.T(L.VideoTitle), _labelFont, Rectangle.Round(l.CameraLabelRect), Theme.TextMuted, LeftCenter);
+        Color cameraColor = VirtualCameraStatusColor();
+        using (var cameraDot = new SolidBrush(cameraColor))
+            g.FillEllipse(cameraDot, l.CameraDotCenter.X - Rx(3.5f), l.CameraDotCenter.Y - Rx(3.5f), Rx(7), Rx(7));
+        TextRenderer.DrawText(g, VirtualCameraStatusText(), _smallFont, Rectangle.Round(l.CameraStatusRect), cameraColor, WrapFlags);
 
         // ---- Карточка 2: подключение ----
         PaintCard(g, l.Card2, Rx(14));
@@ -1130,6 +1179,10 @@ public sealed class PopupPanel : Form
         public RectangleF VirtValueRect;
         public RectangleF VirtSubRect;
         public RectangleF VirtErrorRect;
+        public float Div4Y;
+        public RectangleF CameraLabelRect;
+        public PointF CameraDotCenter;
+        public RectangleF CameraStatusRect;
         public RectangleF IpLabelRect;
         public RectangleF PortLabelRect;
         public RectangleF IpHolder;

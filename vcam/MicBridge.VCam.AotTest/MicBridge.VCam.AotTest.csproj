@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.ComponentModel" />
+    <Using Include="System.Runtime.InteropServices" />
+    <Using Include="System.Threading" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Shared-memory layout/publisher/reader are compiled into the test for direct unit checks. -->
+    <Compile Include="..\MicBridge.VCam.Source\SharedFrame.cs" Link="Linked\SharedFrame.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="DirectNAot.Extensions" Version="1.7.1" />
+  </ItemGroup>
+</Project>

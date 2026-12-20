@@ -37,12 +37,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicNone
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -162,6 +165,13 @@ fun ConnectedScreen(state: UiState, viewModel: MicBridgeViewModel) {
                 onClick = { scope.launch { pagerState.animateScrollToPage(2) } }
             )
         }
+
+        Spacer(Modifier.height(8.dp))
+        CameraEntry(
+            supported = state.videoSupported,
+            onClick = viewModel::openCameraScreen
+        )
+        Spacer(Modifier.height(6.dp))
 
         HorizontalPager(
             state = pagerState,
@@ -382,6 +392,58 @@ private fun ModeTab(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
+        }
+    }
+}
+
+@Composable
+private fun CameraEntry(supported: Boolean, onClick: () -> Unit) {
+    val content = if (supported) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+    }
+    Surface(
+        onClick = onClick,
+        enabled = supported,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = if (supported) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (supported) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(if (supported) R.string.camera_title else R.string.camera_unsupported),
+                style = MaterialTheme.typography.labelLarge,
+                color = content,
+                maxLines = if (supported) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (supported) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

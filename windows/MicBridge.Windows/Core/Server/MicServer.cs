@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using MicBridge.Core.Audio;
 using MicBridge.Core.Localization;
 using MicBridge.Core.Protocol;
+using MicBridge.Core.Video;
 
 namespace MicBridge.Core.Server;
 
@@ -49,6 +50,12 @@ public sealed class MicServer
 
     /// <summary>Состояние режима «Звук на телефон» (pcAudio): согласование, передача, ошибка.</summary>
     public event Action<PcAudioState>? PcAudioChanged;
+
+    /// <summary>Активна ли видео-сессия (видео-клиент подключён и принят сервером).</summary>
+    public event Action<bool>? VideoActiveChanged;
+
+    /// <summary>Доступна ли разделяемая память кадров для публикации (false — media source/секция не открыты).</summary>
+    public event Action<bool>? VideoPublisherAvailableChanged;
 
     public MicServer(Func<IVirtualMicBackend?> backendProvider)
     {
@@ -135,6 +142,16 @@ public sealed class MicServer
         try { PcAudioChanged?.Invoke(state); } catch { }
     }
 
+    private void RaiseVideoActive(bool active)
+    {
+        try { VideoActiveChanged?.Invoke(active); } catch { }
+    }
+
+    private void RaiseVideoPublisherAvailable(bool available)
+    {
+        try { VideoPublisherAvailableChanged?.Invoke(available); } catch { }
+    }
+
     private sealed class ServerRun
     {
         private readonly MicServer _owner;
@@ -147,6 +164,7 @@ public sealed class MicServer
         private volatile bool _failed;
         private TcpListener? _listener;
         private ClientSession? _session;
+        private VideoServer? _videoServer;
 
         public ServerRun(MicServer owner, int port)
         {
@@ -159,6 +177,39 @@ public sealed class MicServer
         public ClientInfo? CurrentClient => Volatile.Read(ref _session)?.ClientInfo;
 
         private ClientSession? ActiveSession => Volatile.Read(ref _session);
+
+        private bool AudioSessionActive => Volatile.Read(ref _session)?.Established ?? false;
+
+        private int? VideoPort => ProtocolFeatures.ComputeVideoPort(_port);
+
+        private void StartVideoServer()
+        {
+            int? videoPort = VideoPort;
+            if (!videoPort.HasValue)
+            {
+                AppLog.Warn($"Видеосервер недоступен: порт {_port}+1 выходит за диапазон 65535");
+                return;
+            }
+            var server = new VideoServer(videoPort.Value, () => AudioSessionActive);
+            server.ActiveChanged += active => _owner.RaiseVideoActive(active);
+            server.PublisherAvailableChanged += available => _owner.RaiseVideoPublisherAvailable(available);
+            _videoServer = server;
+            server.Start();
+        }
+
+        private async Task StopVideoServerAsync()
+        {
+            var server = Interlocked.Exchange(ref _videoServer, null);
+            if (server == null)
+                return;
+            try { await server.DisposeAsync().ConfigureAwait(false); }
+            catch (Exception ex) { AppLog.Warn($"Ошибка остановки видеосервера: {ex.Message}"); }
+        }
+
+        private void NotifyAudioSessionEnded()
+        {
+            _videoServer?.CloseActiveSession("аудиосессия завершена");
+        }
 
         internal Task RequestPcAudioAsync(bool enabled)
         {
@@ -198,6 +249,7 @@ public sealed class MicServer
             _listening = true;
             AppLog.Info($"Сервер слушает 0.0.0.0:{_port} (IPv4)");
             _owner.RaisePhase(ServerPhase.Listening, null);
+            StartVideoServer();
 
             try
             {
@@ -242,6 +294,7 @@ public sealed class MicServer
             try { _listener?.Stop(); } catch { }
             var session = Interlocked.Exchange(ref _session, null);
             session?.ForceClose();
+            await StopVideoServerAsync().ConfigureAwait(false);
 
             if (_acceptTask != null)
             {
@@ -332,7 +385,14 @@ public sealed class MicServer
                         return;
                     }
 
-                    var negotiated = ProtocolFeatures.Negotiate(hello.Features);
+                    var negotiated = ProtocolFeatures.Negotiate(hello.Features).ToList();
+                    int? videoPort = null;
+                    if (ProtocolFeatures.ContainsVideo(negotiated))
+                    {
+                        videoPort = ProtocolFeatures.ComputeVideoPort(_port);
+                        if (!videoPort.HasValue)
+                            negotiated.Remove(ProtocolFeatures.Video);
+                    }
                     var session = new ClientSession(this, stream, hello, remoteAddr, remotePort, negotiated);
                     if (Interlocked.CompareExchange(ref _session, session, null) != null)
                     {
@@ -355,7 +415,8 @@ public sealed class MicServer
 
                         // features в ACK: пересечение запрошенных и поддерживаемых; старый клиент без features получает ACK без features
                         IReadOnlyList<string>? ackFeatures = hello.FeaturesSpecified ? negotiated : null;
-                        await session.SendHelloAckAsync(backend.DisplayName, ackFeatures, RunToken).ConfigureAwait(false);
+                        await session.SendHelloAckAsync(backend.DisplayName, ackFeatures, videoPort, RunToken).ConfigureAwait(false);
+                        session.MarkEstablished();
                         await session.RunAsync(backend, RunToken).ConfigureAwait(false);
                     }
                     finally
@@ -433,6 +494,9 @@ public sealed class MicServer
             private static extern uint TimeEndPeriod(uint uPeriod);
 
             public ClientInfo ClientInfo { get; }
+            private volatile bool _established;
+            public bool Established => _established;
+            public void MarkEstablished() => _established = true;
 
             public ClientSession(ServerRun run, NetworkStream stream, HelloInfo hello, string remoteAddress, int remotePort, IReadOnlyList<string> negotiatedFeatures)
             {
@@ -488,9 +552,9 @@ public sealed class MicServer
                 }
             }
 
-            public Task SendHelloAckAsync(string virtualMic, IReadOnlyList<string>? features, CancellationToken ct)
+            public Task SendHelloAckAsync(string virtualMic, IReadOnlyList<string>? features, int? videoPort, CancellationToken ct)
             {
-                byte[] payload = ProtocolMessages.HelloAckOk(virtualMic, features: features);
+                byte[] payload = ProtocolMessages.HelloAckOk(virtualMic, features: features, videoPort: videoPort);
                 return SendAsync(FrameType.HelloAck, 0, payload, ct);
             }
 
@@ -546,6 +610,8 @@ public sealed class MicServer
                 }
                 finally
                 {
+                    _established = false;
+                    _run.NotifyAudioSessionEnded();
                     try { sessionCts.Cancel(); } catch { }
                     // останавливаем захват звука ПК и насос PC_AUDIO (после отмены сессии)
                     try { await StopPumpAndCaptureAsync().ConfigureAwait(false); } catch { }

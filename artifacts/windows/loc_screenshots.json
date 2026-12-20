@@ -3,7 +3,7 @@
         "lang":  "en",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  64871,
+        "bytes":  67756,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -11,7 +11,7 @@
         "lang":  "ru",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  68059,
+        "bytes":  71540,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -19,7 +19,7 @@
         "lang":  "es",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  66040,
+        "bytes":  69086,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -27,7 +27,7 @@
         "lang":  "pt",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  66705,
+        "bytes":  69715,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -35,7 +35,7 @@
         "lang":  "de",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  66710,
+        "bytes":  69987,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -43,7 +43,7 @@
         "lang":  "fr",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  65893,
+        "bytes":  68981,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -51,7 +51,7 @@
         "lang":  "it",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  65528,
+        "bytes":  68771,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -59,7 +59,7 @@
         "lang":  "tr",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  65232,
+        "bytes":  68438,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -67,7 +67,7 @@
         "lang":  "zh",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  63841,
+        "bytes":  66892,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -75,7 +75,7 @@
         "lang":  "ja",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  66325,
+        "bytes":  68840,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -83,7 +83,7 @@
         "lang":  "ko",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  62270,
+        "bytes":  64759,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -91,7 +91,7 @@
         "lang":  "hi",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  65389,
+        "bytes":  68439,
         "closedGracefully":  true,
         "portFree":  true
     },
@@ -99,7 +99,7 @@
         "lang":  "id",
         "ready":  true,
         "screenshot":  true,
-        "bytes":  65343,
+        "bytes":  68239,
         "closedGracefully":  true,
         "portFree":  true
     }

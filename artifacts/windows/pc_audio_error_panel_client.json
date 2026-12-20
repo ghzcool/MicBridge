@@ -1,9 +1,9 @@
 {
   "label": "error",
-  "timestamp": "2026-12-20 10:55:41",
+  "timestamp": "2026-12-20 11:46:42",
   "statuses": [
     {
-      "tick": 2.3746936,
+      "tick": 2.3566048,
       "enabled": false,
       "error": "pc_audio_unavailable",
       "pcAudioCount": 0,
@@ -12,7 +12,7 @@
   ],
   "sends": [
     {
-      "tick": 2.0008716,
+      "tick": 2.0046228,
       "value": true
     }
   ],

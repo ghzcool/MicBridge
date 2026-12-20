@@ -71,7 +71,7 @@ public static class OutcomeCodes
     };
 }
 
-public sealed record SetupOutcome(OutcomeKind Kind, string Message, string? Detail)
+public sealed record SetupOutcome(OutcomeKind Kind, string Message, string? Detail, string? Warning = null)
 {
     public SetupExitCode ExitCode => OutcomeCodes.ToExitCode(Kind);
     public int Code => (int)ExitCode;
@@ -127,7 +127,8 @@ public sealed record DriverStatusSnapshot(
     string? SignatureDetail,
     string PackageName,
     string PackageVersion,
-    string Signer)
+    string Signer,
+    VirtualCameraSnapshot VirtualCamera)
 {
     public SetupExitCode StatusExitCode => StatusClassifier.StatusExitCode(this);
 }

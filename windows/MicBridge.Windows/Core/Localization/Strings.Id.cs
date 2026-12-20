@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -119,6 +119,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "Folder program tidak dapat ditulis. Unduh rilis secara manual dari halaman rilis.",
         [L.UpdateErrorInstall] = "Tidak dapat menjalankan pemasang pembaruan",
 
+        [L.VideoTitle] = "Kamera virtual",
+        [L.VideoWaiting] = "Menunggu ponsel",
+        [L.VideoStreaming] = "Video dari ponsel",
+        [L.VideoUnavailableSetup] = "Tidak tersedia (jalankan MicBridge.Setup.exe)",
+        [L.VideoUnsupported] = "Tidak didukung Windows",
+        [L.VideoCameraUnavailable] = "Kamera tidak tersedia",
+        [L.VideoErrorNotConnected] = "Sesi audio tidak terhubung",
+        [L.VideoErrorUnsupported] = "Parameter video tidak didukung",
+        [L.VideoErrorProtocol] = "Bingkai video tidak valid",
         [L.HelpText] =
             "MicBridge — mikrofon nirkabel untuk Windows (menerima suara dari ponsel Android).\n" +
             "\n" +

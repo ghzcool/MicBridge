@@ -1,18 +1,17 @@
 ﻿Используется .NET SDK 8: C:\Users\Family\Solasta2RU\tools\dotnet8\dotnet.exe
 --- Unit-тесты ---
   Определение проектов для восстановления...
-  Восстановлен C:\fun\btmic\windows\MicBridge.Windows\MicBridge.Windows.csproj (за 240 мс).
-  Проектов обновлено для восстановления: 1 из 2.
+  Все проекты обновлены для восстановления.
   MicBridge.Windows -> C:\fun\btmic\windows\MicBridge.Windows\bin\Release\net8.0-windows\MicBridge.dll
   MicBridge.Tests -> C:\fun\btmic\windows\MicBridge.Tests\bin\Release\net8.0-windows\MicBridge.Tests.dll
 Тестовый запуск для C:\fun\btmic\windows\MicBridge.Tests\bin\Release\net8.0-windows\MicBridge.Tests.dll (.NETCoreApp,Version=v8.0)
 Общее количество тестовых файлов (1), соответствующих указанному шаблону.
 
-Пройден!   : не пройдено     0, пройдено   379, пропущено     0, всего   379, длительность 277 ms. - MicBridge.Tests.dll (net8.0)
+Пройден!   : не пройдено     0, пройдено   431, пропущено     0, всего   431, длительность 453 ms. - MicBridge.Tests.dll (net8.0)
 --- Публикация self-contained single-file win-x64 ---
   Определение проектов для восстановления...
-  Восстановлен C:\fun\btmic\windows\MicBridge.Windows\MicBridge.Windows.csproj (за 281 мс).
+  Восстановлен C:\fun\btmic\windows\MicBridge.Windows\MicBridge.Windows.csproj (за 302 мс).
   MicBridge.Windows -> C:\fun\btmic\windows\MicBridge.Windows\bin\Release\net8.0-windows\win-x64\MicBridge.dll
-  MicBridge.Windows -> C:\fun\btmic\dist\windows-next\
-Готово: C:\fun\btmic\dist\windows-next\MicBridge.exe (63,2 МБ)
+  MicBridge.Windows -> C:\fun\btmic\dist\windows\
+Готово: C:\fun\btmic\dist\windows\MicBridge.exe (63,3 МБ)
 

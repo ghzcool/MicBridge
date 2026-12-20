@@ -1,0 +1,1 @@
+Ошибка установки: Audio endpoints did not appear within 20 s: device ROOT\VIRTUALAUDIODRIVER\0001: started=True, problem=10, service=VirtualAudioDriver

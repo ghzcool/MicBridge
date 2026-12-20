@@ -35,6 +35,11 @@ public static class Loc
         ["status.signatureUnknown"] = "Package signature: check unavailable",
         ["status.deviceProblem"] = "Device problem code: {0}",
         ["status.repairHint"] = "Reinstall to repair the driver binding.",
+        ["status.camera"] = "Virtual camera: {0}",
+        ["camera.status.installed"] = "installed",
+        ["camera.status.notRegistered"] = "not registered",
+        ["camera.status.notFound"] = "not found",
+        ["camera.status.invalid"] = "file is corrupted — reinstall",
 
         ["btn.install"] = "Install",
         ["btn.reinstall"] = "Reinstall",
@@ -44,7 +49,7 @@ public static class Loc
 
         ["log.heading"] = "Action log",
         ["confirm.uninstall.title"] = "Remove MicBridge Virtual Microphone?",
-        ["confirm.uninstall.text"] = "The Speakers (Unitra Virtual Audio Cable) and Microphone Array (Unitra Virtual Audio Cable) devices and the installed Unitra driver package will be removed. Continue?",
+        ["confirm.uninstall.text"] = "The Speakers (Unitra Virtual Audio Cable) and Microphone Array (Unitra Virtual Audio Cable) devices, the installed Unitra driver package and the MicBridge virtual camera will be removed. Continue?",
 
         ["msg.install.success"] = "Done. Restart MicBridge if it is already running.",
         ["msg.install.alreadyInstalled"] = "MicBridge Virtual Microphone is already installed. Restart MicBridge if it is already running.",
@@ -58,6 +63,7 @@ public static class Loc
         ["msg.uninstall.error"] = "Removal failed: {0}",
         ["msg.notAdmin"] = "Administrator privileges are required. Run MicBridge Setup as administrator.",
         ["msg.unexpected"] = "Unexpected error: {0}",
+        ["msg.camera.warning"] = "Virtual camera warning: {0}",
         ["common.unknownError"] = "unknown error",
 
         ["step.verifyResources"] = "Verifying embedded driver files (SHA-256)...",
@@ -72,6 +78,13 @@ public static class Loc
         ["step.defaultKept"] = "Default playback device is {0}",
         ["step.defaultSwitched"] = "Default playback device switched: {0} → {1}",
         ["step.defaultNoCandidate"] = "Warning: default playback device is {0}, but no physical playback device was found to switch to.",
+        ["step.cameraCopy"] = "Installing virtual camera media source...",
+        ["step.cameraRegister"] = "Registering virtual camera COM server...",
+        ["step.cameraInstalled"] = "Virtual camera installed: {0}",
+        ["step.cameraUnregister"] = "Unregistering virtual camera COM server...",
+        ["step.cameraRemove"] = "Removing virtual camera files...",
+        ["step.cameraRemoved"] = "Virtual camera removed.",
+        ["step.cameraWarning"] = "Virtual camera warning: {0}",
         ["step.removeDevice"] = "Removing device {0}...",
         ["step.deletePackage"] = "Removing driver package {0}...",
         ["step.done"] = "Operation finished (exit code {0}).",
@@ -85,6 +98,7 @@ public static class Loc
         ["cli.status.package"] = "Package: {0} {1}, signer: {2}",
         ["cli.status.resources"] = "Embedded resources: {0}",
         ["cli.status.signature"] = "Signature: {0}",
+        ["cli.status.camera"] = "Virtual camera: {0} ({1})",
         ["cli.status.valid"] = "valid",
         ["cli.status.invalid"] = "invalid",
         ["cli.status.present"] = "present",
@@ -93,7 +107,7 @@ public static class Loc
         ["cli.status.no"] = "no",
         ["cli.invalidArgs"] = "Invalid arguments: {0}",
         ["cli.help"] =
-            "MicBridge.Setup 1.3.0 — MicBridge Virtual Microphone Setup\n" +
+            "MicBridge.Setup 2.0.0 — MicBridge Virtual Microphone Setup\n" +
             "\n" +
             "Usage:\n" +
             "  MicBridge.Setup.exe                     Open the setup window (requires administrator, UAC).\n" +
@@ -148,6 +162,11 @@ public static class Loc
         ["status.signatureUnknown"] = "Подпись пакета: проверка недоступна",
         ["status.deviceProblem"] = "Код проблемы устройства: {0}",
         ["status.repairHint"] = "Переустановите драйвер, чтобы восстановить привязку.",
+        ["status.camera"] = "Виртуальная камера: {0}",
+        ["camera.status.installed"] = "установлена",
+        ["camera.status.notRegistered"] = "не зарегистрирована",
+        ["camera.status.notFound"] = "не найдена",
+        ["camera.status.invalid"] = "файл повреждён — переустановите",
 
         ["btn.install"] = "Установить",
         ["btn.reinstall"] = "Переустановить",
@@ -157,7 +176,7 @@ public static class Loc
 
         ["log.heading"] = "Журнал действий",
         ["confirm.uninstall.title"] = "Удалить MicBridge Virtual Microphone?",
-        ["confirm.uninstall.text"] = "Будут удалены устройства Speakers (Unitra Virtual Audio Cable) и Microphone Array (Unitra Virtual Audio Cable) и установленный пакет драйвера Unitra. Продолжить?",
+        ["confirm.uninstall.text"] = "Будут удалены устройства Speakers (Unitra Virtual Audio Cable) и Microphone Array (Unitra Virtual Audio Cable), установленный пакет драйвера Unitra и виртуальная камера MicBridge. Продолжить?",
 
         ["msg.install.success"] = "Готово. Перезапустите MicBridge, если он уже запущен.",
         ["msg.install.alreadyInstalled"] = "Виртуальный микрофон MicBridge уже установлен. Перезапустите MicBridge, если он уже запущен.",
@@ -171,6 +190,7 @@ public static class Loc
         ["msg.uninstall.error"] = "Ошибка удаления: {0}",
         ["msg.notAdmin"] = "Требуются права администратора. Запустите MicBridge Setup от имени администратора.",
         ["msg.unexpected"] = "Непредвиденная ошибка: {0}",
+        ["msg.camera.warning"] = "Предупреждение виртуальной камеры: {0}",
         ["common.unknownError"] = "неизвестная ошибка",
 
         ["step.verifyResources"] = "Проверка встроенных файлов драйвера (SHA-256)...",
@@ -185,6 +205,13 @@ public static class Loc
         ["step.defaultKept"] = "Устройство воспроизведения по умолчанию: {0}",
         ["step.defaultSwitched"] = "Устройство воспроизведения по умолчанию переключено: {0} → {1}",
         ["step.defaultNoCandidate"] = "Предупреждение: устройство воспроизведения по умолчанию — {0}, но физическое устройство для переключения не найдено.",
+        ["step.cameraCopy"] = "Установка media source виртуальной камеры...",
+        ["step.cameraRegister"] = "Регистрация COM-сервера виртуальной камеры...",
+        ["step.cameraInstalled"] = "Виртуальная камера установлена: {0}",
+        ["step.cameraUnregister"] = "Снятие регистрации COM-сервера виртуальной камеры...",
+        ["step.cameraRemove"] = "Удаление файлов виртуальной камеры...",
+        ["step.cameraRemoved"] = "Виртуальная камера удалена.",
+        ["step.cameraWarning"] = "Предупреждение виртуальной камеры: {0}",
         ["step.removeDevice"] = "Удаление устройства {0}...",
         ["step.deletePackage"] = "Удаление пакета драйвера {0}...",
         ["step.done"] = "Операция завершена (код возврата {0}).",
@@ -198,6 +225,7 @@ public static class Loc
         ["cli.status.package"] = "Пакет: {0} {1}, подпись: {2}",
         ["cli.status.resources"] = "Встроенные ресурсы: {0}",
         ["cli.status.signature"] = "Подпись: {0}",
+        ["cli.status.camera"] = "Виртуальная камера: {0} ({1})",
         ["cli.status.valid"] = "действительна",
         ["cli.status.invalid"] = "недействительна",
         ["cli.status.present"] = "присутствует",
@@ -206,7 +234,7 @@ public static class Loc
         ["cli.status.no"] = "нет",
         ["cli.invalidArgs"] = "Неверные аргументы: {0}",
         ["cli.help"] =
-            "MicBridge.Setup 1.3.0 — установка MicBridge Virtual Microphone\n" +
+            "MicBridge.Setup 2.0.0 — установка MicBridge Virtual Microphone\n" +
             "\n" +
             "Использование:\n" +
             "  MicBridge.Setup.exe                     Открыть окно установщика (требуются права администратора, UAC).\n" +

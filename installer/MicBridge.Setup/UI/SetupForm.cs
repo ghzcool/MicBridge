@@ -14,6 +14,7 @@ internal sealed class SetupForm : Form
     private readonly Label _packageLabel = new();
     private readonly Label _resourcesLabel = new();
     private readonly Label _signatureLabel = new();
+    private readonly Label _cameraLabel = new();
     private readonly Label _problemLabel = new();
     private readonly Label _repairLabel = new();
     private readonly Label _resultLabel = new();
@@ -111,12 +112,12 @@ internal sealed class SetupForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 12,
+            RowCount = 13,
             Margin = new Padding(0),
             BackColor = Theme.Card
         };
         statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 13; i++)
             statusLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         Label heading = CreateCardLabel(Loc.T("status.heading"), bold: true);
@@ -156,6 +157,7 @@ internal sealed class SetupForm : Form
         ConfigureDetailLabel(_packageLabel);
         ConfigureDetailLabel(_resourcesLabel);
         ConfigureDetailLabel(_signatureLabel);
+        ConfigureDetailLabel(_cameraLabel);
         ConfigureDetailLabel(_problemLabel);
         ConfigureDetailLabel(_repairLabel);
 
@@ -172,8 +174,9 @@ internal sealed class SetupForm : Form
         statusLayout.Controls.Add(_packageLabel, 0, 5);
         statusLayout.Controls.Add(_resourcesLabel, 0, 6);
         statusLayout.Controls.Add(_signatureLabel, 0, 7);
-        statusLayout.Controls.Add(_problemLabel, 0, 8);
-        statusLayout.Controls.Add(_repairLabel, 0, 9);
+        statusLayout.Controls.Add(_cameraLabel, 0, 8);
+        statusLayout.Controls.Add(_problemLabel, 0, 9);
+        statusLayout.Controls.Add(_repairLabel, 0, 10);
 
         card.Controls.Add(statusLayout);
         root.Controls.Add(card, 0, 1);
@@ -400,6 +403,14 @@ internal sealed class SetupForm : Form
                 ? Theme.Warning
                 : Theme.TextMuted;
 
+        _cameraLabel.Text = Loc.Format("status.camera", VirtualCameraClassifier.StatusText(status.VirtualCamera));
+        _cameraLabel.ForeColor = status.VirtualCamera.Status switch
+        {
+            VirtualCameraState.Installed => Theme.Success,
+            VirtualCameraState.NotFound => Theme.Stopped,
+            _ => Theme.Warning
+        };
+
         _problemLabel.Visible = status.DeviceProblem != 0;
         _problemLabel.Text = Loc.Format("status.deviceProblem", status.DeviceProblem);
         _repairLabel.Visible = status.RepairNeeded;
@@ -418,7 +429,9 @@ internal sealed class SetupForm : Form
         _installButton.Enabled = !busy && status is not null && !status.Conflict;
         _uninstallButton.Text = Loc.T("btn.uninstall");
         _uninstallButton.Enabled = !busy && status is not null && !status.Conflict &&
-                                   (status.Installed || status.DevicePresent || status.UnitraPackagePresent);
+                                   (status.Installed || status.DevicePresent || status.UnitraPackagePresent ||
+                                    status.VirtualCamera.DllPresent || status.VirtualCamera.ComRegistered ||
+                                    status.VirtualCamera.Status != VirtualCameraState.NotFound);
         _closeButton.Enabled = !busy;
     }
 
@@ -476,16 +489,23 @@ internal sealed class SetupForm : Form
                 line += " (" + outcome.Detail + ")";
             }
             AppendLog(line);
-            SetupLog.Info($"UI outcome: {outcome.Kind} (exit code {outcome.Code}): {outcome.Message}");
+            if (!string.IsNullOrWhiteSpace(outcome.Warning))
+                AppendLog(outcome.Warning);
+            SetupLog.Info($"UI outcome: {outcome.Kind} (exit code {outcome.Code}): {outcome.Message}" +
+                          (string.IsNullOrWhiteSpace(outcome.Warning) ? string.Empty : " | " + outcome.Warning));
 
-            _resultLabel.Text = outcome.Message;
-            _resultLabel.ForeColor = outcome.ExitCode switch
-            {
-                SetupExitCode.Success => Theme.Success,
-                SetupExitCode.RebootRequired => Theme.Warning,
-                SetupExitCode.Conflict => Theme.Warning,
-                _ => Theme.Danger
-            };
+            _resultLabel.Text = string.IsNullOrWhiteSpace(outcome.Warning)
+                ? outcome.Message
+                : outcome.Message + Environment.NewLine + outcome.Warning;
+            _resultLabel.ForeColor = !string.IsNullOrWhiteSpace(outcome.Warning)
+                ? Theme.Warning
+                : outcome.ExitCode switch
+                {
+                    SetupExitCode.Success => Theme.Success,
+                    SetupExitCode.RebootRequired => Theme.Warning,
+                    SetupExitCode.Conflict => Theme.Warning,
+                    _ => Theme.Danger
+                };
         }
         catch (Exception ex)
         {

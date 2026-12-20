@@ -4,11 +4,12 @@ param(
     [switch]$SkipPublish
 )
 
-# Build the MicBridge virtual microphone installer (MicBridge.Setup.exe):
+# Build the MicBridge virtual microphone + virtual camera installer (MicBridge.Setup.exe):
 # unit tests + self-contained single-file win-x64 publish.
 # The published exe is copied to dist\windows\MicBridge.Setup.exe without touching MicBridge.exe.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+$vcamDllSha256 = "536C0B8B495A5A349F32CD09F3EC9FE26DA2F8F8BBCC65A3248A19CE636FEE89"
 
 function Get-Dotnet8 {
     $candidates = @()
@@ -43,6 +44,22 @@ $publishDir = Join-Path $artifactsDir "publish"
 $distDir = Join-Path $root "dist\windows"
 $distExe = Join-Path $distDir "MicBridge.Setup.exe"
 
+$vcamDll = Join-Path $root "dist\vcam\MicBridge.VCam.Source.dll"
+if (-not (Test-Path -LiteralPath $vcamDll)) {
+    throw "dist\vcam\MicBridge.VCam.Source.dll not found. Run scripts\build-vcam.ps1 first to build the virtual camera media source."
+}
+$vcamHash = (Get-FileHash -LiteralPath $vcamDll -Algorithm SHA256).Hash
+if ($vcamHash -ne $vcamDllSha256) {
+    throw "Unexpected SHA-256 for dist\vcam\MicBridge.VCam.Source.dll: got $vcamHash, expected $vcamDllSha256. Rebuild it with scripts\build-vcam.ps1."
+}
+$resourcesDir = Join-Path $root "installer\MicBridge.Setup\Resources"
+if (-not (Test-Path $resourcesDir)) { New-Item -ItemType Directory -Force -Path $resourcesDir | Out-Null }
+Copy-Item -LiteralPath $vcamDll -Destination (Join-Path $resourcesDir "MicBridge.VCam.Source.dll") -Force
+$resourcesHash = (Get-FileHash -LiteralPath (Join-Path $resourcesDir "MicBridge.VCam.Source.dll") -Algorithm SHA256).Hash
+if ($resourcesHash -ne $vcamDllSha256) {
+    throw "Copied virtual camera DLL SHA-256 mismatch: got $resourcesHash, expected $vcamDllSha256"
+}
+
 if (-not (Test-Path $artifactsDir)) { New-Item -ItemType Directory -Force -Path $artifactsDir | Out-Null }
 
 if (-not $SkipTests) {
@@ -76,7 +93,7 @@ if (-not $SkipPublish) {
     }
 
     $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($publishedExe)
-    if ($versionInfo.FileVersion -notlike "1.3.0*") {
+    if ($versionInfo.FileVersion -notlike "2.0.0*") {
         throw "Unexpected FileVersion: $($versionInfo.FileVersion)"
     }
 
@@ -110,6 +127,7 @@ if (-not $SkipPublish) {
         "productVersion=$($versionInfo.ProductVersion)",
         "manifest_requireAdministrator=true",
         "manifest_dpi=PerMonitorV2",
-        "manifest_supportedOS=8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a"
+        "manifest_supportedOS=8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a",
+        "vcamDllSha256=$vcamDllSha256"
     ) | Set-Content -LiteralPath $infoPath -Encoding UTF8
 }

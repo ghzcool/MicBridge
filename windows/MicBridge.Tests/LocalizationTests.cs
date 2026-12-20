@@ -139,7 +139,7 @@ public class LocalizationTests
     public void AllLanguages_HaveSameCompleteKeySet_WithNonEmptyValues()
     {
         var en = Loc.GetDictionary("en");
-        Assert.True(en.Count == 103, $"Ожидается ровно 103 ключа, есть {en.Count}");
+        Assert.True(en.Count == 112, $"Ожидается ровно 112 ключей, есть {en.Count}");
         Assert.Equal(en.Count, Loc.Keys.Count);
 
         foreach (string lang in Loc.SupportedLanguages)
@@ -373,6 +373,46 @@ public class LocalizationTests
             if (lang != "en")
                 Assert.NotEqual(english, value);
         }
+    }
+
+    [Theory]
+    [InlineData(L.VideoTitle)]
+    [InlineData(L.VideoWaiting)]
+    [InlineData(L.VideoStreaming)]
+    [InlineData(L.VideoUnavailableSetup)]
+    [InlineData(L.VideoUnsupported)]
+    [InlineData(L.VideoCameraUnavailable)]
+    [InlineData(L.VideoErrorNotConnected)]
+    [InlineData(L.VideoErrorUnsupported)]
+    [InlineData(L.VideoErrorProtocol)]
+    public void VideoKeys_AreTranslatedInEveryLanguage(string key)
+    {
+        var en = Loc.GetDictionary("en");
+        string english = en[key];
+        Assert.False(string.IsNullOrWhiteSpace(english), $"en:{key}");
+        foreach (string lang in Loc.SupportedLanguages)
+        {
+            string value = Loc.GetDictionary(lang)[key];
+            Assert.False(string.IsNullOrWhiteSpace(value), $"{lang}:{key}");
+            if (lang != "en")
+                Assert.NotEqual(english, value);
+        }
+    }
+
+    [Fact]
+    public void VideoLabels_RussianAndEnglish()
+    {
+        Assert.Equal("Virtual camera", Loc.TFor("en", L.VideoTitle));
+        Assert.Equal("Виртуальная камера", Loc.TFor("ru", L.VideoTitle));
+        Assert.Equal("Waiting for phone", Loc.TFor("en", L.VideoWaiting));
+        Assert.Equal("Ожидание телефона", Loc.TFor("ru", L.VideoWaiting));
+        Assert.Equal("Video from phone", Loc.TFor("en", L.VideoStreaming));
+        Assert.Equal("Видео с телефона", Loc.TFor("ru", L.VideoStreaming));
+        Assert.Equal("Unavailable (run MicBridge.Setup.exe)", Loc.TFor("en", L.VideoUnavailableSetup));
+        Assert.Equal("Недоступна (запустите MicBridge.Setup.exe)", Loc.TFor("ru", L.VideoUnavailableSetup));
+        Assert.Equal("Not supported by Windows", Loc.TFor("en", L.VideoUnsupported));
+        Assert.Equal("Camera unavailable", Loc.TFor("en", L.VideoCameraUnavailable));
+        Assert.Contains("MicBridge.Setup.exe", Loc.TFor("ru", L.VideoUnavailableSetup));
     }
 
     [Fact]

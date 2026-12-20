@@ -11,6 +11,8 @@ internal static class TestPaths
 
     public static string DriverDir => Path.Combine(RepoRoot, "third_party", "unitra-mic-driver", "v0.1.0");
 
+    public static string VcamDll => Path.Combine(RepoRoot, "dist", "vcam", "MicBridge.VCam.Source.dll");
+
     private static string ThisFile([CallerFilePath] string path = "") => path;
 
     public static void WithLanguage(string language, Action action)

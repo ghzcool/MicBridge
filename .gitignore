@@ -27,3 +27,6 @@ __pycache__/
 
 # Installer publish staging (the release copy lives in dist/windows)
 artifacts/installer/publish/
+
+# Virtual camera media source copied here by scripts/build-installer.ps1 from dist/vcam
+installer/MicBridge.Setup/Resources/

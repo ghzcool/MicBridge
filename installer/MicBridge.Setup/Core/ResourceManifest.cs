@@ -19,6 +19,11 @@ public sealed record ResourceReport(IReadOnlyList<ResourceCheck> Checks)
     public bool IsValid => Checks.Count > 0 && Checks.All(c => c.Valid);
 
     public bool DriverFilesValid =>
+        Checks.Count > 0 &&
+        ResourceCatalog.DriverFiles.All(spec =>
+            Checks.Any(c => c.ResourceName == spec.ResourceName && c.Valid));
+
+    public bool PinnedFilesValid =>
         Checks.Count > 0 && Checks.Where(c => c.ExpectedSha256 is not null).All(c => c.Valid);
 
     public string? FirstError
@@ -69,9 +74,17 @@ public static class ResourceCatalog
         null,
         RequiredForDriver: false);
 
+    public static readonly ResourceSpec CameraDll = new(
+        SetupConstants.VirtualCameraDllResource,
+        SetupConstants.VirtualCameraDllFileName,
+        SetupConstants.VirtualCameraDllSha256,
+        RequiredForDriver: false);
+
     public static readonly IReadOnlyList<ResourceSpec> DriverFiles = new[] { Inf, Sys, Cat };
 
-    public static readonly IReadOnlyList<ResourceSpec> All = new[] { Inf, Sys, Cat, License, Notices };
+    public static readonly IReadOnlyList<ResourceSpec> PinnedFiles = new[] { Inf, Sys, Cat, CameraDll };
+
+    public static readonly IReadOnlyList<ResourceSpec> All = new[] { Inf, Sys, Cat, License, Notices, CameraDll };
 
     public static string NormalizeSha256(string hash) => hash.Trim().ToUpperInvariant();
 }

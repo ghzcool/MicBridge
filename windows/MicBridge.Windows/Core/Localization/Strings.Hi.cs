@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -119,6 +119,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "प्रोग्राम फ़ोल्डर में लिखा नहीं जा सकता। रिलीज़ पृष्ठ से मैन्युअल रूप से डाउनलोड करें।",
         [L.UpdateErrorInstall] = "अपडेट इंस्टॉलर प्रारंभ नहीं हो सका",
 
+        [L.VideoTitle] = "वर्चुअल कैमरा",
+        [L.VideoWaiting] = "फ़ोन की प्रतीक्षा",
+        [L.VideoStreaming] = "फ़ोन से वीडियो",
+        [L.VideoUnavailableSetup] = "अनुपलब्ध (MicBridge.Setup.exe चलाएँ)",
+        [L.VideoUnsupported] = "Windows द्वारा समर्थित नहीं",
+        [L.VideoCameraUnavailable] = "कैमरा अनुपलब्ध",
+        [L.VideoErrorNotConnected] = "ऑडियो सत्र कनेक्ट नहीं है",
+        [L.VideoErrorUnsupported] = "असमर्थित वीडियो पैरामीटर",
+        [L.VideoErrorProtocol] = "अमान्य वीडियो फ़्रेम",
         [L.HelpText] =
             "MicBridge — Windows के लिए वायरलेस माइक्रोफ़ोन (Android फ़ोन से ध्वनि प्राप्त करता है)।\n" +
             "\n" +

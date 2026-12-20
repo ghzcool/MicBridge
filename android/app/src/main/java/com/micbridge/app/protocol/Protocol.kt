@@ -67,10 +67,13 @@ object Protocol {
     const val SPEAKER_STATUS_TIMEOUT_MS = 3000L
 
     const val APP_NAME = "MicBridge"
-    const val APP_VERSION = "1.3.0"
+    const val APP_VERSION = "2.0.0"
 
     /** Feature negotiated in HELLO/HELLO_ACK for PC -> phone audio. */
     const val FEATURE_PC_AUDIO = "pcAudio"
+
+    /** Feature negotiated in HELLO/HELLO_ACK for phone -> PC video (camera). */
+    const val FEATURE_VIDEO = "video"
 
     private const val MASK32 = 0xFFFFFFFFL
 
@@ -179,6 +182,22 @@ object Protocol {
 
     fun supportsPcAudio(ackJson: String): Boolean = FEATURE_PC_AUDIO in parseAckFeatures(ackJson)
 
+    /**
+     * Extracts HELLO_ACK.videoPort (1..65535). Missing field, non-integer, 0 or out-of-range
+     * values mean video is unavailable and yield 0. Never throws.
+     */
+    fun parseAckVideoPort(ackJson: String): Int {
+        val raw = findTopLevelFieldValue(ackJson, "videoPort") ?: return 0
+        val value = raw.trim().toIntOrNull() ?: return 0
+        return if (value in 1..65535) value else 0
+    }
+
+    /** Video is available only when HELLO_ACK has both "video" in features and a valid videoPort. */
+    fun videoPortFromAck(ackJson: String): Int {
+        if (FEATURE_VIDEO !in parseAckFeatures(ackJson)) return 0
+        return parseAckVideoPort(ackJson)
+    }
+
     /** RMS for mono PCM16 little-endian samples. */
     fun pcm16LeRms(pcm: ByteArray): Double {
         val samples = pcm.size / 2
@@ -195,13 +214,13 @@ object Protocol {
         return kotlin.math.sqrt(sum / samples)
     }
 
-    /** HELLO request JSON (pure Kotlin, manual string escaping); always advertises ["pcAudio"]. */
+    /** HELLO request JSON (pure Kotlin, manual string escaping); always advertises ["pcAudio","video"]. */
     fun buildHelloJson(deviceName: String, version: String = APP_VERSION): String {
         val device = escapeJson(deviceName)
         val ver = escapeJson(version)
         return "{\"app\":\"$APP_NAME\",\"version\":\"$ver\",\"device\":\"$device\"," +
             "\"sampleRate\":$SAMPLE_RATE,\"channels\":$CHANNELS,\"bits\":$BITS," +
-            "\"frameSamples\":$FRAME_SAMPLES,\"features\":[\"$FEATURE_PC_AUDIO\"]}"
+            "\"frameSamples\":$FRAME_SAMPLES,\"features\":[\"$FEATURE_PC_AUDIO\",\"$FEATURE_VIDEO\"]}"
     }
 
     private fun escapeJson(value: String): String {

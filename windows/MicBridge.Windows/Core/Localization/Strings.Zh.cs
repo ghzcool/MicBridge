@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -119,6 +119,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "程序文件夹不可写。请从发布页面手动下载版本。",
         [L.UpdateErrorInstall] = "无法启动更新安装程序",
 
+        [L.VideoTitle] = "虚拟摄像头",
+        [L.VideoWaiting] = "等待手机",
+        [L.VideoStreaming] = "手机视频",
+        [L.VideoUnavailableSetup] = "不可用（请运行 MicBridge.Setup.exe）",
+        [L.VideoUnsupported] = "Windows 不支持",
+        [L.VideoCameraUnavailable] = "摄像头不可用",
+        [L.VideoErrorNotConnected] = "音频会话未连接",
+        [L.VideoErrorUnsupported] = "不支持的视频参数",
+        [L.VideoErrorProtocol] = "无效的视频帧",
         [L.HelpText] =
             "MicBridge — Windows 无线麦克风（接收 Android 手机的声音）。\n" +
             "\n" +

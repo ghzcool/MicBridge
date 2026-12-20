@@ -12,9 +12,9 @@
     <RootNamespace>MicBridge.Setup</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>1.3.0</Version>
-    <FileVersion>1.3.0.0</FileVersion>
-    <AssemblyVersion>1.3.0.0</AssemblyVersion>
+    <Version>2.0.0</Version>
+    <FileVersion>2.0.0.0</FileVersion>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <Product>MicBridge</Product>
     <AssemblyTitle>MicBridge.Setup</AssemblyTitle>
     <Description>MicBridge Virtual Microphone Setup</Description>
@@ -34,6 +34,7 @@
     <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\virtualaudiodriver.cat" LogicalName="MicBridge.Setup.Resources.virtualaudiodriver.cat" />
     <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\LICENSE" LogicalName="MicBridge.Setup.Resources.LICENSE" />
     <EmbeddedResource Include="..\..\third_party\unitra-mic-driver\v0.1.0\THIRD_PARTY_NOTICES.md" LogicalName="MicBridge.Setup.Resources.THIRD_PARTY_NOTICES.md" />
+    <EmbeddedResource Include="Resources\MicBridge.VCam.Source.dll" LogicalName="MicBridge.Setup.Resources.MicBridge.VCam.Source.dll" />
   </ItemGroup>
 
 </Project>

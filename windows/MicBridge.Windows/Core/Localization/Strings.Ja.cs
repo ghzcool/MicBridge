@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -119,6 +119,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "プログラムのフォルダーに書き込めません。リリースページから手動でダウンロードしてください。",
         [L.UpdateErrorInstall] = "アップデートインストーラーを起動できませんでした",
 
+        [L.VideoTitle] = "仮想カメラ",
+        [L.VideoWaiting] = "電話待機中",
+        [L.VideoStreaming] = "電話からの映像",
+        [L.VideoUnavailableSetup] = "利用不可（MicBridge.Setup.exe を実行）",
+        [L.VideoUnsupported] = "Windows では未対応",
+        [L.VideoCameraUnavailable] = "カメラ利用不可",
+        [L.VideoErrorNotConnected] = "オーディオセッションが接続されていません",
+        [L.VideoErrorUnsupported] = "未対応のビデオパラメータ",
+        [L.VideoErrorProtocol] = "無効なビデオフレーム",
         [L.HelpText] =
             "MicBridge — Windows 向けワイヤレスマイク（Android スマートフォンの音声を受信します）。\n" +
             "\n" +

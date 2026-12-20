@@ -129,6 +129,17 @@ public static class L
     public const string UpdateErrorNotWritable = "update.error.notWritable";
     public const string UpdateErrorInstall = "update.error.install";
 
+    // Виртуальная камера (v2.0.0)
+    public const string VideoTitle = "video.title";
+    public const string VideoWaiting = "video.waiting";
+    public const string VideoStreaming = "video.streaming";
+    public const string VideoUnavailableSetup = "video.unavailableSetup";
+    public const string VideoUnsupported = "video.unsupported";
+    public const string VideoCameraUnavailable = "video.cameraUnavailable";
+    public const string VideoErrorNotConnected = "video.error.notConnected";
+    public const string VideoErrorUnsupported = "video.error.unsupported";
+    public const string VideoErrorProtocol = "video.error.protocol";
+
     // Справка командной строки
     public const string HelpText = "help.text";
 }

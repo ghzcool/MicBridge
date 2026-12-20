@@ -42,7 +42,7 @@ class MicBridgeSession(
     private val listener: Listener
 ) {
     interface Listener {
-        fun onEstablished(serverName: String, virtualMic: String, pcAudioSupported: Boolean)
+        fun onEstablished(serverName: String, virtualMic: String, pcAudioSupported: Boolean, videoPort: Int)
         fun onClosed(failure: SessionFailure?, isError: Boolean)
         fun onMicStateChanged(active: Boolean)
         fun onLevelChanged(level: Float)
@@ -67,6 +67,10 @@ class MicBridgeSession(
     /** Negotiated in HELLO_ACK.features; set before handshakeDone becomes true. */
     @Volatile
     private var pcAudioSupported = false
+
+    /** Negotiated video port from HELLO_ACK (0 = video unavailable). */
+    @Volatile
+    private var videoPort = 0
 
     /** Desired microphone state (user intent); guarded by micLock. */
     @Volatile
@@ -246,6 +250,7 @@ class MicBridgeSession(
                     virtualMic = json.optString("virtualMic", "").trim()
                     val ackText = String(payload, Charsets.UTF_8).trim()
                     pcAudioSupported = Protocol.FEATURE_PC_AUDIO in Protocol.parseAckFeatures(ackText)
+                    videoPort = Protocol.videoPortFromAck(ackText)
                 }
                 Protocol.TYPE_ERROR -> {
                     teardown(
@@ -300,7 +305,7 @@ class MicBridgeSession(
                 isDaemon = true
                 start()
             }
-            listener.onEstablished(serverName, virtualMic, pcAudioSupported)
+            listener.onEstablished(serverName, virtualMic, pcAudioSupported, videoPort)
         } catch (e: ProtocolException) {
             sendProtocolErrorSafe(e.kind.wire)
             teardown(

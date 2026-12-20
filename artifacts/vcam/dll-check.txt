@@ -1,0 +1,35 @@
+﻿DLL: C:\fun\btmic\dist\vcam\MicBridge.VCam.Source.dll
+Size: 4344832
+SHA256: 536C0B8B495A5A349F32CD09F3EC9FE26DA2F8F8BBCC65A3248A19CE636FEE89
+ForbiddenPathHits: none
+AbsolutePathsInDll: none
+--- dumpbin /dependents ---
+
+Dump of file C:\fun\btmic\dist\vcam\MicBridge.VCam.Source.dll
+
+File Type: DLL
+
+  Image has the following dependencies:
+
+    ADVAPI32.dll
+    bcrypt.dll
+    KERNEL32.dll
+    ole32.dll
+    OLEAUT32.dll
+    USER32.dll
+    api-ms-win-crt-heap-l1-1-0.dll
+    api-ms-win-crt-math-l1-1-0.dll
+    api-ms-win-crt-string-l1-1-0.dll
+    api-ms-win-crt-convert-l1-1-0.dll
+    api-ms-win-crt-stdio-l1-1-0.dll
+    api-ms-win-crt-runtime-l1-1-0.dll
+
+  Summary
+
+       54000 .data
+       27000 .pdata
+      158000 .rdata
+       16000 .reloc
+        1000 .rsrc
+      250000 .text
+

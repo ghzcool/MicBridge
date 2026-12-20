@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace MicBridge.Core.Localization;
 
@@ -119,6 +119,15 @@ internal static partial class Strings
         [L.UpdateErrorNotWritable] = "La cartella del programma non è scrivibile. Scarica la release manualmente dalla pagina della release.",
         [L.UpdateErrorInstall] = "Impossibile avviare l'installer dell'aggiornamento",
 
+        [L.VideoTitle] = "Fotocamera virtuale",
+        [L.VideoWaiting] = "In attesa del telefono",
+        [L.VideoStreaming] = "Video dal telefono",
+        [L.VideoUnavailableSetup] = "Non disponibile (esegui MicBridge.Setup.exe)",
+        [L.VideoUnsupported] = "Non supportata da Windows",
+        [L.VideoCameraUnavailable] = "Fotocamera non disponibile",
+        [L.VideoErrorNotConnected] = "La sessione audio non è connessa",
+        [L.VideoErrorUnsupported] = "Parametri video non supportati",
+        [L.VideoErrorProtocol] = "Frame video non valido",
         [L.HelpText] =
             "MicBridge — microfono wireless per Windows (riceve l'audio da un telefono Android).\n" +
             "\n" +

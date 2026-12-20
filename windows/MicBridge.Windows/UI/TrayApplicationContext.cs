@@ -3,6 +3,7 @@ using MicBridge.Core.Audio;
 using MicBridge.Core.Localization;
 using MicBridge.Core.Server;
 using MicBridge.Core.Updates;
+using MicBridge.Core.Video;
 
 namespace MicBridge.UI;
 
@@ -45,6 +46,10 @@ public sealed class TrayApplicationContext : ApplicationContext
     private UpdateUiState _updateState = UpdateStateMachine.Initial();
     private UpdatePlan? _availableUpdate;
     private bool _updateBusy;
+    private VirtualCameraHost? _cameraHost;
+    private VirtualCameraPanelState _cameraPanelState = VirtualCameraPanelState.Waiting;
+    private bool _videoActive;
+    private bool _videoPublisherAvailable = true;
 
     public TrayApplicationContext(bool showPanelInitially, EventWaitHandle? showEvent)
     {
@@ -60,6 +65,8 @@ public sealed class TrayApplicationContext : ApplicationContext
         _server.MicActiveChanged += OnMicActiveChanged;
         _server.LevelChanged += OnLevelChanged;
         _server.PcAudioChanged += OnPcAudioChanged;
+        _server.VideoActiveChanged += OnVideoActiveChanged;
+        _server.VideoPublisherAvailableChanged += OnVideoPublisherAvailableChanged;
         _updateService = new UpdateService();
 
         _panel = new PopupPanel();
@@ -74,6 +81,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         _panel.UpdateActionRequested += OnUpdateActionRequested;
         _panel.PanelHidden += () => _lastPanelHiddenTick = Environment.TickCount64;
         _panel.SetUpdateState(_updateState);
+        _panel.SetVirtualCameraState(_cameraPanelState);
 
         _notifyIcon = new NotifyIcon
         {
@@ -113,6 +121,9 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         // Автопроверка обновлений в фоне после старта трея; ошибки сети не показываются.
         _panel.BeginInvoke(new Action(() => _ = CheckForUpdatesAsync(manual: false)));
+
+        // Виртуальная камера: создаётся в фоне после старта трея и живёт до выхода приложения.
+        _ = Task.Run(InitializeVirtualCameraHost);
     }
 
     // ------------------------------------------------------------------ Потоки/события
@@ -166,6 +177,8 @@ public sealed class TrayApplicationContext : ApplicationContext
         _panel.SetBackend(_backendOk, _backendName, _backendCaptureName, _backendError);
         _panel.SetClient(_client);
         _panel.SetPcAudio(_client != null && _pcAudioNegotiated, _client != null && _pcAudioRunning, _client != null ? _pcAudioError : null);
+        _cameraPanelState = ComputeCameraPanelState();
+        _panel.SetVirtualCameraState(_cameraPanelState);
 
         if (_status != status || _trayIcon == null)
         {
@@ -363,6 +376,8 @@ public sealed class TrayApplicationContext : ApplicationContext
             return;
         }
 
+        _videoActive = false;
+        _videoPublisherAvailable = true;
         try
         {
             _server.Start(_port);
@@ -435,6 +450,58 @@ public sealed class TrayApplicationContext : ApplicationContext
             return;
         await _server.StopAsync();
         ApplyPhase(ServerPhase.Error, Loc.T(L.PhaseBackendUnavailable));
+    }
+
+    // ------------------------------------------------------------------ Виртуальная камера
+
+    private void InitializeVirtualCameraHost()
+    {
+        VirtualCameraHost? host = null;
+        try
+        {
+            host = VirtualCameraHost.Start();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"VirtualCameraHost: не удалось запустить виртуальную камеру: {ex.GetType().Name}: {ex.Message}");
+        }
+        PostToUi(() =>
+        {
+            if (_exiting)
+            {
+                try { host?.Dispose(); } catch { }
+                return;
+            }
+            _cameraHost = host;
+            _cameraPanelState = ComputeCameraPanelState();
+            _panel.SetVirtualCameraState(_cameraPanelState);
+            UpdateVisualState();
+        });
+    }
+
+    private VirtualCameraPanelState ComputeCameraPanelState() =>
+        VirtualCameraUiStateResolver.Resolve(_cameraHost?.State, _videoPublisherAvailable, _videoActive);
+
+    private void OnVideoActiveChanged(bool active)
+    {
+        PostToUi(() =>
+        {
+            if (_exiting)
+                return;
+            _videoActive = active;
+            UpdateVisualState();
+        });
+    }
+
+    private void OnVideoPublisherAvailableChanged(bool available)
+    {
+        PostToUi(() =>
+        {
+            if (_exiting)
+                return;
+            _videoPublisherAvailable = available;
+            UpdateVisualState();
+        });
     }
 
     // ------------------------------------------------------------------ Обновления
@@ -671,6 +738,12 @@ public sealed class TrayApplicationContext : ApplicationContext
             _notifyIcon.Dispose();
         }
         catch { }
+        try
+        {
+            _cameraHost?.Dispose();
+            _cameraHost = null;
+        }
+        catch (Exception ex) { AppLog.Warn($"VirtualCameraHost: ошибка остановки камеры: {ex.Message}"); }
         _trayIcon?.Dispose();
         _trayIcon = null;
 
@@ -691,6 +764,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         {
             try { _watchdog.Dispose(); } catch { }
             try { _notifyIcon.Dispose(); } catch { }
+            try { _cameraHost?.Dispose(); _cameraHost = null; } catch { }
             try { _updateService.Dispose(); } catch { }
             _trayIcon?.Dispose();
             _ops.Dispose();

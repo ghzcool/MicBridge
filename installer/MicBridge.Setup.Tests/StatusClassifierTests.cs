@@ -201,12 +201,13 @@ public sealed class StatusClassifierTests
             Assert.Contains("Unitra.Mic.Driver", text);
             Assert.Contains("Embedded resources: valid", text);
             Assert.Contains("Signature: valid", text);
+            Assert.Contains("Virtual camera: not found", text);
 
             string json = StatusFormatter.ToJson(status);
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
             Assert.Equal("MicBridge.Setup", root.GetProperty("app").GetString());
-            Assert.Equal("1.3.0", root.GetProperty("version").GetString());
+            Assert.Equal("2.0.0", root.GetProperty("version").GetString());
             Assert.True(root.GetProperty("installed").GetBoolean());
             Assert.False(root.GetProperty("conflict").GetBoolean());
             Assert.True(root.GetProperty("resourcesValid").GetBoolean());
@@ -217,6 +218,11 @@ public sealed class StatusClassifierTests
             Assert.Equal("0.1.0", root.GetProperty("package").GetProperty("version").GetString());
             Assert.Equal(SetupConstants.SysSha256, root.GetProperty("package").GetProperty("hashes").GetProperty("sys").GetString());
             Assert.Equal(1, root.GetProperty("unitraOemInfs").GetArrayLength());
+            Assert.False(root.GetProperty("virtualCameraDllPresent").GetBoolean());
+            Assert.False(root.GetProperty("virtualCameraComRegistered").GetBoolean());
+            Assert.Equal(SetupConstants.VirtualCameraClsid, root.GetProperty("virtualCameraClsid").GetString());
+            Assert.Equal("NotFound", root.GetProperty("virtualCameraStatus").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("virtualCameraDllPath").GetString()));
         });
     }
 }

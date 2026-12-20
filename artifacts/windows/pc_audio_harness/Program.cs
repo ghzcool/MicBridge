@@ -12,7 +12,7 @@ using NAudio.Wave;
 namespace MicBridge.PcAudioHarness;
 
 /// <summary>
-/// Независимый E2E-harness для расширения pcAudio (протокол MicBridge v1, версия приложения 1.3.0):
+/// Независимый E2E-harness для расширения pcAudio (протокол MicBridge v1, версия приложения 2.0.0):
 ///   --mode main (по умолчанию): HELLO с features, SPEAKER/SPEAKER_STATUS, поток PC_AUDIO при тоне 440 Гц
 ///       в устройство «Steam Streaming Speakers» (сервер запущен с MICBRIDGE_PC_AUDIO_DEVICE=Steam Streaming Speakers);
 ///       проверяет амплитуду/частоту/RMS/непрерывность/тишину, PING→PONG, повторный SPEAKER 1, выключение,
@@ -167,7 +167,7 @@ internal static class Program
             string version = Str(ackJson, "version");
             string virtualMic = Str(ackJson, "virtualMic");
             Check("hello_features_negotiated",
-                ack != null && ack.Seq == 0 && ackOk && version == "1.3.0" &&
+                ack != null && ack.Seq == 0 && ackOk && version == "2.0.0" &&
                 ackFeaturesPresent && ackFeatures.SequenceEqual(new[] { "pcAudio" }),
                 $"ok={ackOk}, version={version}, features_present={ackFeaturesPresent}, features=[{string.Join(",", ackFeatures)}], virtualMic={virtualMic}, seq={ack?.Seq}");
             if (!ackOk)
@@ -377,7 +377,7 @@ internal static class Program
                 await legacy.SendHelloAsync("Legacy-Phone", featuresJson: null);
                 var (legacyAck, legacyBefore) = await WaitForTypeAsync(legacy, T_HELLO_ACK, 3000);
                 var legacyJson = legacyAck != null ? ParseJson(legacyAck.Payload) : null;
-                bool legacyAckOk = legacyJson != null && Bool(legacyJson, "ok") == true && Str(legacyJson, "version") == "1.3.0" &&
+                bool legacyAckOk = legacyJson != null && Bool(legacyJson, "ok") == true && Str(legacyJson, "version") == "2.0.0" &&
                                    !legacyJson.Value.TryGetProperty("features", out _);
                 Check("legacy_client_ack_without_features", legacyAckOk,
                     legacyAck == null ? "нет ACK" : $"json={Encoding.UTF8.GetString(legacyAck.Payload)}");
@@ -1227,7 +1227,7 @@ internal static class Program
         public Task SendHelloAsync(string device, string? featuresJson)
         {
             string featuresPart = featuresJson == null ? string.Empty : $",\"features\":{featuresJson}";
-            string json = $"{{\"app\":\"MicBridgeHarness\",\"version\":\"1.3.0\",\"device\":\"{device}\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960{featuresPart}}}";
+            string json = $"{{\"app\":\"MicBridgeHarness\",\"version\":\"2.0.0\",\"device\":\"{device}\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960{featuresPart}}}";
             _txSeq = 1;
             return WriteFrameAsync(T_HELLO, 0, Encoding.UTF8.GetBytes(json));
         }

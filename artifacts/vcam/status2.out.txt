@@ -1,0 +1,39 @@
+{
+  "app": "MicBridge.Setup",
+  "version": "2.0.0",
+  "installed": true,
+  "conflict": false,
+  "devicePresent": true,
+  "deviceIsUnitra": true,
+  "deviceInstanceId": "ROOT\\VIRTUALAUDIODRIVER\\0000",
+  "deviceStarted": true,
+  "deviceProblem": 0,
+  "servicePresent": true,
+  "endpoints": {
+    "unitraSpeaker": true,
+    "unitraMicrophone": true
+  },
+  "unitraOemInfs": [
+    "C:\\Windows\\INF\\oem199.inf"
+  ],
+  "repairNeeded": false,
+  "resourcesValid": true,
+  "signatureValid": true,
+  "virtualCameraDllPresent": true,
+  "virtualCameraDllPath": "C:\\Program Files\\MicBridge\\VirtualCamera\\MicBridge.VCam.Source.dll",
+  "virtualCameraDllValid": true,
+  "virtualCameraComRegistered": true,
+  "virtualCameraClsid": "{637020d5-4c0c-458f-a398-da7cfd406771}",
+  "virtualCameraStatus": "Installed",
+  "virtualCameraWarning": null,
+  "package": {
+    "name": "Unitra.Mic.Driver",
+    "version": "0.1.0",
+    "signer": "Microsoft Windows Hardware Compatibility Publisher",
+    "hashes": {
+      "sys": "CBA33FBE9AD01EF607A6B02883889A0F74E02EA7B03D9C6655B59680A4756B17",
+      "inf": "3D1143C381E716CCBEEF801F31845799805754F4A5F87C5FD7DA63DF6677DA95",
+      "cat": "19B6A11F9FC9AC2B9295FEABFFD39748AA988F9666E6E954990D400AD9B46ECB"
+    }
+  }
+}

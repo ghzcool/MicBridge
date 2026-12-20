@@ -3,6 +3,7 @@ using System.Text;
 using MicBridge.Core;
 using MicBridge.Core.Localization;
 using MicBridge.Core.Updates;
+using MicBridge.Core.Video;
 using MicBridge.UI;
 
 namespace MicBridge;
@@ -37,6 +38,8 @@ internal static class Program
         }
         if (HasArg(args, "--check-updates"))
             return CheckUpdatesCli();
+        if (HasArg(args, "--vcam-status"))
+            return VirtualCameraStatusCli();
 
         // Диагностическое переопределение имён объектов одного экземпляра (для параллельного тестового запуска).
         string instanceSuffix = NormalizeInstanceSuffix(Environment.GetEnvironmentVariable("MICBRIDGE_INSTANCE_SUFFIX"));
@@ -138,6 +141,20 @@ internal static class Program
             WriteConsole(Loc.T(L.UpdateErrorCheck) + ": " + ex.Message);
             return 1;
         }
+    }
+
+    private static int VirtualCameraStatusCli()
+    {
+        AppLog.Initialize();
+        using var host = VirtualCameraHost.Start();
+        string text = host.State switch
+        {
+            VirtualCameraHostState.Available => Loc.T(L.VideoWaiting),
+            VirtualCameraHostState.NeedsSetup => Loc.T(L.VideoUnavailableSetup),
+            _ => Loc.T(L.VideoUnsupported),
+        };
+        WriteConsole($"{Loc.T(L.VideoTitle)}: {text} [{host.State}, 0x{host.HResult:X8}] {host.Detail}");
+        return host.IsAvailable ? 0 : 1;
     }
 
     private static string NormalizeInstanceSuffix(string? value)

@@ -4,7 +4,7 @@ public static class SetupConstants
 {
     public const string AppName = "MicBridge.Setup";
     public const string WindowTitle = "MicBridge Virtual Microphone Setup";
-    public const string Version = "1.3.0";
+    public const string Version = "2.0.0";
 
     public const string PackageName = "Unitra.Mic.Driver";
     public const string PackageVersion = "0.1.0";
@@ -25,6 +25,17 @@ public static class SetupConstants
     public const string SpeakerEndpointName = "Unitra Speaker";
     public const string MicrophoneEndpointName = "Unitra Microphone";
     public const string ExpectedCatalogName = "VirtualAudioDriver.cat";
+
+    public const string VirtualCameraDllSha256 = "536C0B8B495A5A349F32CD09F3EC9FE26DA2F8F8BBCC65A3248A19CE636FEE89";
+    public const string VirtualCameraDllResource = "MicBridge.Setup.Resources.MicBridge.VCam.Source.dll";
+    public const string VirtualCameraDllFileName = "MicBridge.VCam.Source.dll";
+    public const string VirtualCameraClsid = "{637020d5-4c0c-458f-a398-da7cfd406771}";
+    public const string VirtualCameraFriendlyName = "MicBridge Virtual Camera";
+    public const string VirtualCameraCompanyDirName = "MicBridge";
+    public const string VirtualCameraDirName = "VirtualCamera";
+    public const string VirtualCameraRegInProcServer32Path = @"Software\Classes\CLSID\{637020d5-4c0c-458f-a398-da7cfd406771}\InProcServer32";
+    public const string VirtualCameraRegClsidPath = @"Software\Classes\CLSID\{637020d5-4c0c-458f-a398-da7cfd406771}";
+    public const string VirtualCameraThreadingModel = "Both";
 
     public static readonly Guid MediaClassGuid = new("4d36e96c-e325-11ce-bfc1-08002be10318");
 

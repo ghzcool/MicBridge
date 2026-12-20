@@ -44,17 +44,13 @@ public sealed class SetupEngine
                 $"endpoints={status.Endpoints.Pair}, resourcesValid={status.ResourcesValid}, " +
                 $"signatureValid={status.SignatureValid}");
 
-            switch (StatusClassifier.DecideInstall(status, forceReinstall))
+            InstallDecision decision = StatusClassifier.DecideInstall(status, forceReinstall);
+            if (decision == InstallDecision.ResourceError)
+                return Finish(SetupOutcome.Create(OutcomeKind.ResourceError, resources.FirstError), progress);
+            if (decision == InstallDecision.Conflict)
             {
-                case InstallDecision.ResourceError:
-                    return Finish(SetupOutcome.Create(OutcomeKind.ResourceError, resources.FirstError), progress);
-                case InstallDecision.Conflict:
-                    Report(progress, Loc.T("step.conflict"));
-                    return Finish(SetupOutcome.Create(OutcomeKind.Conflict), progress);
-                case InstallDecision.AlreadyInstalled:
-                    Report(progress, Loc.T("step.alreadyInstalled"));
-                    ApplyDefaultPlaybackGuard(previousDefault, progress);
-                    return Finish(SetupOutcome.Create(OutcomeKind.AlreadyInstalled), progress);
+                Report(progress, Loc.T("step.conflict"));
+                return Finish(SetupOutcome.Create(OutcomeKind.Conflict), progress);
             }
 
             Report(progress, Loc.T("step.extract"));
@@ -72,7 +68,17 @@ public sealed class SetupEngine
                     $"Staged package at {package.DirectoryPath}; " +
                     $"inf={package.ActualHashes[SetupConstants.InfFileName]}, " +
                     $"sys={package.ActualHashes[SetupConstants.SysFileName]}, " +
-                    $"cat={package.ActualHashes[SetupConstants.CatFileName]}");
+                    $"cat={package.ActualHashes[SetupConstants.CatFileName]}, " +
+                    $"camera={package.ActualHashes[SetupConstants.VirtualCameraDllFileName]}");
+
+                if (decision == InstallDecision.AlreadyInstalled)
+                {
+                    Report(progress, Loc.T("step.alreadyInstalled"));
+                    string? cameraWarning = InstallCamera(package, progress);
+                    ApplyDefaultPlaybackGuard(previousDefault, progress);
+                    SetupOutcome already = SetupOutcome.Create(OutcomeKind.AlreadyInstalled) with { Warning = cameraWarning };
+                    return Finish(already, progress);
+                }
 
                 Report(progress, Loc.T("step.signature"));
                 if (package.SignatureValid)
@@ -110,7 +116,9 @@ public sealed class SetupEngine
             SetupLog.Info(
                 $"Status before uninstall: installed={status.Installed}, conflict={status.Conflict}, " +
                 $"devicePresent={status.DevicePresent}, deviceIsUnitra={status.DeviceIsUnitra}, " +
-                $"unitraPackagePresent={status.UnitraPackagePresent}, oemInfs={status.UnitraOemInfs.Count}");
+                $"unitraPackagePresent={status.UnitraPackagePresent}, oemInfs={status.UnitraOemInfs.Count}, " +
+                $"cameraStatus={status.VirtualCamera.Status}, cameraDll={status.VirtualCamera.DllPresent}, " +
+                $"cameraCom={status.VirtualCamera.ComRegistered}");
 
             UninstallDecision decision = StatusClassifier.DecideUninstall(status);
             if (decision == UninstallDecision.Conflict)
@@ -118,122 +126,147 @@ public sealed class SetupEngine
                 Report(progress, Loc.T("step.conflict"));
                 return Finish(SetupOutcome.Create(OutcomeKind.Conflict), progress);
             }
-            if (decision == UninstallDecision.NothingInstalled)
+
+            bool cameraPresent = status.VirtualCamera.DllPresent ||
+                                 status.VirtualCamera.ComRegistered ||
+                                 Directory.Exists(VirtualCameraLayout.GetInstallDirectory());
+            if (decision == UninstallDecision.NothingInstalled && !cameraPresent)
                 return Finish(SetupOutcome.Create(OutcomeKind.UninstallNotInstalled), progress);
 
-            InventoryProbe inventory = DeviceInventory.Query();
-            List<DeviceRecord> targets = inventory.Devices.Where(d => d.IsUnitra).ToList();
-            if (targets.Count == 0 && (status.Installed || status.DeviceIsUnitra))
-                targets = inventory.Devices.ToList();
+            SetupOutcome? audioOutcome = decision == UninstallDecision.Proceed
+                ? UninstallAudio(status, progress)
+                : null;
 
-            bool anyAccepted = false;
-            bool reboot = false;
-            var errors = new List<string>();
-
-            foreach (DeviceRecord device in targets)
+            VirtualCameraOperationResult cameraResult = VirtualCameraManager.Uninstall(progress);
+            string? cameraWarning = null;
+            if (!cameraResult.Success)
             {
-                if (string.IsNullOrWhiteSpace(device.InstanceId))
-                    continue;
-
-                Report(progress, Loc.Format("step.removeDevice", device.InstanceId));
-                bool removed = CallDif(device.InstanceId, SetupApiNative.DIF_REMOVE, out int difError, out string difErrorText);
-                SetupLog.Info($"DIF_REMOVE {device.InstanceId}: ok={removed}, win32={difError} ({difErrorText})");
-                if (!removed)
-                {
-                    ProcessResult result = RunPnputil("/remove-device", device.InstanceId);
-                    if (result.ExitCode == 0)
-                    {
-                        removed = true;
-                        reboot |= result.MentionsReboot;
-                    }
-                    else
-                    {
-                        errors.Add(
-                            $"remove device {device.InstanceId}: Win32 {difError} ({difErrorText}); " +
-                            $"pnputil exit {result.ExitCode}: {FirstLine(result.Combined)}");
-                    }
-                }
-                anyAccepted |= removed;
+                string detail = cameraResult.WarningDetail ?? "virtual camera removal failed";
+                SetupLog.Warn("Virtual camera warning: " + detail);
+                cameraWarning = Loc.Format("msg.camera.warning", detail);
             }
 
-            IReadOnlyList<string> oemInfs = inventory.UnitraOemInfs.Count > 0
-                ? inventory.UnitraOemInfs
-                : DeviceInventory.FindUnitraOemInfs();
-
-            foreach (string infPath in oemInfs)
-            {
-                string fileName = Path.GetFileName(infPath);
-                Report(progress, Loc.Format("step.deletePackage", fileName));
-
-                bool deleted = SetupApiNative.SetupUninstallOEMInfW(fileName, SetupApiNative.SUOI_FORCEDELETE, IntPtr.Zero);
-                int infError = deleted ? 0 : Marshal.GetLastWin32Error();
-                string infErrorText = infError == 0 ? string.Empty : ErrorText(infError);
-                SetupLog.Info($"SetupUninstallOEMInf {fileName}: ok={deleted}, win32={infError} ({infErrorText})");
-
-                if (!deleted &&
-                    (infError == SetupApiNative.ERROR_FILE_NOT_FOUND ||
-                     infError == 0 ||
-                     !File.Exists(infPath)))
-                {
-                    deleted = true;
-                }
-
-                if (!deleted)
-                {
-                    ProcessResult result = RunPnputil("/delete-driver", fileName, "/uninstall", "/force");
-                    if (result.ExitCode == 0)
-                    {
-                        deleted = true;
-                        reboot |= result.MentionsReboot;
-                    }
-                    else
-                    {
-                        errors.Add(
-                            $"delete driver {fileName}: Win32 {infError} ({infErrorText}); " +
-                            $"pnputil exit {result.ExitCode}: {FirstLine(result.Combined)}");
-                    }
-                }
-                anyAccepted |= deleted;
-            }
-
-            DriverStatusSnapshot after = EvaluateCurrentStatus(verifySignature: false, resources: null);
-            IReadOnlyList<string> leftoverInfs = DeviceInventory.FindUnitraOemInfs();
-            bool serviceLeft = after.ServicePresent && after.ServiceIsUnitra;
-            // A PnP kernel service entry can remain registered (and running) until reboot after the
-            // device and its OEM package are removed. It is harmless and does not block reinstall,
-            // so uninstall success is judged by endpoints, device and driver package removal.
-            bool leftovers = after.Installed || after.Endpoints.Pair || leftoverInfs.Count > 0 ||
-                             (after.DevicePresent && after.DeviceIsUnitra);
-
-            SetupLog.Info(
-                $"Status after uninstall: installed={after.Installed}, conflict={after.Conflict}, " +
-                $"devicePresent={after.DevicePresent}, deviceIsUnitra={after.DeviceIsUnitra}, " +
-                $"oemInfs={leftoverInfs.Count}, serviceLeft={serviceLeft}, reboot={reboot}, " +
-                $"anyAccepted={anyAccepted}, errors={errors.Count}");
-            if (serviceLeft)
-                SetupLog.Info($"Service entry {SetupConstants.ServiceName} remains registered until reboot; " +
-                              "the device, endpoints and driver package are removed, so this is not an uninstall failure");
-
-            if (!leftovers)
-            {
-                if (reboot)
-                    return Finish(SetupOutcome.Create(OutcomeKind.UninstallRebootRequired), progress);
-                return Finish(SetupOutcome.Create(OutcomeKind.UninstallSuccess), progress);
-            }
-
-            if (reboot)
-                return Finish(SetupOutcome.Create(OutcomeKind.UninstallRebootRequired), progress);
-
-            string detail = errors.Count > 0
-                ? string.Join("; ", errors)
-                : BuildLeftoverDetail(after, leftoverInfs, serviceLeft);
-            return Finish(SetupOutcome.Create(OutcomeKind.UninstallError, detail), progress);
+            SetupOutcome outcome = audioOutcome ?? SetupOutcome.Create(OutcomeKind.UninstallSuccess);
+            if (cameraWarning is not null)
+                outcome = outcome with { Warning = cameraWarning };
+            return Finish(outcome, progress);
         }
         catch (Exception ex)
         {
             SetupLog.Error("Uninstall failed with exception", ex);
             return Finish(SetupOutcome.Create(OutcomeKind.UninstallError, ex.Message), progress);
         }
+    }
+
+    private SetupOutcome UninstallAudio(DriverStatusSnapshot status, IProgress<string>? progress)
+    {
+        InventoryProbe inventory = DeviceInventory.Query();
+        List<DeviceRecord> targets = inventory.Devices.Where(d => d.IsUnitra).ToList();
+        if (targets.Count == 0 && (status.Installed || status.DeviceIsUnitra))
+            targets = inventory.Devices.ToList();
+
+        bool anyAccepted = false;
+        bool reboot = false;
+        var errors = new List<string>();
+
+        foreach (DeviceRecord device in targets)
+        {
+            if (string.IsNullOrWhiteSpace(device.InstanceId))
+                continue;
+
+            Report(progress, Loc.Format("step.removeDevice", device.InstanceId));
+            bool removed = CallDif(device.InstanceId, SetupApiNative.DIF_REMOVE, out int difError, out string difErrorText);
+            SetupLog.Info($"DIF_REMOVE {device.InstanceId}: ok={removed}, win32={difError} ({difErrorText})");
+            if (!removed)
+            {
+                ProcessResult result = RunPnputil("/remove-device", device.InstanceId);
+                if (result.ExitCode == 0)
+                {
+                    removed = true;
+                    reboot |= result.MentionsReboot;
+                }
+                else
+                {
+                    errors.Add(
+                        $"remove device {device.InstanceId}: Win32 {difError} ({difErrorText}); " +
+                        $"pnputil exit {result.ExitCode}: {FirstLine(result.Combined)}");
+                }
+            }
+            anyAccepted |= removed;
+        }
+
+        IReadOnlyList<string> oemInfs = inventory.UnitraOemInfs.Count > 0
+            ? inventory.UnitraOemInfs
+            : DeviceInventory.FindUnitraOemInfs();
+
+        foreach (string infPath in oemInfs)
+        {
+            string fileName = Path.GetFileName(infPath);
+            Report(progress, Loc.Format("step.deletePackage", fileName));
+
+            bool deleted = SetupApiNative.SetupUninstallOEMInfW(fileName, SetupApiNative.SUOI_FORCEDELETE, IntPtr.Zero);
+            int infError = deleted ? 0 : Marshal.GetLastWin32Error();
+            string infErrorText = infError == 0 ? string.Empty : ErrorText(infError);
+            SetupLog.Info($"SetupUninstallOEMInf {fileName}: ok={deleted}, win32={infError} ({infErrorText})");
+
+            if (!deleted &&
+                (infError == SetupApiNative.ERROR_FILE_NOT_FOUND ||
+                 infError == 0 ||
+                 !File.Exists(infPath)))
+            {
+                deleted = true;
+            }
+
+            if (!deleted)
+            {
+                ProcessResult result = RunPnputil("/delete-driver", fileName, "/uninstall", "/force");
+                if (result.ExitCode == 0)
+                {
+                    deleted = true;
+                    reboot |= result.MentionsReboot;
+                }
+                else
+                {
+                    errors.Add(
+                        $"delete driver {fileName}: Win32 {infError} ({infErrorText}); " +
+                        $"pnputil exit {result.ExitCode}: {FirstLine(result.Combined)}");
+                }
+            }
+            anyAccepted |= deleted;
+        }
+
+        DriverStatusSnapshot after = EvaluateCurrentStatus(verifySignature: false, resources: null);
+        IReadOnlyList<string> leftoverInfs = DeviceInventory.FindUnitraOemInfs();
+        bool serviceLeft = after.ServicePresent && after.ServiceIsUnitra;
+        // A PnP kernel service entry can remain registered (and running) until reboot after the
+        // device and its OEM package are removed. It is harmless and does not block reinstall,
+        // so uninstall success is judged by endpoints, device and driver package removal.
+        bool leftovers = after.Installed || after.Endpoints.Pair || leftoverInfs.Count > 0 ||
+                         (after.DevicePresent && after.DeviceIsUnitra);
+
+        SetupLog.Info(
+            $"Status after uninstall: installed={after.Installed}, conflict={after.Conflict}, " +
+            $"devicePresent={after.DevicePresent}, deviceIsUnitra={after.DeviceIsUnitra}, " +
+            $"oemInfs={leftoverInfs.Count}, serviceLeft={serviceLeft}, reboot={reboot}, " +
+            $"anyAccepted={anyAccepted}, errors={errors.Count}");
+        if (serviceLeft)
+            SetupLog.Info($"Service entry {SetupConstants.ServiceName} remains registered until reboot; " +
+                          "the device, endpoints and driver package are removed, so this is not an uninstall failure");
+
+        if (!leftovers)
+        {
+            if (reboot)
+                return SetupOutcome.Create(OutcomeKind.UninstallRebootRequired);
+            return SetupOutcome.Create(OutcomeKind.UninstallSuccess);
+        }
+
+        if (reboot)
+            return SetupOutcome.Create(OutcomeKind.UninstallRebootRequired);
+
+        string detail = errors.Count > 0
+            ? string.Join("; ", errors)
+            : BuildLeftoverDetail(after, leftoverInfs, serviceLeft);
+        return SetupOutcome.Create(OutcomeKind.UninstallError, detail);
     }
 
     private SetupOutcome InstallStaged(
@@ -338,10 +371,12 @@ public sealed class SetupEngine
             SetupLog.Info(
                 $"Installation verified: {SetupConstants.SpeakerFriendlyName} and " +
                 $"{SetupConstants.MicrophoneFriendlyName} are active");
+            string? cameraWarning = InstallCamera(package, progress);
             ApplyDefaultPlaybackGuard(previousDefault, progress);
-            return SetupOutcome.Create(before.Installed && forceReinstall
+            SetupOutcome outcome = SetupOutcome.Create(before.Installed && forceReinstall
                 ? OutcomeKind.AlreadyInstalled
                 : OutcomeKind.Success);
+            return outcome with { Warning = cameraWarning };
         }
 
         InventoryProbe inventoryAfter = DeviceInventory.Query();
@@ -355,8 +390,9 @@ public sealed class SetupEngine
         if (reboot)
         {
             SetupLog.Warn("Endpoints are not active yet; Windows requested a reboot. " + deviceInfo);
+            string? cameraWarning = InstallCamera(package, progress);
             ApplyDefaultPlaybackGuard(previousDefault, progress);
-            return SetupOutcome.Create(OutcomeKind.RebootRequired);
+            return SetupOutcome.Create(OutcomeKind.RebootRequired) with { Warning = cameraWarning };
         }
 
         string errorDetail = !updateAccepted
@@ -393,7 +429,7 @@ public sealed class SetupEngine
             MicrophoneEndpoint: endpoints.Microphone,
             UnitraOemInfs: inventory.UnitraOemInfs);
 
-        return StatusClassifier.Evaluate(probe, report, signatureValid, signatureDetail);
+        return StatusClassifier.Evaluate(probe, report, signatureValid, signatureDetail, VirtualCameraInventory.Query());
     }
 
     private static bool WaitForEndpoints(int seconds, out EndpointProbe last)
@@ -634,6 +670,17 @@ public sealed class SetupEngine
         if (parts.Count == 0)
             parts.Add("driver remnants are still present");
         return string.Join("; ", parts);
+    }
+
+    private static string? InstallCamera(StagedPackage package, IProgress<string>? progress)
+    {
+        VirtualCameraOperationResult result = VirtualCameraManager.EnsureInstalled(package.CameraDllPath, progress);
+        if (result.Success)
+            return null;
+
+        string detail = result.WarningDetail ?? "virtual camera registration failed";
+        SetupLog.Warn("Virtual camera warning: " + detail);
+        return Loc.Format("msg.camera.warning", detail);
     }
 
     private static void ApplyDefaultPlaybackGuard(AudioDeviceInfo? previousDefault, IProgress<string>? progress)

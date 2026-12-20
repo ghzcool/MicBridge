@@ -1,0 +1,5 @@
+﻿DLL: C:\fun\btmic\dist\vcam\MicBridge.VCam.Source.dll
+Size: 4344832
+SHA256: 536C0B8B495A5A349F32CD09F3EC9FE26DA2F8F8BBCC65A3248A19CE636FEE89
+Tests: rgb32=PASS, nv12=PASS
+Dotnet10: C:\Users\Family\dotnet10\dotnet.exe

@@ -1,10 +1,13 @@
 package com.micbridge.app
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import com.micbridge.app.audio.PcAudioError
 import com.micbridge.app.audio.PcAudioPlayer
 import com.micbridge.app.protocol.EndpointValidation
@@ -19,6 +22,11 @@ import com.micbridge.app.session.SessionFailure
 import com.micbridge.app.session.SpeakerStatus
 import com.micbridge.app.update.UpdateManager
 import com.micbridge.app.update.UpdateState
+import com.micbridge.app.video.VideoError
+import com.micbridge.app.video.VideoEvent
+import com.micbridge.app.video.VideoSession
+import com.micbridge.app.video.VideoState
+import com.micbridge.app.video.VideoStateMachine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +56,11 @@ class MicBridgeController(context: Context) {
     private var session: MicBridgeSession? = null
     private var lastInvalidQr: String? = null
     private var lastInvalidQrAt = 0L
+
+    // Camera/video session (app-scoped; video errors never affect the audio session)
+    private var videoSession: VideoSession? = null
+    private var videoHost: String = ""
+    private var videoPort: Int = 0
 
     // PC sound ("speaker") state and playback
     private val speakerLock = Any()
@@ -129,6 +142,9 @@ class MicBridgeController(context: Context) {
         cancelSpeakerTimeout()
         pcAudioPlayer.stop()
         synchronized(speakerLock) { speakerState = PcSpeakerState() }
+        stopVideoSession()
+        videoHost = ""
+        videoPort = 0
         _state.update {
             it.copy(
                 ip = valid.ip,
@@ -139,7 +155,9 @@ class MicBridgeController(context: Context) {
                 statusIsError = false,
                 micActive = false,
                 page = 0,
-                speaker = PcSpeakerState()
+                speaker = PcSpeakerState(),
+                videoSupported = false,
+                video = VideoState.Idle
             )
         }
         _level.value = 0f
@@ -149,11 +167,19 @@ class MicBridgeController(context: Context) {
         val deviceName = (Build.MODEL ?: "").trim().ifEmpty { "Android" }
         var created: MicBridgeSession? = null
         val listener = object : MicBridgeSession.Listener {
-            override fun onEstablished(serverName: String, virtualMic: String, pcAudioSupported: Boolean) {
+            override fun onEstablished(
+                serverName: String,
+                virtualMic: String,
+                pcAudioSupported: Boolean,
+                videoPort: Int
+            ) {
                 if (session !== created) return
                 saveEndpoint(valid.ip, valid.port)
                 cancelSpeakerTimeout()
                 pcAudioPlayer.stop()
+                videoHost = valid.ip
+                this@MicBridgeController.videoPort = videoPort
+                val videoSupported = videoPort > 0
                 synchronized(speakerLock) {
                     if (session !== created) return
                     speakerState = PcSpeakerMachine.established(pcAudioSupported)
@@ -169,7 +195,9 @@ class MicBridgeController(context: Context) {
                             statusMessage = null,
                             statusIsError = false,
                             scannerMessage = null,
-                            speaker = speakerState
+                            speaker = speakerState,
+                            videoSupported = videoSupported,
+                            video = VideoStateMachine.reduce(VideoState.Idle, VideoEvent.Reset(videoSupported))
                         )
                     }
                 }
@@ -178,6 +206,9 @@ class MicBridgeController(context: Context) {
             override fun onClosed(failure: SessionFailure?, isError: Boolean) {
                 if (session !== created) return
                 session = null
+                stopVideoSession()
+                videoHost = ""
+                videoPort = 0
                 stopSessionService()
                 cancelSpeakerTimeout()
                 pcAudioPlayer.stop()
@@ -197,7 +228,9 @@ class MicBridgeController(context: Context) {
                             statusMessage = message,
                             statusIsError = isError && message != null,
                             scannerMessage = null,
-                            speaker = speakerState
+                            speaker = speakerState,
+                            videoSupported = false,
+                            video = VideoState.Idle
                         )
                     }
                 }
@@ -234,6 +267,9 @@ class MicBridgeController(context: Context) {
         val active = session
         session = null
         active?.disconnectByUser()
+        stopVideoSession()
+        videoHost = ""
+        videoPort = 0
         stopSessionService()
         cancelSpeakerTimeout()
         pcAudioPlayer.stop()
@@ -249,7 +285,9 @@ class MicBridgeController(context: Context) {
                 statusMessage = null,
                 statusIsError = false,
                 scannerMessage = null,
-                speaker = PcSpeakerState()
+                speaker = PcSpeakerState(),
+                videoSupported = false,
+                video = VideoState.Idle
             )
         }
     }
@@ -321,6 +359,116 @@ class MicBridgeController(context: Context) {
             session?.setMicActive(false)
         }
         _state.update { it.copy(page = page, micActive = false) }
+    }
+
+    // ---------------------------------------------------------------- camera / video
+
+    /** Opens the separate camera screen from the connected screen. */
+    fun openCameraScreen() {
+        val s = _state.value
+        if (!s.connected || s.connecting || s.screen != Screen.CONNECTED) return
+        _state.update { it.copy(screen = Screen.CAMERA) }
+    }
+
+    /** Back from the camera screen: stops the camera/video and returns to the connected screen. */
+    fun closeCameraScreen() {
+        stopVideo()
+        val s = _state.value
+        if (s.screen == Screen.CAMERA && s.connected) {
+            _state.update { it.copy(screen = Screen.CONNECTED) }
+        }
+    }
+
+    /** Leaving the camera screen by any route (composition disposed): stops video only. */
+    fun onCameraScreenLeft() {
+        stopVideo()
+    }
+
+    /** App went to background (Activity.onStop): camera stops, audio session continues. */
+    fun onAppStopped() {
+        stopVideo()
+    }
+
+    /** Starts the MBV1 video session and camera capture; ignored when unsupported or not connected. */
+    fun startCamera() {
+        val s = _state.value
+        if (!s.connected || !s.videoSupported || videoPort <= 0) return
+        if (videoSession != null) return
+        if (s.video != VideoState.Idle && s.video !is VideoState.Error) return
+        if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.CAMERA) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            _state.update { it.copy(video = VideoState.Error(VideoError.CameraPermission)) }
+            return
+        }
+        val nextState = VideoStateMachine.reduce(s.video, VideoEvent.Start)
+        if (nextState != VideoState.Connecting) return
+        _state.update { it.copy(video = nextState) }
+        val host = videoHost.ifBlank { s.ip }
+        val port = videoPort
+        val deviceName = (Build.MODEL ?: "").trim().ifEmpty { "Android" }
+        var created: VideoSession? = null
+        val listener = object : VideoSession.Listener {
+            override fun onReady() {
+                if (videoSession !== created) return
+                _state.update {
+                    it.copy(video = VideoStateMachine.reduce(it.video, VideoEvent.Connected))
+                }
+            }
+
+            override fun onFailed(error: VideoError) {
+                if (videoSession !== created) return
+                videoSession = null
+                _state.update {
+                    it.copy(video = VideoStateMachine.reduce(it.video, VideoEvent.Failed(error)))
+                }
+            }
+        }
+        val newSession = VideoSession(host, port, deviceName, listener)
+        created = newSession
+        videoSession = newSession
+        newSession.start()
+    }
+
+    /** User stopped the camera ("Turn off camera"). */
+    fun stopCamera() {
+        stopVideo()
+    }
+
+    /** Stops the video session (sends BYE) and moves the video state to Idle (Unsupported stays). */
+    fun stopVideo() {
+        stopVideoSession()
+        val s = _state.value
+        val next = VideoStateMachine.reduce(s.video, VideoEvent.Stopped)
+        if (next != s.video) {
+            _state.update { it.copy(video = next) }
+        }
+    }
+
+    private fun stopVideoSession() {
+        val active = videoSession
+        videoSession = null
+        active?.stop()
+    }
+
+    /** JPEG frame from CameraX ImageAnalysis; forwarded to the video writer queue. */
+    fun onVideoFrame(jpeg: ByteArray, width: Int, height: Int, ptsMs: Long) {
+        videoSession?.sendJpeg(ptsMs, width, height, jpeg)
+    }
+
+    fun onVideoCameraPermissionDenied() {
+        stopVideoSession()
+        _state.update { it.copy(video = VideoState.Error(VideoError.CameraPermission)) }
+    }
+
+    fun onVideoCameraUnavailable() {
+        stopVideoSession()
+        _state.update { it.copy(video = VideoState.Error(VideoError.CameraUnavailable)) }
+    }
+
+    fun onVideoCameraFailed() {
+        stopVideoSession()
+        _state.update { it.copy(video = VideoState.Error(VideoError.CameraFailed)) }
     }
 
     // ---------------------------------------------------------------- PC sound internals

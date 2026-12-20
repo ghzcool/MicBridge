@@ -1,5 +1,5 @@
-10:55:33.246 HELLO_ACK ok=True legacy=False features=[pcAudio]
-10:55:33.258 START hold=8 schedule=2:1
-10:55:35.258 SENT SPEAKER 1 tick=2,00 pcAudioBefore=0
-10:55:35.572 STATUS enabled=False error=pc_audio_unavailable pcAudioCount=0 seq=1 tick=2,37
-10:55:41.284 END pcAudioCount=0 pings=4 alive=True closedBye=True
+11:46:34.513 HELLO_ACK ok=True legacy=False features=[pcAudio]
+11:46:34.526 START hold=8 schedule=2:1
+11:46:36.528 SENT SPEAKER 1 tick=2,00 pcAudioBefore=0
+11:46:36.826 STATUS enabled=False error=pc_audio_unavailable pcAudioCount=0 seq=1 tick=2,36
+11:46:42.551 END pcAudioCount=0 pings=4 alive=True closedBye=True

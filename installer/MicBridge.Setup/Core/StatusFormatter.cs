@@ -35,6 +35,13 @@ public static class StatusFormatter
             RepairNeeded = status.RepairNeeded,
             ResourcesValid = status.ResourcesValid,
             SignatureValid = status.SignatureValid,
+            VirtualCameraDllPresent = status.VirtualCamera.DllPresent,
+            VirtualCameraDllPath = status.VirtualCamera.DllPath,
+            VirtualCameraDllValid = status.VirtualCamera.DllValid,
+            VirtualCameraComRegistered = status.VirtualCamera.ComRegistered,
+            VirtualCameraClsid = status.VirtualCamera.Clsid,
+            VirtualCameraStatus = status.VirtualCamera.Status.ToString(),
+            VirtualCameraWarning = status.VirtualCamera.Warning,
             Package = new PackageJson
             {
                 Name = status.PackageName,
@@ -76,7 +83,11 @@ public static class StatusFormatter
             Loc.Format("cli.status.service", presentAbsent(status.ServicePresent)),
             Loc.Format("cli.status.package", status.PackageName, status.PackageVersion, status.Signer),
             Loc.Format("cli.status.resources", validInvalid(status.ResourcesValid)),
-            Loc.Format("cli.status.signature", signature)
+            Loc.Format("cli.status.signature", signature),
+            Loc.Format(
+                "cli.status.camera",
+                VirtualCameraClassifier.StatusText(status.VirtualCamera),
+                status.VirtualCamera.DllPath)
         };
 
         if (status.UnitraOemInfs.Count > 0)
@@ -104,6 +115,13 @@ public static class StatusFormatter
         public bool RepairNeeded { get; set; }
         public bool ResourcesValid { get; set; }
         public bool? SignatureValid { get; set; }
+        public bool VirtualCameraDllPresent { get; set; }
+        public string VirtualCameraDllPath { get; set; } = "";
+        public bool VirtualCameraDllValid { get; set; }
+        public bool VirtualCameraComRegistered { get; set; }
+        public string VirtualCameraClsid { get; set; } = "";
+        public string VirtualCameraStatus { get; set; } = "";
+        public string? VirtualCameraWarning { get; set; }
         public PackageJson Package { get; set; } = new();
     }
 
