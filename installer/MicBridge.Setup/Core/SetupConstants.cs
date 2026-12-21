@@ -4,7 +4,7 @@ public static class SetupConstants
 {
     public const string AppName = "MicBridge.Setup";
     public const string WindowTitle = "MicBridge Virtual Microphone Setup";
-    public const string Version = "2.0.0";
+    public const string Version = "2.1.0";
 
     public const string PackageName = "Unitra.Mic.Driver";
     public const string PackageVersion = "0.1.0";

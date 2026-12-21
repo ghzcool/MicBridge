@@ -323,6 +323,7 @@ public sealed class VideoServer : IAsyncDisposable
             {
                 byte[] ack = VideoProtocolMessages.AckOk(hello.Width, hello.Height, hello.Fps);
                 await SendFirstAsync(VideoProtocolConstants.TypeAck, ack, linked.Token).ConfigureAwait(false);
+                _pipeline.SetSessionActive(true);
                 _server.RaiseActive(true);
                 activeRaised = true;
                 AppLog.Info($"Видео-клиент подключён: «{(string.IsNullOrEmpty(hello.Device) ? _remote : hello.Device)}» ({_remote}), {hello.Codec} {hello.Width}x{hello.Height}@{hello.Fps}");
@@ -349,7 +350,10 @@ public sealed class VideoServer : IAsyncDisposable
             {
                 ForceClose(reason);
                 if (activeRaised)
+                {
+                    _pipeline.SetSessionActive(false);
                     _server.RaiseActive(false);
+                }
                 AppLog.Info($"Видео-клиент отключён ({_remote}) — {_closeReason ?? reason}");
                 try { _writeLock.Dispose(); } catch { }
                 try { _closeCts.Dispose(); } catch { }

@@ -12,6 +12,8 @@ public sealed class TrayApplicationContext : ApplicationContext
 {
     private readonly SettingsStore _settingsStore;
     private readonly AppSettings _settings;
+    private readonly AutostartManager _autostart;
+    private readonly VirtualCameraCoordinator _cameraCoordinator;
     private readonly IReadOnlyList<IpCandidate> _candidates;
     private readonly PopupPanel _panel;
     private readonly NotifyIcon _notifyIcon;
@@ -46,7 +48,7 @@ public sealed class TrayApplicationContext : ApplicationContext
     private UpdateUiState _updateState = UpdateStateMachine.Initial();
     private UpdatePlan? _availableUpdate;
     private bool _updateBusy;
-    private VirtualCameraHost? _cameraHost;
+    private VirtualCameraHostState? _cameraHostState;
     private VirtualCameraPanelState _cameraPanelState = VirtualCameraPanelState.Waiting;
     private bool _videoActive;
     private bool _videoPublisherAvailable = true;
@@ -55,6 +57,8 @@ public sealed class TrayApplicationContext : ApplicationContext
     {
         _settingsStore = new SettingsStore();
         _settings = _settingsStore.Load();
+        _autostart = new AutostartManager();
+        _cameraCoordinator = new VirtualCameraCoordinator();
         _port = AppSettings.IsValidPort(_settings.Port) ? _settings.Port : AppInfo.DefaultPort;
         _candidates = NetworkAddresses.GetCandidates();
         _selectedIp = NetworkAddresses.PickBest(_candidates, _settings.PreferredIp) ?? string.Empty;
@@ -75,6 +79,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         _panel.SetConnection(_selectedIp, _port);
         _panel.ServerToggleChanged += OnServerToggleChanged;
         _panel.PcAudioToggleChanged += OnPcAudioToggleChanged;
+        _panel.AutostartToggleChanged += OnAutostartToggleChanged;
         _panel.ConnectionApplyRequested += OnConnectionApplyRequested;
         _panel.CopyRequested += OnCopyRequested;
         _panel.ExitRequested += OnExitRequested;
@@ -82,6 +87,8 @@ public sealed class TrayApplicationContext : ApplicationContext
         _panel.PanelHidden += () => _lastPanelHiddenTick = Environment.TickCount64;
         _panel.SetUpdateState(_updateState);
         _panel.SetVirtualCameraState(_cameraPanelState);
+        _panel.SetAutostart(_settings.StartWithWindows);
+        _cameraCoordinator.StateChanged += OnCameraStateChanged;
 
         _notifyIcon = new NotifyIcon
         {
@@ -122,8 +129,12 @@ public sealed class TrayApplicationContext : ApplicationContext
         // Автопроверка обновлений в фоне после старта трея; ошибки сети не показываются.
         _panel.BeginInvoke(new Action(() => _ = CheckForUpdatesAsync(manual: false)));
 
-        // Виртуальная камера: создаётся в фоне после старта трея и живёт до выхода приложения.
-        _ = Task.Run(InitializeVirtualCameraHost);
+        // Синхронизация автозапуска с настройкой в фоне (best-effort, ошибки реестра не ломают запуск).
+        bool startWithWindows = _settings.StartWithWindows;
+        _ = Task.Run(() => SyncAutostartSetting(startWithWindows));
+
+        // Виртуальная камера создаётся не при старте приложения, а только после подключения телефона
+        // (см. OnClientChanged / VirtualCameraCoordinator).
     }
 
     // ------------------------------------------------------------------ Потоки/события
@@ -200,6 +211,8 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private void OnServerPhaseChanged(ServerPhase phase, string? error)
     {
+        if (phase != ServerPhase.Listening)
+            _cameraCoordinator.SetConnected(false);
         PostToUi(() =>
         {
             if (_exiting)
@@ -210,6 +223,8 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private void OnClientChanged(ClientInfo? info)
     {
+        // Аудиосессия установлена (HELLO_ACK) — создаём/запускаем камеру в фоне; при отключении/обрыве — удаляем.
+        _cameraCoordinator.SetConnected(info != null);
         PostToUi(() =>
         {
             if (_exiting)
@@ -221,6 +236,7 @@ public sealed class TrayApplicationContext : ApplicationContext
                 _pcAudioNegotiated = false;
                 _pcAudioRunning = false;
                 _pcAudioError = null;
+                _videoActive = false;
                 _panel.SetMicActive(false);
                 _panel.SetLevel(0f);
             }
@@ -357,6 +373,7 @@ public sealed class TrayApplicationContext : ApplicationContext
     /// <summary>Полный цикл: остановить сервер, освободить бэкенд, при необходимости открыть заново и запустить.</summary>
     private async Task RestartServerCoreAsync()
     {
+        _cameraCoordinator.SetConnected(false);
         await _server.StopAsync();
         DisposeBackend();
         ApplyPhase(ServerPhase.Stopped, null);
@@ -454,33 +471,19 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     // ------------------------------------------------------------------ Виртуальная камера
 
-    private void InitializeVirtualCameraHost()
+    private void OnCameraStateChanged(VirtualCameraHostState? state)
     {
-        VirtualCameraHost? host = null;
-        try
-        {
-            host = VirtualCameraHost.Start();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn($"VirtualCameraHost: не удалось запустить виртуальную камеру: {ex.GetType().Name}: {ex.Message}");
-        }
         PostToUi(() =>
         {
             if (_exiting)
-            {
-                try { host?.Dispose(); } catch { }
                 return;
-            }
-            _cameraHost = host;
-            _cameraPanelState = ComputeCameraPanelState();
-            _panel.SetVirtualCameraState(_cameraPanelState);
+            _cameraHostState = state;
             UpdateVisualState();
         });
     }
 
     private VirtualCameraPanelState ComputeCameraPanelState() =>
-        VirtualCameraUiStateResolver.Resolve(_cameraHost?.State, _videoPublisherAvailable, _videoActive);
+        VirtualCameraUiStateResolver.Resolve(_cameraHostState, _client != null, _videoPublisherAvailable, _videoActive);
 
     private void OnVideoActiveChanged(bool active)
     {
@@ -502,6 +505,72 @@ public sealed class TrayApplicationContext : ApplicationContext
             _videoPublisherAvailable = available;
             UpdateVisualState();
         });
+    }
+
+    // ------------------------------------------------------------------ Автозапуск с Windows
+
+    private void SyncAutostartSetting(bool enabled)
+    {
+        try
+        {
+            if (!_autostart.Apply(enabled))
+                AppLog.Warn("Автозапуск: не удалось синхронизировать значение реестра при старте");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"Автозапуск: ошибка синхронизации при старте: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private void OnAutostartToggleChanged(bool enabled)
+    {
+        if (_exiting)
+            return;
+        bool previous = _settings.StartWithWindows;
+        if (previous == enabled)
+            return;
+
+        bool ok = false;
+        string? failure = null;
+        try
+        {
+            if (!_autostart.Apply(enabled))
+            {
+                failure = "не удалось изменить значение реестра";
+            }
+            else
+            {
+                _settings.StartWithWindows = enabled;
+                if (!_settingsStore.Save(_settings))
+                {
+                    failure = "не удалось сохранить settings.json";
+                    _settings.StartWithWindows = previous;
+                    // откатываем реестр к предыдущему состоянию
+                    _autostart.Apply(previous);
+                }
+                else
+                {
+                    ok = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            failure = $"{ex.GetType().Name}: {ex.Message}";
+            _settings.StartWithWindows = previous;
+            try { _autostart.Apply(previous); } catch { }
+        }
+
+        if (!ok)
+        {
+            _settings.StartWithWindows = previous;
+            _panel.SetAutostart(previous);
+            AppLog.Warn($"Автозапуск: не удалось {(enabled ? "включить" : "выключить")} ({failure})");
+            return;
+        }
+
+        _panel.SetAutostart(enabled);
+        AppLog.Info(enabled ? "Автозапуск с Windows включён" : "Автозапуск с Windows выключен");
     }
 
     // ------------------------------------------------------------------ Обновления
@@ -732,18 +801,21 @@ public sealed class TrayApplicationContext : ApplicationContext
             AppLog.Error($"Ошибка при остановке сервера: {ex.Message}");
         }
 
+        _cameraCoordinator.SetConnected(false);
+        try
+        {
+            await _cameraCoordinator.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"VirtualCameraCoordinator: ошибка остановки камеры при выходе: {ex.Message}");
+        }
         try
         {
             _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
         }
         catch { }
-        try
-        {
-            _cameraHost?.Dispose();
-            _cameraHost = null;
-        }
-        catch (Exception ex) { AppLog.Warn($"VirtualCameraHost: ошибка остановки камеры: {ex.Message}"); }
         _trayIcon?.Dispose();
         _trayIcon = null;
 
@@ -764,7 +836,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         {
             try { _watchdog.Dispose(); } catch { }
             try { _notifyIcon.Dispose(); } catch { }
-            try { _cameraHost?.Dispose(); _cameraHost = null; } catch { }
+            try { _cameraCoordinator.Dispose(); } catch { }
             try { _updateService.Dispose(); } catch { }
             _trayIcon?.Dispose();
             _ops.Dispose();

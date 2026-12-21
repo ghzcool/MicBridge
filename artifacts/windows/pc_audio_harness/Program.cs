@@ -167,7 +167,7 @@ internal static class Program
             string version = Str(ackJson, "version");
             string virtualMic = Str(ackJson, "virtualMic");
             Check("hello_features_negotiated",
-                ack != null && ack.Seq == 0 && ackOk && version == "2.0.0" &&
+                ack != null && ack.Seq == 0 && ackOk && version == "2.1.0" &&
                 ackFeaturesPresent && ackFeatures.SequenceEqual(new[] { "pcAudio" }),
                 $"ok={ackOk}, version={version}, features_present={ackFeaturesPresent}, features=[{string.Join(",", ackFeatures)}], virtualMic={virtualMic}, seq={ack?.Seq}");
             if (!ackOk)
@@ -377,7 +377,7 @@ internal static class Program
                 await legacy.SendHelloAsync("Legacy-Phone", featuresJson: null);
                 var (legacyAck, legacyBefore) = await WaitForTypeAsync(legacy, T_HELLO_ACK, 3000);
                 var legacyJson = legacyAck != null ? ParseJson(legacyAck.Payload) : null;
-                bool legacyAckOk = legacyJson != null && Bool(legacyJson, "ok") == true && Str(legacyJson, "version") == "2.0.0" &&
+                bool legacyAckOk = legacyJson != null && Bool(legacyJson, "ok") == true && Str(legacyJson, "version") == "2.1.0" &&
                                    !legacyJson.Value.TryGetProperty("features", out _);
                 Check("legacy_client_ack_without_features", legacyAckOk,
                     legacyAck == null ? "нет ACK" : $"json={Encoding.UTF8.GetString(legacyAck.Payload)}");

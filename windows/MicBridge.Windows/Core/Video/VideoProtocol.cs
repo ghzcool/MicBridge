@@ -37,7 +37,7 @@ public static class VideoProtocolConstants
     public const int InactivityTimeoutMs = 6000;
     public const int SendTimeoutMs = 1500;
     public const int ServerTargetFps = 30;
-    public const int PublishMinIntervalMs = 33;
+    public const int PublishMinIntervalMs = 30;
 }
 
 public sealed class VideoProtocolException : Exception

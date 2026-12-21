@@ -38,6 +38,7 @@ public sealed class PopupPanel : Form
 
     public event Action<bool>? ServerToggleChanged;
     public event Action<bool>? PcAudioToggleChanged;
+    public event Action<bool>? AutostartToggleChanged;
     public event Action<string, int>? ConnectionApplyRequested;
     public event Action<string>? CopyRequested;
     public event Action? ExitRequested;
@@ -56,6 +57,7 @@ public sealed class PopupPanel : Form
 
     private readonly ToggleSwitch _serverToggle;
     private readonly ToggleSwitch _speakerToggle;
+    private readonly ToggleSwitch _autostartToggle;
     private readonly IpSelector _ipSelector;
     private readonly TextBox _portBox;
     private readonly PillButton _copyButton;
@@ -127,6 +129,9 @@ public sealed class PopupPanel : Form
         _speakerToggle = new ToggleSwitch { AccessibleName = Loc.T(L.A11yPcAudioToggle), AllowToggle = false };
         _speakerToggle.CheckedChanged += (_, _) => PcAudioToggleChanged?.Invoke(_speakerToggle.Checked);
 
+        _autostartToggle = new ToggleSwitch { AccessibleName = Loc.T(L.AutostartTitle) };
+        _autostartToggle.CheckedChanged += (_, _) => AutostartToggleChanged?.Invoke(_autostartToggle.Checked);
+
         _ipSelector = new IpSelector { Font = new Font("Segoe UI", 10f, FontStyle.Regular, GraphicsUnit.Point), AccessibleName = Loc.T(L.A11yIpSelector) };
         _ipSelector.SelectedItemChanged += _ => TryApplyFromInputs();
 
@@ -185,6 +190,7 @@ public sealed class PopupPanel : Form
 
         Controls.Add(_serverToggle);
         Controls.Add(_speakerToggle);
+        Controls.Add(_autostartToggle);
         Controls.Add(_ipSelector);
         Controls.Add(_portBox);
         Controls.Add(_copyButton);
@@ -273,6 +279,14 @@ public sealed class PopupPanel : Form
         _cameraState = state;
         Relayout();
     }
+
+    /// <summary>Состояние тумблера «Запуск с Windows» (не вызывает событие AutostartToggleChanged).</summary>
+    public void SetAutostart(bool enabled)
+    {
+        _autostartToggle.Checked = enabled;
+    }
+
+    public bool AutostartToggleChecked => _autostartToggle.Checked;
 
     private string VirtualCameraStatusText() => _cameraState switch
     {
@@ -744,6 +758,7 @@ public sealed class PopupPanel : Form
 
         _serverToggle.Bounds = l.ToggleRect;
         _speakerToggle.Bounds = l.SpeakerToggleRect;
+        _autostartToggle.Bounds = l.AutostartToggleRect;
         _ipSelector.Bounds = Rectangle.Round(l.IpHolder);
         _portBox.Bounds = l.PortBox;
         _copyButton.Bounds = Rectangle.Round(l.CopyButton);
@@ -857,7 +872,15 @@ public sealed class PopupPanel : Form
         l.CameraStatusRect = new RectangleF(innerX + Rx(14), cameraTop + Rx(22), innerW - Rx(14), cameraTextH);
         l.CameraDotCenter = new PointF(innerX + Rx(4), cameraTop + Rx(22) + cameraLineH / 2f);
         int cameraRowH = Sx(22) + cameraTextH + Sx(10);
-        int card1H = serverRowH + 1 + phoneRowH + 1 + speakerRowH + 1 + virtRowH + 1 + cameraRowH;
+        int div5 = cameraTop + cameraRowH;
+        l.Div5Y = div5 + 0.5f;
+
+        // Запуск с Windows (v2.1.0)
+        int autostartTop = div5 + 1;
+        l.AutostartLabelRect = new RectangleF(innerX, autostartTop + Rx(10), innerW - Rx(60), Rx(22));
+        l.AutostartToggleRect = new Rectangle(innerRight - Sx(46), autostartTop + Sx(9), Sx(46), Sx(26));
+        int autostartRowH = Sx(44);
+        int card1H = serverRowH + 1 + phoneRowH + 1 + speakerRowH + 1 + virtRowH + 1 + cameraRowH + 1 + autostartRowH;
         l.Card1 = new RectangleF(margin, top, contentW, card1H);
 
         // ---- Карточка 2: подключение ----
@@ -960,6 +983,7 @@ public sealed class PopupPanel : Form
             g.DrawLine(dividerPen, card1Left, l.Div2Y, card1Right, l.Div2Y);
             g.DrawLine(dividerPen, card1Left, l.Div3Y, card1Right, l.Div3Y);
             g.DrawLine(dividerPen, card1Left, l.Div4Y, card1Right, l.Div4Y);
+            g.DrawLine(dividerPen, card1Left, l.Div5Y, card1Right, l.Div5Y);
         }
 
         // Телефон
@@ -1035,6 +1059,9 @@ public sealed class PopupPanel : Form
         using (var cameraDot = new SolidBrush(cameraColor))
             g.FillEllipse(cameraDot, l.CameraDotCenter.X - Rx(3.5f), l.CameraDotCenter.Y - Rx(3.5f), Rx(7), Rx(7));
         TextRenderer.DrawText(g, VirtualCameraStatusText(), _smallFont, Rectangle.Round(l.CameraStatusRect), cameraColor, WrapFlags);
+
+        // Запуск с Windows
+        TextRenderer.DrawText(g, Loc.T(L.AutostartTitle), _bodyFont, Rectangle.Round(l.AutostartLabelRect), Theme.TextPrimary, LeftCenter | TextFormatFlags.EndEllipsis);
 
         // ---- Карточка 2: подключение ----
         PaintCard(g, l.Card2, Rx(14));
@@ -1183,6 +1210,9 @@ public sealed class PopupPanel : Form
         public RectangleF CameraLabelRect;
         public PointF CameraDotCenter;
         public RectangleF CameraStatusRect;
+        public float Div5Y;
+        public RectangleF AutostartLabelRect;
+        public Rectangle AutostartToggleRect;
         public RectangleF IpLabelRect;
         public RectangleF PortLabelRect;
         public RectangleF IpHolder;

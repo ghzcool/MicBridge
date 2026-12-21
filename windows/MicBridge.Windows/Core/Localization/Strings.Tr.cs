@@ -128,6 +128,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "Ses oturumu bağlı değil",
         [L.VideoErrorUnsupported] = "Desteklenmeyen video parametreleri",
         [L.VideoErrorProtocol] = "Geçersiz video karesi",
+        [L.AutostartTitle] = "Windows ile başlat",
         [L.HelpText] =
             "MicBridge — Windows için kablosuz mikrofon (Android telefondan ses alır).\n" +
             "\n" +

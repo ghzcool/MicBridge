@@ -168,7 +168,10 @@
     <string name="error_video_server_closed">Komputer menutup koneksi video</string>
     <string name="error_video_read_timeout">Komputer berhenti merespons (waktu habis video)</string>
     <string name="error_video_send">Kesalahan jaringan saat mengirim video</string>
-    <string name="error_video_camera_unavailable">Kamera depan tidak tersedia di perangkat ini</string>
+    <string name="error_video_camera_unavailable">Kamera tidak tersedia di perangkat ini</string>
     <string name="error_video_camera_failed">Tidak dapat memulai kamera</string>
     <string name="error_video_unknown">Kesalahan video</string>
+    <string name="camera_switch_to_back">Kamera belakang</string>
+    <string name="camera_switch_to_front">Kamera depan</string>
+    <string name="camera_rotate_degrees">Putar: %1$d°</string>
 </resources>

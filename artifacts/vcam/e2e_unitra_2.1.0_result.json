@@ -1,0 +1,150 @@
+{
+  "timestamp": "2026-12-21 09:39:40",
+  "server": "127.0.0.1:47840",
+  "captureDevice": "Microphone Array (Unitra Virtual Audio Cable)",
+  "captureFormat": "32 bit IEEFloat: 48000Hz 2 channels",
+  "allPassed": true,
+  "checks": [
+    {
+      "Name": "unsupported_audio",
+      "Passed": true,
+      "Details": "error=unsupported_audio, closed=True"
+    },
+    {
+      "Name": "bad_hello",
+      "Passed": true,
+      "Details": "error=bad_hello, closed=True"
+    },
+    {
+      "Name": "protocol_error_bad_magic",
+      "Passed": true,
+      "Details": "error=protocol_error, closed=True"
+    },
+    {
+      "Name": "hello_timeout_3s",
+      "Passed": true,
+      "Details": "closed=True, elapsed=3,02 c"
+    },
+    {
+      "Name": "heartbeat_ping_2s",
+      "Passed": true,
+      "Details": "ack=True, pings=[2.00, 4.01] c"
+    },
+    {
+      "Name": "inactivity_timeout_6s",
+      "Passed": true,
+      "Details": "closed=True, elapsed=6,01 c, error=timeout"
+    },
+    {
+      "Name": "hello_ack_ok",
+      "Passed": true,
+      "Details": "ok=True, virtualMic=MicBridge Virtual Microphone, name=DESKTOP-IAE9NQK"
+    },
+    {
+      "Name": "w6_busy_second_client",
+      "Passed": true,
+      "Details": "ok=False, error=busy, message=К серверу уже подключён другой телефон, closed=True"
+    },
+    {
+      "Name": "heartbeat_with_pong_alive",
+      "Passed": true,
+      "Details": "PING получено 2, интервалы=[2.01] c, сессия жива до обрыва=True"
+    },
+    {
+      "Name": "w8_reconnect_after_abort",
+      "Passed": true,
+      "Details": "ack=True, closedAfterBye=True"
+    },
+    {
+      "Name": "w5_tone_440_audio_in_virtual_mic",
+      "Passed": true,
+      "Details": "RMS=0,3536 (ожидается ~0.354), пик=0,5000 (ожидается ~0.5), частота=439,4 Гц, амплитуда 440 Гц=0,5000, 660 Гц=0,0005, 1000 Гц=0,0001"
+    },
+    {
+      "Name": "w5_silence_after_state0_and_muted_audio_dropped",
+      "Passed": true,
+      "Details": "RMS=0,000010, пик=0,000031, длительность окна=0,66 с"
+    },
+    {
+      "Name": "w9_silence_after_abrupt_disconnect",
+      "Passed": true,
+      "Details": "RMS=0,000010, пик=0,000031"
+    },
+    {
+      "Name": "w8_tone_660_after_reconnect",
+      "Passed": true,
+      "Details": "RMS=0,3536, пик=0,5000, частота=658,9 Гц, амплитуда 660 Гц=0,5000, 440 Гц=0,0008, 1000 Гц=0,0009"
+    },
+    {
+      "Name": "w8_silence_after_state0",
+      "Passed": true,
+      "Details": "RMS=0,000010, пик=0,000031"
+    }
+  ],
+  "measurements": {
+    "tone440": {
+      "Rms": 0.3535603153831409,
+      "Peak": 0.5000305,
+      "Freq": 439.4366197183099,
+      "Amp440": 0.5000347421974828,
+      "Amp660": 0.00048450038523596684,
+      "Amp1000": 0.00014260233734851607,
+      "Count": 68160,
+      "Seconds": 1.42
+    },
+    "tone660": {
+      "Rms": 0.353563539540267,
+      "Peak": 0.5000305,
+      "Freq": 658.9285714285714,
+      "Amp440": 0.0007593270637326441,
+      "Amp660": 0.5000435705131618,
+      "Amp1000": 0.0008821994953831386,
+      "Count": 26880,
+      "Seconds": 0.56
+    },
+    "silenceBeforeTone": {
+      "Rms": 1.0350536306640318E-05,
+      "Peak": 3.0517578E-05,
+      "Freq": 7243.729903536978,
+      "Amp440": 1.598022202667924E-09,
+      "Amp660": 1.0616339007853181E-08,
+      "Amp1000": 4.804620079825513E-09,
+      "Count": 447840,
+      "Seconds": 9.33
+    },
+    "silenceAfterState0": {
+      "Rms": 1.0383824549774035E-05,
+      "Peak": 3.0517578E-05,
+      "Freq": 7292.424242424242,
+      "Amp440": 8.262098453110977E-09,
+      "Amp660": 2.9703571166040922E-08,
+      "Amp1000": 2.5715019045424298E-08,
+      "Count": 31680,
+      "Seconds": 0.66
+    },
+    "silenceAfterAbort": {
+      "Rms": 1.0373910912510039E-05,
+      "Peak": 3.0517578E-05,
+      "Freq": 7259.090909090909,
+      "Amp440": 3.323386836621417E-08,
+      "Amp660": 3.2391041762827495E-08,
+      "Amp1000": 1.8082110259291732E-08,
+      "Count": 31680,
+      "Seconds": 0.66
+    },
+    "silenceAfterReconnectState0": {
+      "Rms": 1.0365783346172144E-05,
+      "Peak": 3.0517578E-05,
+      "Freq": 7258.064516129032,
+      "Amp440": 1.1672643913755456E-07,
+      "Amp660": 4.787330161568768E-08,
+      "Amp1000": 5.179628824389024E-08,
+      "Count": 14880,
+      "Seconds": 0.31
+    },
+    "pingIntervalsMainSession": [
+      2.0114482000000002
+    ],
+    "captureSeconds": 18.44
+  }
+}

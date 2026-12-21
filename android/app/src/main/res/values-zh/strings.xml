@@ -168,7 +168,10 @@
     <string name="error_video_server_closed">电脑关闭了视频连接</string>
     <string name="error_video_read_timeout">电脑停止响应（视频超时）</string>
     <string name="error_video_send">发送视频时发生网络错误</string>
-    <string name="error_video_camera_unavailable">此设备没有可用的前置摄像头</string>
+    <string name="error_video_camera_unavailable">此设备没有可用的摄像头</string>
     <string name="error_video_camera_failed">无法启动摄像头</string>
     <string name="error_video_unknown">视频错误</string>
+    <string name="camera_switch_to_back">后置摄像头</string>
+    <string name="camera_switch_to_front">前置摄像头</string>
+    <string name="camera_rotate_degrees">旋转：%1$d°</string>
 </resources>

@@ -77,12 +77,12 @@ public class VideoProtocolTests
     [Fact]
     public void HelloParser_ValidMjpegHello()
     {
-        string json = "{\"app\":\"MicBridge\",\"version\":\"2.0.0\",\"device\":\"Pixel 8\",\"codec\":\"mjpeg\",\"width\":1280,\"height\":720,\"fps\":15}";
+        string json = "{\"app\":\"MicBridge\",\"version\":\"2.1.0\",\"device\":\"Pixel 8\",\"codec\":\"mjpeg\",\"width\":1280,\"height\":720,\"fps\":15}";
         var parsed = VideoHelloParser.Parse(Encoding.UTF8.GetBytes(json));
         Assert.Equal(VideoHelloParseStatus.Ok, parsed.Status);
         Assert.NotNull(parsed.Hello);
         Assert.Equal("MicBridge", parsed.Hello!.App);
-        Assert.Equal("2.0.0", parsed.Hello.Version);
+        Assert.Equal("2.1.0", parsed.Hello.Version);
         Assert.Equal("Pixel 8", parsed.Hello.Device);
         Assert.Equal("mjpeg", parsed.Hello.Codec);
         Assert.Equal(1280, parsed.Hello.Width);
@@ -99,7 +99,7 @@ public class VideoProtocolTests
     [InlineData("\"codec\":\"mjpeg\",\"height\":720,\"fps\":15")]
     public void HelloParser_RejectsUnsupportedParameters(string fields)
     {
-        string json = $"{{\"app\":\"MicBridge\",\"version\":\"2.0.0\",\"device\":\"Pixel 8\",{fields}}}";
+        string json = $"{{\"app\":\"MicBridge\",\"version\":\"2.1.0\",\"device\":\"Pixel 8\",{fields}}}";
         var parsed = VideoHelloParser.Parse(Encoding.UTF8.GetBytes(json));
         Assert.Equal(VideoHelloParseStatus.Unsupported, parsed.Status);
         Assert.Null(parsed.Hello);
@@ -205,12 +205,12 @@ public class VideoProtocolTests
         Assert.Null(ProtocolFeatures.ComputeVideoPort(65535));
         Assert.Null(ProtocolFeatures.ComputeVideoPort(1023));
 
-        byte[] ack = ProtocolMessages.HelloAckOk("MicBridge Virtual Microphone", "PC", "2.0.0", features, videoPort: 47801);
+        byte[] ack = ProtocolMessages.HelloAckOk("MicBridge Virtual Microphone", "PC", "2.1.0", features, videoPort: 47801);
         using (var doc = JsonDocument.Parse(ack))
         {
             var root = doc.RootElement;
             Assert.True(root.GetProperty("ok").GetBoolean());
-            Assert.Equal("2.0.0", root.GetProperty("version").GetString());
+            Assert.Equal("2.1.0", root.GetProperty("version").GetString());
             Assert.Equal(47801, root.GetProperty("videoPort").GetInt32());
             var featureNames = root.GetProperty("features").EnumerateArray().Select(e => e.GetString()).ToArray();
             Assert.Contains("pcAudio", featureNames);

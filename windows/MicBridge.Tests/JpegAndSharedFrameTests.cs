@@ -55,6 +55,66 @@ public class JpegAndSharedFrameTests
     }
 
     [Fact]
+    public void JpegDecoder_Portrait720x1280_LetterboxedWithDarkSideFieldsAndOpaqueAlpha()
+    {
+        byte[] jpeg = CreateJpeg(720, 1280, g => g.Clear(Color.FromArgb(0, 200, 0)));
+
+        byte[] bgra = JpegFrameDecoder.Decode(jpeg);
+
+        Assert.Equal(JpegFrameDecoder.FrameBytes, bgra.Length);
+        // 720×1280 вписывается в 1280×720 как 405×720 по центру: x = 437..842.
+        var center = JpegFrameDecoder.GetPixel(bgra, 640, 360);
+        Assert.True(center.G > 150 && center.R < 90 && center.B < 90, $"center pixel={center}");
+        Assert.Equal(255, center.A);
+
+        var leftField = JpegFrameDecoder.GetPixel(bgra, 100, 360);
+        Assert.True(leftField.R < 60 && leftField.G < 60 && leftField.B < 60, $"left field={leftField}");
+        Assert.Equal(255, leftField.A);
+        var rightField = JpegFrameDecoder.GetPixel(bgra, 1180, 360);
+        Assert.True(rightField.R < 60 && rightField.G < 60 && rightField.B < 60, $"right field={rightField}");
+        Assert.Equal(255, rightField.A);
+        var topLeft = JpegFrameDecoder.GetPixel(bgra, 10, 10);
+        Assert.True(topLeft.R < 60 && topLeft.G < 60 && topLeft.B < 60, $"top-left={topLeft}");
+
+        for (int i = 3; i < bgra.Length; i += 4)
+        {
+            if (bgra[i] != 255)
+                Assert.Fail($"Alpha не 255 на смещении {i}");
+        }
+    }
+
+    [Fact]
+    public void JpegDecoder_ReusableSession_PortraitThenExactFrame_HasNoStaleLetterbox()
+    {
+        byte[] portrait = CreateJpeg(720, 1280, g => g.Clear(Color.FromArgb(0, 200, 0)));
+        byte[] exact = CreateJpeg(1280, 720, g => g.Clear(Color.FromArgb(200, 0, 0)));
+        byte[] destination = new byte[JpegFrameDecoder.FrameBytes];
+
+        using (var session = new JpegFrameDecodeSession())
+        {
+            session.DecodeToBgra(portrait, destination);
+            var leftField = JpegFrameDecoder.GetPixel(destination, 100, 360);
+            Assert.True(leftField.G < 60, $"portrait left field={leftField}");
+
+            session.DecodeToBgra(exact, destination);
+            var corner = JpegFrameDecoder.GetPixel(destination, 10, 10);
+            Assert.True(corner.R > 150 && corner.G < 90 && corner.B < 90, $"after exact corner={corner}");
+            Assert.Equal(255, corner.A);
+            var center = JpegFrameDecoder.GetPixel(destination, 640, 360);
+            Assert.True(center.R > 150 && center.G < 90 && center.B < 90, $"after exact center={center}");
+            var right = JpegFrameDecoder.GetPixel(destination, 1270, 710);
+            Assert.True(right.R > 150 && right.G < 90 && right.B < 90, $"after exact right={right}");
+            Assert.Equal(255, right.A);
+
+            session.DecodeToBgra(portrait, destination);
+            var portraitAgain = JpegFrameDecoder.GetPixel(destination, 640, 360);
+            Assert.True(portraitAgain.G > 150, $"portrait again center={portraitAgain}");
+            var fieldAgain = JpegFrameDecoder.GetPixel(destination, 100, 360);
+            Assert.True(fieldAgain.G < 60 && fieldAgain.A == 255, $"portrait again field={fieldAgain}");
+        }
+    }
+
+    [Fact]
     public void JpegDecoder_InvalidData_ThrowsInvalidDataException()
     {
         Assert.Throws<InvalidDataException>(() => JpegFrameDecoder.Decode(Array.Empty<byte>()));

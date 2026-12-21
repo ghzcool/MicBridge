@@ -1,5 +1,5 @@
-﻿Тестовый запуск для C:\fun\btmic\windows\MicBridge.Tests\bin\Release\net8.0-windows\MicBridge.Tests.dll (.NETCoreApp,Version=v8.0)
-Общее количество тестовых файлов (1), соответствующих указанному шаблону.
+﻿Test run for C:\fun\btmic\windows\MicBridge.Tests\bin\Release\net8.0-windows\MicBridge.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
 
-Пройден!   : не пройдено     0, пройдено   431, пропущено     0, всего   431, длительность 469 ms. - MicBridge.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   471, Skipped:     0, Total:   471, Duration: 2 s - MicBridge.Tests.dll (net8.0)
 

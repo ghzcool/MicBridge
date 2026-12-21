@@ -168,7 +168,10 @@
     <string name="error_video_server_closed">Компьютер закрыл видеосоединение</string>
     <string name="error_video_read_timeout">Компьютер перестал отвечать (таймаут видео)</string>
     <string name="error_video_send">Сетевая ошибка при отправке видео</string>
-    <string name="error_video_camera_unavailable">Фронтальная камера недоступна на этом устройстве</string>
+    <string name="error_video_camera_unavailable">Камера недоступна на этом устройстве</string>
     <string name="error_video_camera_failed">Не удалось запустить камеру</string>
     <string name="error_video_unknown">Ошибка видео</string>
+    <string name="camera_switch_to_back">Основная камера</string>
+    <string name="camera_switch_to_front">Фронтальная камера</string>
+    <string name="camera_rotate_degrees">Поворот: %1$d°</string>
 </resources>

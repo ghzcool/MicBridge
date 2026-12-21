@@ -128,6 +128,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "오디오 세션이 연결되지 않았습니다",
         [L.VideoErrorUnsupported] = "지원되지 않는 비디오 매개변수",
         [L.VideoErrorProtocol] = "잘못된 비디오 프레임",
+        [L.AutostartTitle] = "Windows 시작 시 실행",
         [L.HelpText] =
             "MicBridge — Windows용 무선 마이크(Android 휴대폰의 소리를 수신).\n" +
             "\n" +

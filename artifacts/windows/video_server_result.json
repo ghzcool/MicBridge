@@ -1,17 +1,17 @@
 {
-  "timestamp": "2026-12-20 11:39:17",
+  "timestamp": "2026-12-21 10:26:04",
   "audioPort": 47810,
   "videoPort": 47811,
-  "section": "Local\\MicBridge.VCAM.Harness.632157094",
+  "section": "Local\\MicBridge.VCAM.Harness.846419366",
   "jpegBytes": 28893,
   "jpegFile": "video_test_frame.jpg",
   "publishedPng": "video_server_published.png",
   "header": {
     "activeSlot": 0,
-    "sequence": 2,
-    "generation": 1,
-    "heartbeatMs": 105434718,
-    "frameTimestampMs": 105434718,
+    "sequence": 20,
+    "generation": 10,
+    "heartbeatMs": 5382578,
+    "frameTimestampMs": 5380718,
     "publishedSha256": "409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c"
   },
   "checks": [
@@ -28,7 +28,7 @@
     {
       "Name": "audio_ack_video_and_port",
       "Passed": true,
-      "Details": "ACK={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"2.0.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"MicBridge Virtual Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960,\"features\":[\"pcAudio\",\"video\"],\"videoPort\":47811}"
+      "Details": "ACK={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"2.1.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"MicBridge Virtual Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960,\"features\":[\"pcAudio\",\"video\"],\"videoPort\":47811}"
     },
     {
       "Name": "video_hello_ack_ok",
@@ -48,7 +48,7 @@
     {
       "Name": "shared_frame_published",
       "Passed": true,
-      "Details": "activeSlot=0, sequence=2, heartbeat=105434718, generation=1, alphaBad=0, nonZero=921474, sha256=409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c"
+      "Details": "activeSlot=0, sequence=20, heartbeat=5382578, generation=10, alphaBad=0, nonZero=921474, sha256=409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c"
     },
     {
       "Name": "audio_alive_after_video_bye",

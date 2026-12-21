@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.micbridge.app.audio.PcAudioError
 import com.micbridge.app.audio.PcAudioPlayer
@@ -61,6 +62,9 @@ class MicBridgeController(context: Context) {
     private var videoSession: VideoSession? = null
     private var videoHost: String = ""
     private var videoPort: Int = 0
+
+    @Volatile
+    private var videoFirstFrameLogged = false
 
     // PC sound ("speaker") state and playback
     private val speakerLock = Any()
@@ -403,6 +407,7 @@ class MicBridgeController(context: Context) {
         }
         val nextState = VideoStateMachine.reduce(s.video, VideoEvent.Start)
         if (nextState != VideoState.Connecting) return
+        videoFirstFrameLogged = false
         _state.update { it.copy(video = nextState) }
         val host = videoHost.ifBlank { s.ip }
         val port = videoPort
@@ -453,7 +458,12 @@ class MicBridgeController(context: Context) {
 
     /** JPEG frame from CameraX ImageAnalysis; forwarded to the video writer queue. */
     fun onVideoFrame(jpeg: ByteArray, width: Int, height: Int, ptsMs: Long) {
-        videoSession?.sendJpeg(ptsMs, width, height, jpeg)
+        val session = videoSession ?: return
+        if (!videoFirstFrameLogged) {
+            videoFirstFrameLogged = true
+            Log.i("MicBridge", "video frame forwarded: ${width}x${height}, ${jpeg.size} bytes, pts=$ptsMs ms")
+        }
+        session.sendJpeg(ptsMs, width, height, jpeg)
     }
 
     fun onVideoCameraPermissionDenied() {

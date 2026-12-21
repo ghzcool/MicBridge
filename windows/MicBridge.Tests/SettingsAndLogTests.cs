@@ -25,6 +25,7 @@ public class SettingsTests : IDisposable
 
         Assert.Equal(47800, settings.Port);
         Assert.Null(settings.PreferredIp);
+        Assert.False(settings.StartWithWindows);
         Assert.EndsWith("settings.json", store.FilePath);
     }
 
@@ -38,10 +39,40 @@ public class SettingsTests : IDisposable
         string json = File.ReadAllText(store.FilePath);
         Assert.Contains("\"port\": 50001", json);
         Assert.Contains("\"preferredIp\": \"192.168.1.35\"", json);
+        Assert.Contains("\"startWithWindows\": false", json);
 
         var loaded = store.Load();
         Assert.Equal(50001, loaded.Port);
         Assert.Equal("192.168.1.35", loaded.PreferredIp);
+        Assert.False(loaded.StartWithWindows);
+    }
+
+    [Fact]
+    public void StartWithWindows_RoundTripsTrueAndFalse()
+    {
+        var store = new SettingsStore(_dir);
+        Assert.True(store.Save(new AppSettings { StartWithWindows = true }));
+        Assert.Contains("\"startWithWindows\": true", File.ReadAllText(store.FilePath));
+        Assert.True(store.Load().StartWithWindows);
+
+        Assert.True(store.Save(new AppSettings { StartWithWindows = false }));
+        Assert.Contains("\"startWithWindows\": false", File.ReadAllText(store.FilePath));
+        Assert.False(store.Load().StartWithWindows);
+    }
+
+    [Theory]
+    [InlineData("{\"startWithWindows\":true}", true)]
+    [InlineData("{\"startWithWindows\":false}", false)]
+    [InlineData("{\"StartWithWindows\":true}", true)]
+    [InlineData("{\"startWithWindows\":\"true\"}", false)]
+    [InlineData("{\"startWithWindows\":1}", false)]
+    [InlineData("{\"startWithWindows\":null}", false)]
+    [InlineData("{\"port\":47800}", false)]
+    public void Load_ParsesStartWithWindowsStrictly(string json, bool expected)
+    {
+        var store = new SettingsStore(_dir);
+        File.WriteAllText(store.FilePath, json);
+        Assert.Equal(expected, store.Load().StartWithWindows);
     }
 
     [Theory]

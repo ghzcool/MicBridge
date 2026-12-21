@@ -168,7 +168,10 @@
     <string name="error_video_server_closed">Il computer ha chiuso la connessione video</string>
     <string name="error_video_read_timeout">Il computer non risponde più (timeout video)</string>
     <string name="error_video_send">Errore di rete durante l\'invio del video</string>
-    <string name="error_video_camera_unavailable">La fotocamera frontale non è disponibile su questo dispositivo</string>
+    <string name="error_video_camera_unavailable">La fotocamera non è disponibile su questo dispositivo</string>
     <string name="error_video_camera_failed">Impossibile avviare la fotocamera</string>
     <string name="error_video_unknown">Errore video</string>
+    <string name="camera_switch_to_back">Fotocamera posteriore</string>
+    <string name="camera_switch_to_front">Fotocamera anteriore</string>
+    <string name="camera_rotate_degrees">Ruota: %1$d°</string>
 </resources>

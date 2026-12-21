@@ -95,14 +95,19 @@ public class VirtualCameraHostTests
     [Fact]
     public void UiStateResolver_MapsHostPublisherAndVideoActivity()
     {
-        Assert.Equal(VirtualCameraPanelState.SetupRequired, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.NeedsSetup, true, true));
-        Assert.Equal(VirtualCameraPanelState.Unsupported, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Unsupported, true, false));
-        Assert.Equal(VirtualCameraPanelState.CameraUnavailable, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, false, true));
-        Assert.Equal(VirtualCameraPanelState.Streaming, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, true, true));
-        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, true, false));
-        Assert.Equal(VirtualCameraPanelState.Streaming, VirtualCameraUiStateResolver.Resolve(null, true, true));
-        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(null, true, false));
-        Assert.Equal(VirtualCameraPanelState.CameraUnavailable, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, false, false));
+        Assert.Equal(VirtualCameraPanelState.SetupRequired, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.NeedsSetup, true, true, true));
+        Assert.Equal(VirtualCameraPanelState.Unsupported, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Unsupported, true, true, false));
+        Assert.Equal(VirtualCameraPanelState.CameraUnavailable, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, true, false, true));
+        Assert.Equal(VirtualCameraPanelState.Streaming, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, true, true, true));
+        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, true, true, false));
+        Assert.Equal(VirtualCameraPanelState.Streaming, VirtualCameraUiStateResolver.Resolve(null, true, true, true));
+        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(null, true, true, false));
+        Assert.Equal(VirtualCameraPanelState.CameraUnavailable, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, true, false, false));
+        // Пока телефон не подключён, строка камеры всегда «Ожидание телефона», даже если хост успел вернуть ошибку.
+        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(null, false, true, false));
+        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.NeedsSetup, false, true, false));
+        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Unsupported, false, true, true));
+        Assert.Equal(VirtualCameraPanelState.Waiting, VirtualCameraUiStateResolver.Resolve(VirtualCameraHostState.Available, false, false, true));
     }
 
     [Fact]

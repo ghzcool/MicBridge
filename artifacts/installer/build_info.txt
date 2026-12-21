@@ -1,8 +1,8 @@
 ﻿exe=C:\fun\btmic\dist\windows\MicBridge.Setup.exe
-size=68075135
-sha256=8162728CE36C2B1423303EC109DE03DA518DB8FCDE8456740E662D02F737947D
-fileVersion=2.0.0.0
-productVersion=2.0.0+a5c890460b9b82f5d8d7bb79e69520b6d9d3bbae
+size=68080168
+sha256=6C3A6F9CF150657010264586F874465BA569F0AAEB5F7F64DB61695A04ACBDB0
+fileVersion=2.1.0.0
+productVersion=2.1.0+a941c76cc1254a59640d86638e0d0e05d684895c
 manifest_requireAdministrator=true
 manifest_dpi=PerMonitorV2
 manifest_supportedOS=8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a

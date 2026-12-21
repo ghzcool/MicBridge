@@ -20,7 +20,7 @@ internal static class Program
     private const uint VcamWidth = 1280;
     private const uint VcamHeight = 720;
     private const int VcamFrameBytes = 1280 * 720 * 4;
-    private const int VcamSlotBytes = 3690496;
+    private const int VcamSlotBytes = 3686400; // already 4096-aligned (900 * 4096)
 
     private const byte T_HELLO = 1, T_ACK = 2, T_FRAME = 3, T_PING = 5, T_PONG = 6, T_ERROR = 7, T_BYE = 8;
     private static readonly byte[] VideoMagic = Encoding.ASCII.GetBytes("MBV1");
@@ -45,6 +45,7 @@ internal static class Program
         int holdAfterFrameMs = int.Parse(Arg(args, "--hold-after-frame", "0"), CultureInfo.InvariantCulture);
         string jpegPath = Path.Combine(_outDir, Arg(args, "--jpeg", "video_test_frame.jpg"));
         string publishedPng = Path.Combine(_outDir, Arg(args, "--published-png", "video_server_published.png"));
+        bool keepaliveCheck = args.Contains("--keepalive-check", StringComparer.OrdinalIgnoreCase);
         Checks.Clear();
 
         try
@@ -169,6 +170,9 @@ internal static class Program
             if (published)
                 SavePng(publishedBytes, publishedPng);
 
+            if (keepaliveCheck)
+                await RunKeepaliveChecksAsync(video, accessor, publishedBytes, sha);
+
             if (holdAfterFrameMs > 0)
             {
                 Log($"Удержание видео-сессии {holdAfterFrameMs} мс для скриншота панели");
@@ -176,8 +180,19 @@ internal static class Program
             }
 
             // 7. BYE видео, аудиосессия остаётся живой.
-            video.Send(T_BYE, 2, 0, Array.Empty<byte>());
-            await Task.Delay(500);
+            long generationBeforeBye = accessor.ReadInt32(72);
+            video.Send(T_BYE, keepaliveCheck ? 33u : 2u, 0, Array.Empty<byte>());
+            if (keepaliveCheck)
+            {
+                await Task.Delay(1300);
+                long generationAfterBye = accessor.ReadInt32(72);
+                CheckResult("keepalive_stops_after_bye", generationAfterBye == generationBeforeBye,
+                    $"generation {generationBeforeBye} -> {generationAfterBye}");
+            }
+            else
+            {
+                await Task.Delay(500);
+            }
             bool audioAlive = audio.IsAlive;
             CheckResult("audio_alive_after_video_bye", audioAlive, $"audioAlive={audioAlive}");
 
@@ -229,6 +244,188 @@ internal static class Program
     }
 
     private const int VideoPortTimeoutMs = 1500;
+
+    [DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
+    private static extern uint TimeBeginPeriod(uint uPeriod);
+
+    [DllImport("winmm.dll", EntryPoint = "timeEndPeriod")]
+    private static extern uint TimeEndPeriod(uint uPeriod);
+
+    private static async Task RunKeepaliveChecksAsync(VideoChannel video, MemoryMappedViewAccessor accessor, byte[] originalFrame, string originalSha)
+    {
+        byte[] secondJpeg = CreateSolidJpeg(1280, 720, Color.Blue);
+        byte[] slotBuffer = new byte[VcamFrameBytes];
+
+        // A. Пауза 1.3 с без новых FRAME: keepalive должен обновлять heartbeat и последний кадр.
+        long genBefore = accessor.ReadInt32(72);
+        long seqBefore = accessor.ReadInt64(40);
+        await Task.Delay(1300);
+        long genAfter = accessor.ReadInt32(72);
+        long seqAfter = accessor.ReadInt64(40);
+        long heartbeat = accessor.ReadInt64(48);
+        long heartbeatAge = Environment.TickCount64 - heartbeat;
+        bool stable = TryReadStableFrame(accessor, slotBuffer, out int slot, out long stableSeq);
+        string currentSha = stable ? Convert.ToHexString(SHA256.HashData(slotBuffer)).ToLowerInvariant() : "<unstable>";
+        int diffBytes = 0;
+        int firstDiff = -1;
+        if (stable)
+        {
+            for (int i = 0; i < slotBuffer.Length; i++)
+            {
+                if (slotBuffer[i] != originalFrame[i])
+                {
+                    diffBytes++;
+                    if (firstDiff < 0)
+                        firstDiff = i;
+                }
+            }
+            if (diffBytes > 0)
+                Log($"keepalive frame diff: diffBytes={diffBytes}, firstDiff={firstDiff} (slot={slot}, seq={stableSeq})");
+        }
+        CheckResult("keepalive_during_1_3s_pause",
+            genAfter >= genBefore + 3 && seqAfter > seqBefore && heartbeatAge < 700 && stable,
+            $"generation {genBefore}->{genAfter}, sequence {seqBefore}->{seqAfter}, heartbeatAge={heartbeatAge} ms");
+        CheckResult("keepalive_keeps_last_frame", stable && currentSha == originalSha,
+            $"slot={slot}, sequence={stableSeq}, sha256={currentSha}, diffBytes={diffBytes}, firstDiff={firstDiff}");
+
+        // B. Новый кадр после паузы публикуется быстро, keepalive не блокирует возобновление.
+        long genBeforeNew = accessor.ReadInt32(72);
+        video.Send(T_FRAME, 2, 1, BuildFramePayload(2000, 1280, 720, secondJpeg));
+        var swNew = Stopwatch.StartNew();
+        bool newFrameOk = false;
+        string centerText = "<none>";
+        while (swNew.ElapsedMilliseconds < 1500)
+        {
+            if (TryReadCenterPixel(accessor, out byte b, out byte g, out byte r, out byte a))
+            {
+                centerText = $"B={b},G={g},R={r},A={a}";
+                if (b > 150 && g < 100 && r < 100 && a == 255)
+                {
+                    newFrameOk = true;
+                    break;
+                }
+            }
+            await Task.Delay(10);
+        }
+        CheckResult("new_frame_after_pause_published", newFrameOk,
+            $"elapsed={swNew.ElapsedMilliseconds} ms, generation {genBeforeNew}->{accessor.ReadInt32(72)}, center={centerText}");
+
+        // C. Поток 30 fps в течение ~1 с.
+        long genBeforeStream = accessor.ReadInt32(72);
+        var swStream = Stopwatch.StartNew();
+        const int streamFrames = 30;
+        TimeBeginPeriod(1);
+        try
+        {
+            for (int i = 0; i < streamFrames; i++)
+            {
+                video.Send(T_FRAME, (uint)(3 + i), 1, BuildFramePayload((ulong)(3000 + i * 33), 1280, 720, secondJpeg));
+                long target = (long)(i + 1) * 33;
+                while (swStream.ElapsedMilliseconds < target)
+                    await Task.Delay(1);
+            }
+
+            long lastGen = accessor.ReadInt32(72);
+            long lastChangeMs = swStream.ElapsedMilliseconds;
+            long deadline = swStream.ElapsedMilliseconds + 700;
+            while (swStream.ElapsedMilliseconds < deadline)
+            {
+                await Task.Delay(10);
+                long g = accessor.ReadInt32(72);
+                if (g != lastGen)
+                {
+                    lastGen = g;
+                    lastChangeMs = swStream.ElapsedMilliseconds;
+                }
+                else if (swStream.ElapsedMilliseconds - lastChangeMs >= 70)
+                {
+                    break;
+                }
+            }
+            swStream.Stop();
+            long publishedFrames = lastGen - genBeforeStream;
+            double fps = publishedFrames * 1000.0 / Math.Max(1, lastChangeMs);
+            CheckResult("stream_30fps_publish_rate", publishedFrames >= 20,
+                $"sent={streamFrames} in {lastChangeMs} ms, published={publishedFrames}, fps={fps:F1}");
+        }
+        finally
+        {
+            TimeEndPeriod(1);
+        }
+    }
+
+    private static bool TryReadStableFrame(MemoryMappedViewAccessor accessor, byte[] buffer, out int activeSlot, out long sequence)
+    {
+        activeSlot = -1;
+        sequence = 0;
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            long seq1 = accessor.ReadInt64(40);
+            if ((seq1 & 1) != 0)
+            {
+                Thread.Sleep(2);
+                continue;
+            }
+            int slot = accessor.ReadInt32(56);
+            if (slot < 0 || slot >= (int)VcamSlotCount)
+            {
+                Thread.Sleep(2);
+                continue;
+            }
+            accessor.ReadArray(VcamHeaderSize + (long)slot * VcamSlotBytes, buffer, 0, VcamFrameBytes);
+            long seq2 = accessor.ReadInt64(40);
+            if (seq1 == seq2 && (seq2 & 1) == 0)
+            {
+                activeSlot = slot;
+                sequence = seq2;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool TryReadCenterPixel(MemoryMappedViewAccessor accessor, out byte b, out byte g, out byte r, out byte a)
+    {
+        b = g = r = a = 0;
+        int centerOffset = (int)(VcamHeight / 2) * (int)(VcamWidth * 4) + (int)(VcamWidth / 2) * 4;
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            long seq1 = accessor.ReadInt64(40);
+            if ((seq1 & 1) != 0)
+            {
+                Thread.Sleep(1);
+                continue;
+            }
+            int slot = accessor.ReadInt32(56);
+            if (slot < 0 || slot >= (int)VcamSlotCount)
+            {
+                Thread.Sleep(1);
+                continue;
+            }
+            byte[] pixel = new byte[4];
+            accessor.ReadArray(VcamHeaderSize + (long)slot * VcamSlotBytes + centerOffset, pixel, 0, 4);
+            long seq2 = accessor.ReadInt64(40);
+            if (seq1 == seq2 && (seq2 & 1) == 0)
+            {
+                b = pixel[0];
+                g = pixel[1];
+                r = pixel[2];
+                a = pixel[3];
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static byte[] CreateSolidJpeg(int width, int height, Color color)
+    {
+        using var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+        using (var g = Graphics.FromImage(bitmap))
+            g.Clear(color);
+        using var ms = new MemoryStream();
+        bitmap.Save(ms, ImageFormat.Jpeg);
+        return ms.ToArray();
+    }
 
     private static string Arg(string[] args, string name, string fallback)
     {

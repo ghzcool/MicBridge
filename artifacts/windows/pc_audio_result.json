@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-20 11:40:02",
+  "timestamp": "2026-12-21 10:27:19",
   "mode": "pcAudio",
   "playbackDevice": "Steam Streaming Microphone",
   "allPassed": true,
@@ -7,7 +7,7 @@
     {
       "Name": "hello_features_negotiated",
       "Passed": true,
-      "Details": "ok=True, version=2.0.0, features_present=True, features=[pcAudio], virtualMic=MicBridge Virtual Microphone, seq=0"
+      "Details": "ok=True, version=2.1.0, features_present=True, features=[pcAudio], virtualMic=MicBridge Virtual Microphone, seq=0"
     },
     {
       "Name": "speaker_on_status",
@@ -22,7 +22,7 @@
     {
       "Name": "pc_audio_zeros_before_tone",
       "Passed": true,
-      "Details": "кадров=41, все нулевые=True, макс. пик=0,000000"
+      "Details": "кадров=40, все нулевые=True, макс. пик=0,000000"
     },
     {
       "Name": "speaker_repeat_on_status",
@@ -62,12 +62,12 @@
     {
       "Name": "pc_audio_frames_1920",
       "Passed": true,
-      "Details": "кадров=297, все по 1920 байт=True"
+      "Details": "кадров=301, все по 1920 байт=True"
     },
     {
       "Name": "tone_440_detected",
       "Passed": true,
-      "Details": "кадров тона=106 (ожидается ~100), выпадений в устойчивой части тона=0, стартовых переходных кадров=6, первый=54, последний=159"
+      "Details": "кадров тона=106 (ожидается ~100), выпадений в устойчивой части тона=0, стартовых переходных кадров=6, первый=56, последний=161"
     },
     {
       "Name": "tone_440_amplitude_rms_freq",
@@ -77,32 +77,32 @@
     {
       "Name": "silence_before_tone",
       "Passed": true,
-      "Details": "кадров до тона=54, все нулевые=True"
+      "Details": "кадров до тона=56, все нулевые=True"
     },
     {
       "Name": "silence_after_tone",
       "Passed": true,
-      "Details": "окно тишины=62 кадров [199..260], макс. пик=0,000000"
+      "Details": "окно тишины=64 кадров [201..264], макс. пик=0,000000"
     },
     {
       "Name": "pc_audio_cadence_20ms",
       "Passed": true,
-      "Details": "средний интервал=20,00 мс, частота=50,01 кадр/с, макс. интервал=21,1 мс, пауз >50 мс=0"
+      "Details": "средний интервал=20,00 мс, частота=50,00 кадр/с, макс. интервал=21,1 мс, пауз >50 мс=0"
     },
     {
       "Name": "ping_pong_during_pc_audio",
       "Passed": true,
-      "Details": "PING получено 4, интервалы=[2.00, 2.01, 2.00] с, PC_AUDIO до/после первого PING=True/True"
+      "Details": "PING получено 4, интервалы=[2.00, 2.00, 2.01] с, PC_AUDIO до/после первого PING=True/True"
     },
     {
       "Name": "server_seq_unified",
       "Passed": true,
-      "Details": "кадров после HELLO_ACK=306, ожидался Seq 0..305 по порядку; ок=True"
+      "Details": "кадров после HELLO_ACK=310, ожидался Seq 0..309 по порядку; ок=True"
     },
     {
       "Name": "legacy_client_ack_without_features",
       "Passed": true,
-      "Details": "json={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"2.0.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"MicBridge Virtual Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960}"
+      "Details": "json={\"ok\":true,\"server\":\"MicBridge\",\"version\":\"2.1.0\",\"name\":\"DESKTOP-IAE9NQK\",\"virtualMic\":\"MicBridge Virtual Microphone\",\"sampleRate\":48000,\"channels\":1,\"bits\":16,\"frameSamples\":960}"
     },
     {
       "Name": "legacy_client_no_pc_audio_frames",
@@ -131,26 +131,26 @@
     }
   ],
   "measurements": {
-    "pcAudioFrames": 297,
+    "pcAudioFrames": 301,
     "playbackDeviceVolumeScalar": 1,
     "playbackDeviceGainLinear": 1,
     "toneFrames": 106,
-    "toneFirst": 54,
-    "toneLast": 159,
+    "toneFirst": 56,
+    "toneLast": 161,
     "dropoutIndices": [],
     "startupDropouts": [
-      55,
-      56,
       57,
       58,
-      61,
-      62
+      59,
+      60,
+      63,
+      64
     ],
     "pcAudioGaps": [
       {
-        "index": 261,
-        "tick": 6.9697642,
-        "gapMs": 1378.8383
+        "index": 265,
+        "tick": 7.0350257,
+        "gapMs": 1325.7767999999999
       }
     ],
     "steadyTone": {
@@ -164,23 +164,23 @@
     },
     "normalizedRms": 0.353561284509721,
     "normalizedPeak": 0.5,
-    "avgIntervalMs": 19.99742440677966,
-    "maxIntervalMs": 21.099100000000035,
-    "measuredFramesPerSecond": 50.006439812367695,
+    "avgIntervalMs": 19.998466555183946,
+    "maxIntervalMs": 21.061100000000053,
+    "measuredFramesPerSecond": 50.0038339059943,
     "bigGapsOver50ms": 0,
     "pingCount": 4,
     "pingIntervals": [
-      2.000676,
-      2.0077705999999997,
-      2.0022161
+      1.9996928999999994,
+      2.0047317000000007,
+      2.009786199999999
     ],
     "pingTicks": [
-      2.0437299,
-      4.0444059,
-      6.0521765,
-      8.0543926
+      2.0366704,
+      4.0363633,
+      6.041095,
+      8.0508812
     ],
     "statusOnSeq": 0,
-    "statusOffSeq": 265
+    "statusOffSeq": 269
   }
 }

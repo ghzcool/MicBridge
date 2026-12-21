@@ -222,9 +222,9 @@ public sealed class DefaultPlaybackGuardTests
     }
 
     [Fact]
-    public void Version_Is200_AndDriverPackageStays010()
+    public void Version_Is210_AndDriverPackageStays010()
     {
-        Assert.Equal("2.0.0", SetupConstants.Version);
+        Assert.Equal("2.1.0", SetupConstants.Version);
         Assert.Equal("Unitra.Mic.Driver", SetupConstants.PackageName);
         Assert.Equal("0.1.0", SetupConstants.PackageVersion);
         Assert.Equal(SetupConstants.SysSha256, ResourceCatalog.Sys.ExpectedSha256);

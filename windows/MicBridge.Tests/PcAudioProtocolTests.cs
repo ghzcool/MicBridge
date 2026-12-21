@@ -19,9 +19,9 @@ public class PcAudioProtocolTests
     }
 
     [Fact]
-    public void AppVersion_Is_2_0_0()
+    public void AppVersion_Is_2_1_0()
     {
-        Assert.Equal("2.0.0", AppInfo.Version);
+        Assert.Equal("2.1.0", AppInfo.Version);
     }
 
     [Theory]
@@ -142,14 +142,14 @@ public class PcAudioProtocolTests
     }
 
     [Fact]
-    public void HelloAckOk_WithoutFeatures_HasNoFeaturesProperty_AndUsesVersion_2_0_0()
+    public void HelloAckOk_WithoutFeatures_HasNoFeaturesProperty_AndUsesVersion_2_1_0()
     {
         var payload = ProtocolMessages.HelloAckOk("Steam Streaming Microphone", "DESKTOP-ABC");
         using var doc = JsonDocument.Parse(payload);
         var root = doc.RootElement;
 
         Assert.True(root.GetProperty("ok").GetBoolean());
-        Assert.Equal("2.0.0", root.GetProperty("version").GetString());
+        Assert.Equal("2.1.0", root.GetProperty("version").GetString());
         Assert.False(root.TryGetProperty("features", out _));
     }
 
@@ -161,7 +161,7 @@ public class PcAudioProtocolTests
         var features = doc.RootElement.GetProperty("features");
         Assert.Equal(JsonValueKind.Array, features.ValueKind);
         Assert.Equal(new[] { "pcAudio" }, features.EnumerateArray().Select(e => e.GetString()).ToArray());
-        Assert.Equal("2.0.0", doc.RootElement.GetProperty("version").GetString());
+        Assert.Equal("2.1.0", doc.RootElement.GetProperty("version").GetString());
 
         var emptyPayload = ProtocolMessages.HelloAckOk("Steam Streaming Microphone", features: Array.Empty<string>());
         using var emptyDoc = JsonDocument.Parse(emptyPayload);

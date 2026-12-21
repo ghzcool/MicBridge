@@ -40,6 +40,10 @@ internal static class Program
             return CheckUpdatesCli();
         if (HasArg(args, "--vcam-status"))
             return VirtualCameraStatusCli();
+        if (HasArg(args, "--autostart-status"))
+            return AutostartStatusCli();
+        if (HasArg(args, "--autostart") || args.Any(a => a.StartsWith("--autostart=", StringComparison.OrdinalIgnoreCase)))
+            return AutostartSetCli(args);
 
         // Диагностическое переопределение имён объектов одного экземпляра (для параллельного тестового запуска).
         string instanceSuffix = NormalizeInstanceSuffix(Environment.GetEnvironmentVariable("MICBRIDGE_INSTANCE_SUFFIX"));
@@ -155,6 +159,88 @@ internal static class Program
         };
         WriteConsole($"{Loc.T(L.VideoTitle)}: {text} [{host.State}, 0x{host.HResult:X8}] {host.Detail}");
         return host.IsAvailable ? 0 : 1;
+    }
+
+    private static int AutostartStatusCli()
+    {
+        var manager = new AutostartManager();
+        string? command = manager.GetCommand();
+        bool enabled = !string.IsNullOrWhiteSpace(command);
+        WriteConsole($"Autostart: {(enabled ? "enabled" : "disabled")}\nCommand: {(enabled ? command : "(none)")}");
+        return 0;
+    }
+
+    private static int AutostartSetCli(string[] args)
+    {
+        if (!TryParseAutostartArgs(args, out bool enabled))
+        {
+            WriteConsole("Usage: MicBridge.exe --autostart on|off");
+            return 1;
+        }
+
+        AppLog.Initialize();
+        var manager = new AutostartManager();
+        bool previous = manager.IsEnabled();
+        if (!manager.Apply(enabled))
+        {
+            WriteConsole($"Autostart: failed to {(enabled ? "enable" : "disable")} (registry error)");
+            return 1;
+        }
+
+        var store = new SettingsStore();
+        var settings = store.Load();
+        settings.StartWithWindows = enabled;
+        if (!store.Save(settings))
+        {
+            // Откатываем реестр к предыдущему наличию значения.
+            manager.Apply(previous);
+            WriteConsole("Autostart: failed to save settings");
+            return 1;
+        }
+
+        if (enabled)
+        {
+            string? command = manager.GetCommand();
+            WriteConsole($"Autostart: enabled\nCommand: {command ?? string.Empty}");
+        }
+        else
+        {
+            WriteConsole("Autostart: disabled");
+        }
+        return 0;
+    }
+
+    private static bool TryParseAutostartArgs(string[] args, out bool enabled)
+    {
+        enabled = false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string arg = args[i];
+            if (string.Equals(arg, "--autostart", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 >= args.Length)
+                    return false;
+                return TryParseOnOff(args[i + 1], out enabled);
+            }
+            const string prefix = "--autostart=";
+            if (arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return TryParseOnOff(arg.Substring(prefix.Length), out enabled);
+        }
+        return false;
+    }
+
+    private static bool TryParseOnOff(string value, out bool enabled)
+    {
+        enabled = false;
+        string normalized = value.Trim();
+        if (string.Equals(normalized, "on", StringComparison.OrdinalIgnoreCase))
+        {
+            enabled = true;
+            return true;
+        }
+        if (string.Equals(normalized, "off", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return false;
     }
 
     private static string NormalizeInstanceSuffix(string? value)

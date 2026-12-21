@@ -128,6 +128,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "オーディオセッションが接続されていません",
         [L.VideoErrorUnsupported] = "未対応のビデオパラメータ",
         [L.VideoErrorProtocol] = "無効なビデオフレーム",
+        [L.AutostartTitle] = "Windows で起動",
         [L.HelpText] =
             "MicBridge — Windows 向けワイヤレスマイク（Android スマートフォンの音声を受信します）。\n" +
             "\n" +

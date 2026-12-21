@@ -127,6 +127,10 @@ public sealed class SetupEngine
                 return Finish(SetupOutcome.Create(OutcomeKind.Conflict), progress);
             }
 
+            // Best-effort cleanup of the HKCU Run value created by the Windows application.
+            // Missing value or access errors are logged and never change the uninstall result.
+            AutoStartCleanup.Remove();
+
             bool cameraPresent = status.VirtualCamera.DllPresent ||
                                  status.VirtualCamera.ComRegistered ||
                                  Directory.Exists(VirtualCameraLayout.GetInstallDirectory());
@@ -175,22 +179,14 @@ public sealed class SetupEngine
                 continue;
 
             Report(progress, Loc.Format("step.removeDevice", device.InstanceId));
-            bool removed = CallDif(device.InstanceId, SetupApiNative.DIF_REMOVE, out int difError, out string difErrorText);
-            SetupLog.Info($"DIF_REMOVE {device.InstanceId}: ok={removed}, win32={difError} ({difErrorText})");
-            if (!removed)
+            bool removed = RemoveDevice(device.InstanceId, out bool deviceReboot, out string removeError);
+            if (removed)
             {
-                ProcessResult result = RunPnputil("/remove-device", device.InstanceId);
-                if (result.ExitCode == 0)
-                {
-                    removed = true;
-                    reboot |= result.MentionsReboot;
-                }
-                else
-                {
-                    errors.Add(
-                        $"remove device {device.InstanceId}: Win32 {difError} ({difErrorText}); " +
-                        $"pnputil exit {result.ExitCode}: {FirstLine(result.Combined)}");
-                }
+                reboot |= deviceReboot;
+            }
+            else
+            {
+                errors.Add(removeError);
             }
             anyAccepted |= removed;
         }
@@ -237,27 +233,46 @@ public sealed class SetupEngine
 
         DriverStatusSnapshot after = EvaluateCurrentStatus(verifySignature: false, resources: null);
         IReadOnlyList<string> leftoverInfs = DeviceInventory.FindUnitraOemInfs();
-        bool serviceLeft = after.ServicePresent && after.ServiceIsUnitra;
+        bool settled = true;
+        int settleAttempts = 1;
+        if (UninstallAudioResiduals.From(after, leftoverInfs.Count).AudioLeftovers)
+        {
+            int timeoutSeconds = UninstallAudioSettle.DefaultTimeoutMs / 1000;
+            Report(progress, Loc.Format("step.waitRemoval", timeoutSeconds));
+            SetupLog.Info(
+                $"Audio leftovers are still visible immediately after removal; waiting up to {timeoutSeconds} s " +
+                $"for endpoints/device to disappear (poll {UninstallAudioSettle.DefaultPollIntervalMs} ms)");
+            SettleWaitResult<UninstallProbe> wait = UninstallAudioSettle.WaitUntilSettled(
+                probe: () => new UninstallProbe(
+                    EvaluateCurrentStatus(verifySignature: false, resources: null),
+                    DeviceInventory.FindUnitraOemInfs()),
+                hasLeftovers: p => UninstallAudioResiduals.From(p.Status, p.Infs.Count).AudioLeftovers);
+            after = wait.Last.Status;
+            leftoverInfs = wait.Last.Infs;
+            settled = wait.Settled;
+            settleAttempts = wait.Attempts;
+        }
+
+        UninstallAudioResiduals residuals = UninstallAudioResiduals.From(after, leftoverInfs.Count);
+        bool serviceLeft = residuals.ServiceLeft;
         // A PnP kernel service entry can remain registered (and running) until reboot after the
         // device and its OEM package are removed. It is harmless and does not block reinstall,
         // so uninstall success is judged by endpoints, device and driver package removal.
-        bool leftovers = after.Installed || after.Endpoints.Pair || leftoverInfs.Count > 0 ||
-                         (after.DevicePresent && after.DeviceIsUnitra);
+        bool leftovers = residuals.AudioLeftovers;
 
         SetupLog.Info(
             $"Status after uninstall: installed={after.Installed}, conflict={after.Conflict}, " +
             $"devicePresent={after.DevicePresent}, deviceIsUnitra={after.DeviceIsUnitra}, " +
             $"oemInfs={leftoverInfs.Count}, serviceLeft={serviceLeft}, reboot={reboot}, " +
-            $"anyAccepted={anyAccepted}, errors={errors.Count}");
+            $"anyAccepted={anyAccepted}, errors={errors.Count}, settled={settled}, settleAttempts={settleAttempts}");
         if (serviceLeft)
             SetupLog.Info($"Service entry {SetupConstants.ServiceName} remains registered until reboot; " +
                           "the device, endpoints and driver package are removed, so this is not an uninstall failure");
 
         if (!leftovers)
         {
-            if (reboot)
-                return SetupOutcome.Create(OutcomeKind.UninstallRebootRequired);
-            return SetupOutcome.Create(OutcomeKind.UninstallSuccess);
+            OutcomeKind kind = UninstallAudioSettle.DecideAudioUninstallOutcome(settled: true, reboot);
+            return SetupOutcome.Create(kind);
         }
 
         if (reboot)
@@ -306,6 +321,27 @@ public sealed class SetupEngine
         if (targetDevice is null && before.Installed && inventoryBefore.Devices.Count == 1)
             targetDevice = inventoryBefore.Devices[0];
 
+        ExistingDeviceAction deviceAction = DeviceRepairPolicy.DecideForExistingDevice(targetDevice);
+        bool repairAttempted = deviceAction == ExistingDeviceAction.RemoveAndRecreate;
+        if (deviceAction == ExistingDeviceAction.RemoveAndRecreate && targetDevice is not null)
+        {
+            Report(progress, Loc.Format("step.repairDevice", targetDevice.InstanceId));
+            SetupLog.Warn(
+                $"Existing device {targetDevice.InstanceId} is unhealthy " +
+                $"(started={targetDevice.Started}, problem={targetDevice.ProblemCode}, service={targetDevice.ServiceName}); " +
+                "removing and recreating it before driver binding");
+            if (RemoveDevice(targetDevice.InstanceId, out _, out string removeError))
+            {
+                bool gone = WaitForDeviceGone(targetDevice.InstanceId);
+                SetupLog.Info($"Unhealthy device {targetDevice.InstanceId} removed: gone={gone}");
+                targetDevice = null;
+            }
+            else
+            {
+                SetupLog.Warn("Failed to remove unhealthy device; continuing with existing device: " + removeError);
+            }
+        }
+
         string? instanceId = targetDevice?.InstanceId;
         if (targetDevice is null)
         {
@@ -328,6 +364,105 @@ public sealed class SetupEngine
                 $"started={targetDevice.Started}, problem={targetDevice.ProblemCode}, isUnitra={targetDevice.IsUnitra})");
         }
 
+        BindDriverResult bind = BindDriver(package, instanceId, progress);
+        Report(progress, Loc.Format("step.waitDevices", EndpointsWaitSeconds));
+        bool endpointsOk = WaitForEndpoints(EndpointsWaitSeconds, out EndpointProbe lastEndpoints);
+        SetupLog.Info(
+            $"Endpoints after install: {SetupConstants.SpeakerFriendlyName}={lastEndpoints.Speaker}, " +
+            $"{SetupConstants.MicrophoneFriendlyName}={lastEndpoints.Microphone}");
+
+        if (endpointsOk)
+            return CompleteInstallSuccess(package, before, forceReinstall, previousDefault, progress);
+
+        InventoryProbe inventoryAfter = DeviceInventory.Query();
+        DeviceRecord? deviceAfter = inventoryAfter.Devices.FirstOrDefault(d => d.IsUnitra)
+                                    ?? inventoryAfter.Devices.FirstOrDefault();
+
+        if (!bind.Reboot && !repairAttempted &&
+            DeviceRepairPolicy.ShouldRetryAfterTimeout(deviceAfter, bind.Reboot) &&
+            deviceAfter is not null)
+        {
+            repairAttempted = true;
+            Report(progress, Loc.Format("step.repairDevice", deviceAfter.InstanceId));
+            SetupLog.Warn(
+                $"Endpoints did not appear and device {deviceAfter.InstanceId} is unhealthy " +
+                $"(started={deviceAfter.Started}, problem={deviceAfter.ProblemCode}); " +
+                "attempting one repair: remove and recreate");
+            if (RemoveDevice(deviceAfter.InstanceId, out _, out string removeError))
+            {
+                bool gone = WaitForDeviceGone(deviceAfter.InstanceId);
+                SetupLog.Info($"Unhealthy device {deviceAfter.InstanceId} removed for repair: gone={gone}");
+                CreateDeviceResult recreate = CreateRootDevice();
+                if (recreate.Success)
+                {
+                    SetupLog.Info($"Root device recreated: instanceId={recreate.InstanceId}");
+                    bind = BindDriver(package, recreate.InstanceId, progress);
+                    Report(progress, Loc.Format("step.waitDevices", EndpointsWaitSeconds));
+                    endpointsOk = WaitForEndpoints(EndpointsWaitSeconds, out lastEndpoints);
+                    SetupLog.Info(
+                        $"Endpoints after repair: {SetupConstants.SpeakerFriendlyName}={lastEndpoints.Speaker}, " +
+                        $"{SetupConstants.MicrophoneFriendlyName}={lastEndpoints.Microphone}");
+                    if (endpointsOk)
+                        return CompleteInstallSuccess(package, before, forceReinstall, previousDefault, progress);
+                }
+                else
+                {
+                    SetupLog.Warn(
+                        $"Failed to recreate device during repair: Win32 {recreate.ErrorCode} ({recreate.ErrorText})");
+                }
+            }
+            else
+            {
+                SetupLog.Warn("Failed to remove unhealthy device for repair: " + removeError);
+            }
+
+            inventoryAfter = DeviceInventory.Query();
+            deviceAfter = inventoryAfter.Devices.FirstOrDefault(d => d.IsUnitra)
+                          ?? inventoryAfter.Devices.FirstOrDefault();
+        }
+
+        string deviceInfo = deviceAfter is null
+            ? "device not found"
+            : $"device {deviceAfter.InstanceId}: started={deviceAfter.Started}, " +
+              $"problem={deviceAfter.ProblemCode}, service={deviceAfter.ServiceName}";
+
+        if (bind.Reboot)
+        {
+            SetupLog.Warn("Endpoints are not active yet; Windows requested a reboot. " + deviceInfo);
+            string? cameraWarning = InstallCamera(package, progress);
+            ApplyDefaultPlaybackGuard(previousDefault, progress);
+            return SetupOutcome.Create(OutcomeKind.RebootRequired) with { Warning = cameraWarning };
+        }
+
+        string errorDetail = !bind.UpdateAccepted
+            ? $"UpdateDriverForPlugAndPlayDevices failed: Win32 {bind.UpdateError} ({bind.UpdateErrorText}); {deviceInfo}"
+            : $"Audio endpoints did not appear within {EndpointsWaitSeconds} s: {deviceInfo}";
+        return SetupOutcome.Create(OutcomeKind.InstallError, errorDetail);
+    }
+
+    private static SetupOutcome CompleteInstallSuccess(
+        StagedPackage package,
+        DriverStatusSnapshot before,
+        bool forceReinstall,
+        AudioDeviceInfo? previousDefault,
+        IProgress<string>? progress)
+    {
+        SetupLog.Info(
+            $"Installation verified: {SetupConstants.SpeakerFriendlyName} and " +
+            $"{SetupConstants.MicrophoneFriendlyName} are active");
+        string? cameraWarning = InstallCamera(package, progress);
+        ApplyDefaultPlaybackGuard(previousDefault, progress);
+        SetupOutcome outcome = SetupOutcome.Create(before.Installed && forceReinstall
+            ? OutcomeKind.AlreadyInstalled
+            : OutcomeKind.Success);
+        return outcome with { Warning = cameraWarning };
+    }
+
+    private static BindDriverResult BindDriver(
+        StagedPackage package,
+        string? instanceId,
+        IProgress<string>? progress)
+    {
         Report(progress, Loc.T("step.bindDriver"));
         bool updateOk = SetupApiNative.UpdateDriverForPlugAndPlayDevicesW(
             IntPtr.Zero,
@@ -360,45 +495,46 @@ public sealed class SetupEngine
             }
         }
 
-        Report(progress, Loc.Format("step.waitDevices", EndpointsWaitSeconds));
-        bool endpointsOk = WaitForEndpoints(EndpointsWaitSeconds, out EndpointProbe lastEndpoints);
-        SetupLog.Info(
-            $"Endpoints after install: {SetupConstants.SpeakerFriendlyName}={lastEndpoints.Speaker}, " +
-            $"{SetupConstants.MicrophoneFriendlyName}={lastEndpoints.Microphone}");
+        return new BindDriverResult(updateAccepted, reboot, updateError, updateErrorText);
+    }
 
-        if (endpointsOk)
+    private static bool RemoveDevice(string instanceId, out bool reboot, out string errorDetail)
+    {
+        reboot = false;
+        errorDetail = string.Empty;
+
+        bool removed = CallDif(instanceId, SetupApiNative.DIF_REMOVE, out int difError, out string difErrorText);
+        SetupLog.Info($"DIF_REMOVE {instanceId}: ok={removed}, win32={difError} ({difErrorText})");
+        if (removed)
+            return true;
+
+        ProcessResult result = RunPnputil("/remove-device", instanceId);
+        if (result.ExitCode == 0)
         {
-            SetupLog.Info(
-                $"Installation verified: {SetupConstants.SpeakerFriendlyName} and " +
-                $"{SetupConstants.MicrophoneFriendlyName} are active");
-            string? cameraWarning = InstallCamera(package, progress);
-            ApplyDefaultPlaybackGuard(previousDefault, progress);
-            SetupOutcome outcome = SetupOutcome.Create(before.Installed && forceReinstall
-                ? OutcomeKind.AlreadyInstalled
-                : OutcomeKind.Success);
-            return outcome with { Warning = cameraWarning };
+            reboot = result.MentionsReboot;
+            return true;
         }
 
-        InventoryProbe inventoryAfter = DeviceInventory.Query();
-        DeviceRecord? deviceAfter = inventoryAfter.Devices.FirstOrDefault(d => d.IsUnitra)
-                                    ?? inventoryAfter.Devices.FirstOrDefault();
-        string deviceInfo = deviceAfter is null
-            ? "device not found"
-            : $"device {deviceAfter.InstanceId}: started={deviceAfter.Started}, " +
-              $"problem={deviceAfter.ProblemCode}, service={deviceAfter.ServiceName}";
+        errorDetail =
+            $"remove device {instanceId}: Win32 {difError} ({difErrorText}); " +
+            $"pnputil exit {result.ExitCode}: {FirstLine(result.Combined)}";
+        return false;
+    }
 
-        if (reboot)
+    private static bool WaitForDeviceGone(string instanceId, int timeoutMs = 5000)
+    {
+        DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (true)
         {
-            SetupLog.Warn("Endpoints are not active yet; Windows requested a reboot. " + deviceInfo);
-            string? cameraWarning = InstallCamera(package, progress);
-            ApplyDefaultPlaybackGuard(previousDefault, progress);
-            return SetupOutcome.Create(OutcomeKind.RebootRequired) with { Warning = cameraWarning };
+            InventoryProbe inventory = DeviceInventory.Query();
+            bool stillPresent = inventory.Devices.Any(d =>
+                string.Equals(d.InstanceId, instanceId, StringComparison.OrdinalIgnoreCase));
+            if (!stillPresent)
+                return true;
+            if (DateTime.UtcNow >= deadline)
+                return false;
+            Thread.Sleep(250);
         }
-
-        string errorDetail = !updateAccepted
-            ? $"UpdateDriverForPlugAndPlayDevices failed: Win32 {updateError} ({updateErrorText}); {deviceInfo}"
-            : $"Audio endpoints did not appear within {EndpointsWaitSeconds} s: {deviceInfo}";
-        return SetupOutcome.Create(OutcomeKind.InstallError, errorDetail);
     }
 
     private static DriverStatusSnapshot EvaluateCurrentStatus(bool verifySignature, ResourceReport? resources)
@@ -665,7 +801,7 @@ public sealed class SetupEngine
             parts.Add($"device {after.DeviceInstanceId ?? SetupConstants.HardwareId} is still present");
         if (leftoverInfs.Count > 0)
             parts.Add("driver packages still installed: " + string.Join(", ", leftoverInfs.Select(Path.GetFileName)));
-        if (serviceLeft)
+        if (parts.Count == 0 && serviceLeft)
             parts.Add($"service {SetupConstants.ServiceName} is still registered");
         if (parts.Count == 0)
             parts.Add("driver remnants are still present");
@@ -767,4 +903,12 @@ public sealed class SetupEngine
         public static CreateDeviceResult Fail(int error) =>
             new(false, null, error, SetupEngine.ErrorText(error));
     }
+
+    private sealed record BindDriverResult(
+        bool UpdateAccepted,
+        bool Reboot,
+        int UpdateError,
+        string UpdateErrorText);
+
+    private sealed record UninstallProbe(DriverStatusSnapshot Status, IReadOnlyList<string> Infs);
 }

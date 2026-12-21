@@ -93,7 +93,7 @@ if (-not $SkipPublish) {
     }
 
     $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($publishedExe)
-    if ($versionInfo.FileVersion -notlike "2.0.0*") {
+    if ($versionInfo.FileVersion -notlike "2.1.0*") {
         throw "Unexpected FileVersion: $($versionInfo.FileVersion)"
     }
 

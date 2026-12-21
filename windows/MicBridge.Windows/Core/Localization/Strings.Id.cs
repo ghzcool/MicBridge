@@ -128,6 +128,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "Sesi audio tidak terhubung",
         [L.VideoErrorUnsupported] = "Parameter video tidak didukung",
         [L.VideoErrorProtocol] = "Bingkai video tidak valid",
+        [L.AutostartTitle] = "Mulai dengan Windows",
         [L.HelpText] =
             "MicBridge — mikrofon nirkabel untuk Windows (menerima suara dari ponsel Android).\n" +
             "\n" +

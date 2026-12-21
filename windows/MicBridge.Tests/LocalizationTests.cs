@@ -139,7 +139,7 @@ public class LocalizationTests
     public void AllLanguages_HaveSameCompleteKeySet_WithNonEmptyValues()
     {
         var en = Loc.GetDictionary("en");
-        Assert.True(en.Count == 112, $"Ожидается ровно 112 ключей, есть {en.Count}");
+        Assert.True(en.Count == 113, $"Ожидается ровно 113 ключей, есть {en.Count}");
         Assert.Equal(en.Count, Loc.Keys.Count);
 
         foreach (string lang in Loc.SupportedLanguages)
@@ -394,6 +394,22 @@ public class LocalizationTests
         {
             string value = Loc.GetDictionary(lang)[key];
             Assert.False(string.IsNullOrWhiteSpace(value), $"{lang}:{key}");
+            if (lang != "en")
+                Assert.NotEqual(english, value);
+        }
+    }
+
+    [Fact]
+    public void AutostartKey_IsTranslatedInEveryLanguage()
+    {
+        var en = Loc.GetDictionary("en");
+        string english = en[L.AutostartTitle];
+        Assert.Equal("Start with Windows", english);
+        Assert.Equal("Запуск с Windows", Loc.TFor("ru", L.AutostartTitle));
+        foreach (string lang in Loc.SupportedLanguages)
+        {
+            string value = Loc.GetDictionary(lang)[L.AutostartTitle];
+            Assert.False(string.IsNullOrWhiteSpace(value), $"{lang}:{L.AutostartTitle}");
             if (lang != "en")
                 Assert.NotEqual(english, value);
         }

@@ -12,8 +12,14 @@ public enum VirtualCameraPanelState
 
 public static class VirtualCameraUiStateResolver
 {
-    public static VirtualCameraPanelState Resolve(VirtualCameraHostState? hostState, bool publisherAvailable, bool videoActive)
+    public static VirtualCameraPanelState Resolve(
+        VirtualCameraHostState? hostState,
+        bool phoneConnected,
+        bool publisherAvailable,
+        bool videoActive)
     {
+        if (!phoneConnected)
+            return VirtualCameraPanelState.Waiting;
         if (hostState == VirtualCameraHostState.NeedsSetup)
             return VirtualCameraPanelState.SetupRequired;
         if (hostState == VirtualCameraHostState.Unsupported)

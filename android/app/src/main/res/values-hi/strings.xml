@@ -168,7 +168,10 @@
     <string name="error_video_server_closed">कंप्यूटर ने वीडियो कनेक्शन बंद कर दिया</string>
     <string name="error_video_read_timeout">कंप्यूटर ने जवाब देना बंद कर दिया (वीडियो टाइमआउट)</string>
     <string name="error_video_send">वीडियो भेजते समय नेटवर्क त्रुटि</string>
-    <string name="error_video_camera_unavailable">इस डिवाइस पर फ्रंट कैमरा उपलब्ध नहीं है</string>
+    <string name="error_video_camera_unavailable">इस डिवाइस पर कैमरा उपलब्ध नहीं है</string>
     <string name="error_video_camera_failed">कैमरा शुरू नहीं हो सका</string>
     <string name="error_video_unknown">वीडियो त्रुटि</string>
+    <string name="camera_switch_to_back">पिछला कैमरा</string>
+    <string name="camera_switch_to_front">फ्रंट कैमरा</string>
+    <string name="camera_rotate_degrees">घुमाएँ: %1$d°</string>
 </resources>

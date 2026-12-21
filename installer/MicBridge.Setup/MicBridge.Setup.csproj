@@ -12,9 +12,9 @@
     <RootNamespace>MicBridge.Setup</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>2.0.0</Version>
-    <FileVersion>2.0.0.0</FileVersion>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <Version>2.1.0</Version>
+    <FileVersion>2.1.0.0</FileVersion>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
     <Product>MicBridge</Product>
     <AssemblyTitle>MicBridge.Setup</AssemblyTitle>
     <Description>MicBridge Virtual Microphone Setup</Description>

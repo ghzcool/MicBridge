@@ -106,4 +106,24 @@ class YuvConverterTest {
         )
         assertEquals(4 * 4 * 3 / 2, nv21.size)
     }
+
+    @Test
+    fun toNv21ReturnsDimensionsMatchingBufferSize() {
+        val y = ByteArray(5 * 5) { 1 }
+        val u = ByteArray(3 * 3) { 2 }
+        val v = ByteArray(3 * 3) { 3 }
+        val frame = YuvConverter.toNv21(
+            5, 5,
+            y, 5, 1,
+            u, 3, 1,
+            v, 3, 1
+        )
+        assertEquals(4, frame.width)
+        assertEquals(4, frame.height)
+        assertEquals(frame.width * frame.height * 3 / 2, frame.data.size)
+        // The returned dimensions must be accepted by the rotator without size mismatch.
+        val rotated = Nv21Rotator.rotate(frame.data, frame.width, frame.height, 90)
+        assertEquals(4, rotated.width)
+        assertEquals(4, rotated.height)
+    }
 }

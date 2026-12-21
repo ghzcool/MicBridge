@@ -1,12 +1,12 @@
-11:39:14.933 JPEG сгенерирован: 28893 байт (C:\fun\btmic\artifacts\windows\video_test_frame.jpg)
-11:39:14.944 Секция shared memory создана: Local\MicBridge.VCAM.Harness.632157094 (11075584 байт)
-11:39:15.012 PASS  video_unsupported_codec: ACK={"ok":false,"error":"unsupported_video","message":"Неподдерживаемые параметры видео"}
-11:39:15.016 PASS  video_without_audio_not_connected: ACK={"ok":false,"error":"not_connected","message":"Аудиосессия не подключена"}
-11:39:15.037 PASS  audio_ack_video_and_port: ACK={"ok":true,"server":"MicBridge","version":"2.0.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960,"features":["pcAudio","video"],"videoPort":47811}
-11:39:15.042 PASS  video_hello_ack_ok: ACK={"ok":true,"codec":"mjpeg","width":1280,"height":720,"fps":15}
-11:39:15.045 PASS  second_video_busy: ACK={"ok":false,"error":"busy","message":"К серверу уже подключён другой телефон"}
-11:39:17.044 PASS  ping_received_after_frame: PING seq=1
-11:39:17.068 PASS  shared_frame_published: activeSlot=0, sequence=2, heartbeat=105434718, generation=1, alphaBad=0, nonZero=921474, sha256=409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c
-11:39:17.580 PASS  audio_alive_after_video_bye: audioAlive=True
-11:39:17.584 PASS  audio_bye_closes_video: ack2Ok=True, videoClosed=True
-11:39:17.598 === ИТОГ: проверок 9, пройдено 9, allPassed=True ===
+10:26:01.960 JPEG сгенерирован: 28893 байт (C:\fun\btmic\artifacts\windows\video_test_frame.jpg)
+10:26:01.971 Секция shared memory создана: Local\MicBridge.VCAM.Harness.846419366 (11063296 байт)
+10:26:02.020 PASS  video_unsupported_codec: ACK={"ok":false,"error":"unsupported_video","message":"Неподдерживаемые параметры видео"}
+10:26:02.022 PASS  video_without_audio_not_connected: ACK={"ok":false,"error":"not_connected","message":"Аудиосессия не подключена"}
+10:26:02.040 PASS  audio_ack_video_and_port: ACK={"ok":true,"server":"MicBridge","version":"2.1.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960,"features":["pcAudio","video"],"videoPort":47811}
+10:26:02.045 PASS  video_hello_ack_ok: ACK={"ok":true,"codec":"mjpeg","width":1280,"height":720,"fps":15}
+10:26:02.047 PASS  second_video_busy: ACK={"ok":false,"error":"busy","message":"К серверу уже подключён другой телефон"}
+10:26:04.048 PASS  ping_received_after_frame: PING seq=1
+10:26:04.071 PASS  shared_frame_published: activeSlot=0, sequence=20, heartbeat=5382578, generation=10, alphaBad=0, nonZero=921474, sha256=409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c
+10:26:04.583 PASS  audio_alive_after_video_bye: audioAlive=True
+10:26:04.585 PASS  audio_bye_closes_video: ack2Ok=True, videoClosed=True
+10:26:04.597 === ИТОГ: проверок 9, пройдено 9, allPassed=True ===

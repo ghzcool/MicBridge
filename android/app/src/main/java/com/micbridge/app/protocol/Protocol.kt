@@ -67,7 +67,7 @@ object Protocol {
     const val SPEAKER_STATUS_TIMEOUT_MS = 3000L
 
     const val APP_NAME = "MicBridge"
-    const val APP_VERSION = "2.0.0"
+    const val APP_VERSION = "2.1.0"
 
     /** Feature negotiated in HELLO/HELLO_ACK for PC -> phone audio. */
     const val FEATURE_PC_AUDIO = "pcAudio"

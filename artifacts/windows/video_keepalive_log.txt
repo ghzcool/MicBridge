@@ -1,0 +1,17 @@
+10:25:39.371 JPEG сгенерирован: 28893 байт (C:\fun\btmic\artifacts\windows\video_test_frame.jpg)
+10:25:39.381 Секция shared memory создана: Local\MicBridge.VCAM.Keepalive.1135063148 (11063296 байт)
+10:25:39.429 PASS  video_unsupported_codec: ACK={"ok":false,"error":"unsupported_video","message":"Неподдерживаемые параметры видео"}
+10:25:39.431 PASS  video_without_audio_not_connected: ACK={"ok":false,"error":"not_connected","message":"Аудиосессия не подключена"}
+10:25:39.448 PASS  audio_ack_video_and_port: ACK={"ok":true,"server":"MicBridge","version":"2.1.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960,"features":["pcAudio","video"],"videoPort":47811}
+10:25:39.453 PASS  video_hello_ack_ok: ACK={"ok":true,"codec":"mjpeg","width":1280,"height":720,"fps":15}
+10:25:39.455 PASS  second_video_busy: ACK={"ok":false,"error":"busy","message":"К серверу уже подключён другой телефон"}
+10:25:41.471 PASS  ping_received_after_frame: PING seq=1
+10:25:41.491 PASS  shared_frame_published: activeSlot=0, sequence=20, heartbeat=5359968, generation=10, alphaBad=0, nonZero=921474, sha256=409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c
+10:25:42.828 PASS  keepalive_during_1_3s_pause: generation 10->17, sequence 20->34, heartbeatAge=62 ms
+10:25:42.829 PASS  keepalive_keeps_last_frame: slot=1, sequence=34, sha256=409ac968ada2bb9e6d4df3bde28ae04c573abbfe18be1d88e93689fb12582f0c, diffBytes=0, firstDiff=-1
+10:25:42.846 PASS  new_frame_after_pause_published: elapsed=16 ms, generation 17->18, center=B=254,G=0,R=0,A=255
+10:25:43.909 PASS  stream_30fps_publish_rate: sent=30 in 990 ms, published=30, fps=30,3
+10:25:45.222 PASS  keepalive_stops_after_bye: generation 48 -> 48
+10:25:45.222 PASS  audio_alive_after_video_bye: audioAlive=True
+10:25:45.224 PASS  audio_bye_closes_video: ack2Ok=True, videoClosed=True
+10:25:45.236 === ИТОГ: проверок 14, пройдено 14, allPassed=True ===

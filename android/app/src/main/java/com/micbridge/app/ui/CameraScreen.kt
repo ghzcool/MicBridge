@@ -2,6 +2,7 @@ package com.micbridge.app.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.util.Log
 import android.util.Size
 import android.view.Surface
 import androidx.activity.compose.BackHandler
@@ -14,6 +15,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,6 +34,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Rotate90DegreesCw
+import androidx.compose.material.icons.rounded.SwitchCamera
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.Button
@@ -52,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +72,13 @@ import com.micbridge.app.R
 import com.micbridge.app.UiState
 import com.micbridge.app.video.VideoFrameAnalyzer
 import com.micbridge.app.video.VideoState
+import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+private const val TAG = "MicBridge"
+private const val FIRST_FRAME_TIMEOUT_MS = 6000L
 
 @Composable
 fun CameraScreen(state: UiState, viewModel: MicBridgeViewModel) {
@@ -82,6 +93,13 @@ fun CameraScreen(state: UiState, viewModel: MicBridgeViewModel) {
     val hasCameraPermission = ContextCompat.checkSelfPermission(
         context, Manifest.permission.CAMERA
     ) == PackageManager.PERMISSION_GRANTED
+
+    // Front camera and 0° rotation are the defaults on every screen open.
+    var useFrontCamera by remember { mutableStateOf(true) }
+    var manualRotation by remember { mutableStateOf(0) }
+    // Thread-safe holder read by the analyzer thread (never read Compose state off the main thread).
+    val rotationRef = remember { AtomicInteger(0) }
+    val frameCount = remember { AtomicLong(0) }
 
     var startAfterGrant by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -132,43 +150,58 @@ fun CameraScreen(state: UiState, viewModel: MicBridgeViewModel) {
 
     val cameraActive = active && hasCameraPermission
     if (cameraActive) {
-        DisposableEffect(lifecycleOwner) {
+        val selector = if (useFrontCamera) {
+            CameraSelector.DEFAULT_FRONT_CAMERA
+        } else {
+            CameraSelector.DEFAULT_BACK_CAMERA
+        }
+        DisposableEffect(lifecycleOwner, useFrontCamera) {
+            var disposed = false
             val executor = Executors.newSingleThreadExecutor()
             val providerFuture = ProcessCameraProvider.getInstance(context)
             val bindListener = Runnable {
+                if (disposed) return@Runnable
                 try {
                     val provider = providerFuture.get()
-                    if (!provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)) {
+                    if (!provider.hasCamera(selector)) {
+                        Log.w(TAG, "selected camera is unavailable (front=$useFrontCamera)")
                         viewModel.onVideoCameraUnavailable()
                         return@Runnable
                     }
                     val preview = Preview.Builder()
-                        .setTargetRotation(Surface.ROTATION_90)
+                        .setTargetRotation(Surface.ROTATION_0)
                         .build()
                         .also { it.setSurfaceProvider(previewView.surfaceProvider) }
                     val analysis = ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
                         .setTargetResolution(Size(1280, 720))
-                        .setTargetRotation(Surface.ROTATION_90)
+                        .setTargetRotation(Surface.ROTATION_0)
                         .build()
-                    val analyzer = VideoFrameAnalyzer { jpeg, width, height, ptsMs ->
-                        viewModel.onVideoFrame(jpeg, width, height, ptsMs)
-                    }
+                    val analyzer = VideoFrameAnalyzer(
+                        rotationProvider = { rotationRef.get() },
+                        onFrame = { jpeg, width, height, ptsMs ->
+                            frameCount.incrementAndGet()
+                            viewModel.onVideoFrame(jpeg, width, height, ptsMs)
+                        }
+                    )
                     analysis.setAnalyzer(executor, analyzer)
                     provider.unbindAll()
                     provider.bindToLifecycle(
                         lifecycleOwner,
-                        CameraSelector.DEFAULT_FRONT_CAMERA,
+                        selector,
                         preview,
                         analysis
                     )
-                } catch (_: Exception) {
-                    viewModel.onVideoCameraFailed()
+                    Log.i(TAG, "CameraX bound: ${if (useFrontCamera) "front" else "back"} camera")
+                } catch (e: Exception) {
+                    Log.w(TAG, "CameraX bind failed (front=$useFrontCamera)", e)
+                    if (!disposed) viewModel.onVideoCameraUnavailable()
                 }
             }
             providerFuture.addListener(bindListener, ContextCompat.getMainExecutor(context))
             onDispose {
+                disposed = true
                 try {
                     if (providerFuture.isDone) providerFuture.get().unbindAll()
                 } catch (_: Exception) {
@@ -178,6 +211,18 @@ fun CameraScreen(state: UiState, viewModel: MicBridgeViewModel) {
                 } catch (_: Exception) {
                 }
             }
+        }
+    }
+
+    // Watchdog: if CameraX never delivers an ImageAnalysis frame, surface an error instead of
+    // silently staying in Connecting/Streaming.
+    LaunchedEffect(cameraActive, useFrontCamera) {
+        if (!cameraActive) return@LaunchedEffect
+        val baseline = frameCount.get()
+        delay(FIRST_FRAME_TIMEOUT_MS)
+        if (frameCount.get() == baseline) {
+            Log.w(TAG, "CameraX produced no frames within $FIRST_FRAME_TIMEOUT_MS ms (front=$useFrontCamera)")
+            viewModel.onVideoCameraFailed()
         }
     }
 
@@ -273,7 +318,35 @@ fun CameraScreen(state: UiState, viewModel: MicBridgeViewModel) {
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CameraToolButton(
+                icon = Icons.Rounded.SwitchCamera,
+                text = stringResource(
+                    if (useFrontCamera) R.string.camera_switch_to_back else R.string.camera_switch_to_front
+                ),
+                enabled = supported,
+                modifier = Modifier.weight(1f),
+                onClick = { useFrontCamera = !useFrontCamera }
+            )
+            CameraToolButton(
+                icon = Icons.Rounded.Rotate90DegreesCw,
+                text = stringResource(R.string.camera_rotate_degrees, manualRotation),
+                enabled = supported,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    val next = (manualRotation + 90) % 360
+                    manualRotation = next
+                    rotationRef.set(next)
+                }
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         if (error != null) {
             Surface(
@@ -414,5 +487,43 @@ fun CameraScreen(state: UiState, viewModel: MicBridgeViewModel) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(2.dp))
+    }
+}
+
+@Composable
+private fun CameraToolButton(
+    icon: ImageVector,
+    text: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+        )
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

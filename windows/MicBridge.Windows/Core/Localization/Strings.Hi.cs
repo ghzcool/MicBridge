@@ -128,6 +128,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "ऑडियो सत्र कनेक्ट नहीं है",
         [L.VideoErrorUnsupported] = "असमर्थित वीडियो पैरामीटर",
         [L.VideoErrorProtocol] = "अमान्य वीडियो फ़्रेम",
+        [L.AutostartTitle] = "Windows के साथ शुरू करें",
         [L.HelpText] =
             "MicBridge — Windows के लिए वायरलेस माइक्रोफ़ोन (Android फ़ोन से ध्वनि प्राप्त करता है)।\n" +
             "\n" +

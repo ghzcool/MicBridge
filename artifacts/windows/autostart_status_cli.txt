@@ -1,0 +1,2 @@
+Autostart: disabled
+Command: (none)

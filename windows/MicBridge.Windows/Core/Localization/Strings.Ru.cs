@@ -130,6 +130,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "Аудиосессия не подключена",
         [L.VideoErrorUnsupported] = "Неподдерживаемые параметры видео",
         [L.VideoErrorProtocol] = "Некорректный видеокадр",
+        [L.AutostartTitle] = "Запуск с Windows",
         [L.HelpText] =
             "MicBridge — беспроводной микрофон для Windows (приём звука с телефона Android).\n" +
             "\n" +

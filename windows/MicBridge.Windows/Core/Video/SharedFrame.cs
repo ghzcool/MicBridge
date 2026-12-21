@@ -58,7 +58,7 @@ public static class SharedFrameLayout
 }
 
 /// <summary>Писатель кадров MicBridge.exe: открывает существующую секцию, созданную media source, и публикует BGRA32.</summary>
-public sealed class SharedFramePublisher : IDisposable
+public sealed class SharedFramePublisher : IVideoFramePublisher
 {
     private nint _fileMapping;
     private nint _view;

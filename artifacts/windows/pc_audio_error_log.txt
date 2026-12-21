@@ -1,8 +1,8 @@
-11:40:04.123 PcAudio harness (error): сервер 127.0.0.1:47803, ожидается pc_audio_unavailable
-11:40:04.182 PASS  error_mode_hello_ack: json={"ok":true,"server":"MicBridge","version":"2.0.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960,"features":["pcAudio"]}
-11:40:04.487 PASS  pc_audio_unavailable_status: json={"enabled":false,"error":"pc_audio_unavailable","message":"Не удалось запустить захват звука компьютера. Проверьте устройство воспроизведения Windows и повторите попытку."}, PC_AUDIO до STATUS=False, size=262
-11:40:05.189 PASS  no_pc_audio_on_error: кадров PC_AUDIO после ошибки=0
-11:40:05.498 PASS  pc_audio_unavailable_retry: json={"enabled":false,"error":"pc_audio_unavailable","message":"Не удалось запустить захват звука компьютера. Проверьте устройство воспроизведения Windows и повторите попытку."}
-11:40:05.501 PASS  speaker_off_after_error: json={"enabled":false}
-11:40:05.517 PASS  session_closed_by_bye: closed=True
-11:40:05.518 === ИТОГ: проверок 6, не пройдено 0 ===
+10:27:22.099 PcAudio harness (error): сервер 127.0.0.1:47803, ожидается pc_audio_unavailable
+10:27:22.157 PASS  error_mode_hello_ack: json={"ok":true,"server":"MicBridge","version":"2.1.0","name":"DESKTOP-IAE9NQK","virtualMic":"MicBridge Virtual Microphone","sampleRate":48000,"channels":1,"bits":16,"frameSamples":960,"features":["pcAudio"]}
+10:27:22.498 PASS  pc_audio_unavailable_status: json={"enabled":false,"error":"pc_audio_unavailable","message":"Не удалось запустить захват звука компьютера. Проверьте устройство воспроизведения Windows и повторите попытку."}, PC_AUDIO до STATUS=False, size=262
+10:27:23.200 PASS  no_pc_audio_on_error: кадров PC_AUDIO после ошибки=0
+10:27:23.498 PASS  pc_audio_unavailable_retry: json={"enabled":false,"error":"pc_audio_unavailable","message":"Не удалось запустить захват звука компьютера. Проверьте устройство воспроизведения Windows и повторите попытку."}
+10:27:23.501 PASS  speaker_off_after_error: json={"enabled":false}
+10:27:23.517 PASS  session_closed_by_bye: closed=True
+10:27:23.517 === ИТОГ: проверок 6, не пройдено 0 ===

@@ -74,6 +74,8 @@ public static class Loc
         ["step.createDevice"] = "Creating root device ROOT\\VirtualAudioDriver...",
         ["step.bindDriver"] = "Binding driver to ROOT\\VirtualAudioDriver...",
         ["step.waitDevices"] = "Waiting for Speakers (Unitra Virtual Audio Cable) and Microphone Array (Unitra Virtual Audio Cable) endpoints (up to {0} s)...",
+        ["step.waitRemoval"] = "Waiting for audio endpoints and device to disappear (up to {0} s)...",
+        ["step.repairDevice"] = "Unhealthy device {0} detected; removing and recreating it...",
         ["step.defaultGuard"] = "Checking default playback device...",
         ["step.defaultKept"] = "Default playback device is {0}",
         ["step.defaultSwitched"] = "Default playback device switched: {0} → {1}",
@@ -107,7 +109,7 @@ public static class Loc
         ["cli.status.no"] = "no",
         ["cli.invalidArgs"] = "Invalid arguments: {0}",
         ["cli.help"] =
-            "MicBridge.Setup 2.0.0 — MicBridge Virtual Microphone Setup\n" +
+            "MicBridge.Setup 2.1.0 — MicBridge Virtual Microphone Setup\n" +
             "\n" +
             "Usage:\n" +
             "  MicBridge.Setup.exe                     Open the setup window (requires administrator, UAC).\n" +
@@ -201,6 +203,8 @@ public static class Loc
         ["step.createDevice"] = "Создание корневого устройства ROOT\\VirtualAudioDriver...",
         ["step.bindDriver"] = "Привязка драйвера к ROOT\\VirtualAudioDriver...",
         ["step.waitDevices"] = "Ожидание устройств Speakers (Unitra Virtual Audio Cable) и Microphone Array (Unitra Virtual Audio Cable) (до {0} с)...",
+        ["step.waitRemoval"] = "Ожидание исчезновения аудиоустройств (до {0} с)...",
+        ["step.repairDevice"] = "Обнаружено неисправное устройство {0}; удаление и пересоздание...",
         ["step.defaultGuard"] = "Проверка устройства воспроизведения по умолчанию...",
         ["step.defaultKept"] = "Устройство воспроизведения по умолчанию: {0}",
         ["step.defaultSwitched"] = "Устройство воспроизведения по умолчанию переключено: {0} → {1}",
@@ -234,7 +238,7 @@ public static class Loc
         ["cli.status.no"] = "нет",
         ["cli.invalidArgs"] = "Неверные аргументы: {0}",
         ["cli.help"] =
-            "MicBridge.Setup 2.0.0 — установка MicBridge Virtual Microphone\n" +
+            "MicBridge.Setup 2.1.0 — установка MicBridge Virtual Microphone\n" +
             "\n" +
             "Использование:\n" +
             "  MicBridge.Setup.exe                     Открыть окно установщика (требуются права администратора, UAC).\n" +

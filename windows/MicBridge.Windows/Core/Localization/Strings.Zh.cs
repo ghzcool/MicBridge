@@ -128,6 +128,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "音频会话未连接",
         [L.VideoErrorUnsupported] = "不支持的视频参数",
         [L.VideoErrorProtocol] = "无效的视频帧",
+        [L.AutostartTitle] = "随 Windows 启动",
         [L.HelpText] =
             "MicBridge — Windows 无线麦克风（接收 Android 手机的声音）。\n" +
             "\n" +

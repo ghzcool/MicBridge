@@ -9,6 +9,7 @@ public sealed class AppSettings
 {
     public int Port { get; set; } = AppInfo.DefaultPort;
     public string? PreferredIp { get; set; }
+    public bool StartWithWindows { get; set; }
 
     public static bool IsValidPort(int port) => port >= AppInfo.MinPort && port <= AppInfo.MaxPort;
 
@@ -85,6 +86,13 @@ public sealed class SettingsStore
                         if (AppSettings.IsValidIp(ip))
                             settings.PreferredIp = ip!.Trim();
                     }
+                }
+                else if (string.Equals(prop.Name, "startWithWindows", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.True)
+                        settings.StartWithWindows = true;
+                    else if (prop.Value.ValueKind == JsonValueKind.False)
+                        settings.StartWithWindows = false;
                 }
             }
 

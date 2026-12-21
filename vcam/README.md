@@ -15,7 +15,7 @@ FrameServer/FrameServerMonitor, читает BGRA32-кадры из раздел
 - Секцию создаёт media source при старте потока (`CreateFileMappingW` + `SECURITY_ATTRIBUTES`),
   DACL: `D:P(A;;GA;;;SY)(A;;GA;;;LS)(A;;GA;;;BA)(A;;GRGW;;;IU)` — полный доступ `SYSTEM`,
   `LOCAL SERVICE`, `BUILTIN\Administrators`, чтение/запись `INTERACTIVE`.
-- Заголовок 4096 байт, 3 слота BGRA32 1280×720 (stride 5120, frame 3 686 400 байт, слот 3 690 496 байт),
+- Заголовок 4096 байт, 3 слота BGRA32 1280×720 (stride 5120, frame 3 686 400 байт, слот 3 686 400 байт — размер уже выровнен по 4096; общий размер секции 11 063 296 байт),
   seqlock `Sequence`, `HeartbeatMs` (`GetTickCount64`, таймаут 1000 мс), `ActiveSlot`, `FrameTimestampMs`,
   `Generation` (инкрементируется при каждой публикации).
 - Поток: один видео-поток, форматы RGB32 (по умолчанию) и NV12; конвертация BGRA32 → NV12 на CPU через
@@ -106,4 +106,4 @@ DLL должна быть читаема службами FrameServer/FrameServe
 - Заглушка статична и генерируется в памяти; текст — фиксированный набор глифов для двух строк.
 - `Global\`-секцию может создать процесс с соответствующими правами (FrameServer / администратор);
   интерактивные тесты без повышения прав используют `MICBRIDGE_VCAM_SECTION=Local\...`.
-- Регистрация `regsvr32` и работа внутри FrameServer проверены вживую через `MicBridge.Setup.exe` 2.0.0 и захват через WinRT `MediaCapture` на Windows 11 22000 x64 (`docs/webcam.md`, раздел 6); ручные GUI-проверки, Windows 10 и реальный Android-телефон не проверялись.
+- Регистрация `regsvr32` и работа внутри FrameServer проверены вживую через `MicBridge.Setup.exe` 2.0.0 и захват через WinRT `MediaCapture` на Windows 11 22000 x64 (`docs/webcam.md`, раздел 6); в 2.1.0 DLL не изменялась (2.0.0.0). Keepalive/троттлинг публикации и ускоренный декодер реализованы в `MicBridge.exe` (не в media source). Ручные GUI-проверки, Windows 10 и реальный Android-телефон не проверялись.

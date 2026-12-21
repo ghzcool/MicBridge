@@ -168,7 +168,10 @@
     <string name="error_video_server_closed">Bilgisayar video bağlantısını kapattı</string>
     <string name="error_video_read_timeout">Bilgisayar yanıt vermeyi durdurdu (video zaman aşımı)</string>
     <string name="error_video_send">Video gönderilirken ağ hatası</string>
-    <string name="error_video_camera_unavailable">Ön kamera bu cihazda kullanılamıyor</string>
+    <string name="error_video_camera_unavailable">Kamera bu cihazda kullanılamıyor</string>
     <string name="error_video_camera_failed">Kamera başlatılamadı</string>
     <string name="error_video_unknown">Video hatası</string>
+    <string name="camera_switch_to_back">Arka kamera</string>
+    <string name="camera_switch_to_front">Ön kamera</string>
+    <string name="camera_rotate_degrees">Döndür: %1$d°</string>
 </resources>

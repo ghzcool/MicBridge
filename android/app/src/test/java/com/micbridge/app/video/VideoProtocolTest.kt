@@ -154,12 +154,13 @@ class VideoProtocolTest {
     fun helloJsonHasRequiredFields() {
         val json = VideoProtocol.buildHelloJson("Pixel 8")
         assertTrue(json.contains("\"app\":\"MicBridge\""))
-        assertTrue(json.contains("\"version\":\"2.0.0\""))
+        assertTrue(json.contains("\"version\":\"2.1.0\""))
         assertTrue(json.contains("\"device\":\"Pixel 8\""))
         assertTrue(json.contains("\"codec\":\"mjpeg\""))
         assertTrue(json.contains("\"width\":1280"))
         assertTrue(json.contains("\"height\":720"))
-        assertTrue(json.contains("\"fps\":15"))
+        assertTrue(json.contains("\"fps\":30"))
+        assertEquals(30, VideoProtocol.VIDEO_FPS)
     }
 
     @Test
@@ -177,11 +178,13 @@ class VideoProtocolTest {
 
         // Missing optional fields fall back to defaults.
         val minimal = VideoProtocol.parseAck("{\"ok\":true}")
-        assertEquals(VideoAck.Ok("mjpeg", 1280, 720, 15), minimal)
+        assertEquals(VideoAck.Ok("mjpeg", 1280, 720, 30), minimal)
 
         // Out-of-range numbers fall back to defaults instead of failing.
         val weird = VideoProtocol.parseAck("{\"ok\":true,\"width\":1,\"height\":99999,\"fps\":0}")
-        assertEquals(VideoAck.Ok("mjpeg", 1280, 720, 15), weird)
+        assertEquals(VideoAck.Ok("mjpeg", 1280, 720, 30), weird)
+        val tooHigh = VideoProtocol.parseAck("{\"ok\":true,\"fps\":31}")
+        assertEquals(VideoAck.Ok("mjpeg", 1280, 720, 30), tooHigh)
     }
 
     @Test

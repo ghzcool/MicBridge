@@ -103,7 +103,7 @@ object VideoProtocol {
     const val CODEC_MJPEG = "mjpeg"
     const val VIDEO_WIDTH = 1280
     const val VIDEO_HEIGHT = 720
-    const val VIDEO_FPS = 15
+    const val VIDEO_FPS = 30
 
     const val FRAME_HEADER_SIZE = 16
     const val MIN_DIMENSION = 16
@@ -197,7 +197,7 @@ object VideoProtocol {
             val height = (obj["height"] as? JValue.Num)?.raw?.toIntOrNull()
                 ?.takeIf { it in MIN_DIMENSION..MAX_DIMENSION } ?: VIDEO_HEIGHT
             val fps = (obj["fps"] as? JValue.Num)?.raw?.toIntOrNull()
-                ?.takeIf { it in 1..120 } ?: VIDEO_FPS
+                ?.takeIf { it in 1..30 } ?: VIDEO_FPS
             return VideoAck.Ok(codec, width, height, fps)
         }
         val code = VideoServerErrorCode.fromWire((obj["error"] as? JValue.Str)?.value)

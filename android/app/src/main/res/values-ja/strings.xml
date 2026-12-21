@@ -168,7 +168,10 @@
     <string name="error_video_server_closed">コンピューターが映像接続を閉じました</string>
     <string name="error_video_read_timeout">コンピューターが応答を停止しました（映像タイムアウト）</string>
     <string name="error_video_send">映像の送信中にネットワークエラーが発生しました</string>
-    <string name="error_video_camera_unavailable">このデバイスではフロントカメラを利用できません</string>
+    <string name="error_video_camera_unavailable">このデバイスではカメラを利用できません</string>
     <string name="error_video_camera_failed">カメラを起動できませんでした</string>
     <string name="error_video_unknown">映像エラー</string>
+    <string name="camera_switch_to_back">背面カメラ</string>
+    <string name="camera_switch_to_front">前面カメラ</string>
+    <string name="camera_rotate_degrees">回転: %1$d°</string>
 </resources>

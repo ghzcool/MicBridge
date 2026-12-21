@@ -52,6 +52,18 @@ public class UpdateTests
     }
 
     [Fact]
+    public void UpdateVersion_2_1_0_ComparesWith2_0_0_And2_10_0()
+    {
+        var v21 = UpdateVersion.Parse("2.1.0");
+        Assert.True(v21.IsNewerThan(UpdateVersion.Parse("2.0.0")));
+        Assert.True(v21.IsNewerThan(UpdateVersion.Parse("2.0.9")));
+        Assert.False(v21.IsNewerThan(UpdateVersion.Parse("2.1.0")));
+        Assert.False(v21.IsNewerThan(UpdateVersion.Parse("2.1.1")));
+        Assert.True(UpdateVersion.Parse("2.10.0").IsNewerThan(v21));
+        Assert.True(UpdateVersion.Parse("v2.1.0").IsNewerThan(UpdateVersion.Parse("2.0.0")));
+    }
+
+    [Fact]
     public void UpdateVersion_ComparesNumerically()
     {
         Assert.True(UpdateVersion.Parse("1.10.0").IsNewerThan(UpdateVersion.Parse("1.9.9")));

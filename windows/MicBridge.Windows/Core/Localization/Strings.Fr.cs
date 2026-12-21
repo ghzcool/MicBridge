@@ -128,6 +128,7 @@ internal static partial class Strings
         [L.VideoErrorNotConnected] = "La session audio n'est pas connectée",
         [L.VideoErrorUnsupported] = "Paramètres vidéo non pris en charge",
         [L.VideoErrorProtocol] = "Image vidéo invalide",
+        [L.AutostartTitle] = "Démarrer avec Windows",
         [L.HelpText] =
             "MicBridge — microphone sans fil pour Windows (reçoit le son d'un téléphone Android).\n" +
             "\n" +
